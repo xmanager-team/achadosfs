@@ -251,7 +251,7 @@
     <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 translate-y-4 opacity-0 pointer-events-none bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg transition-all duration-200 z-50"></div>
 
     <script>
-        const SUPABASE_URL = 'https://yhugwlrbulblxciukgiw.supabase.co';
+        const SUPABASE_URL = 'https://mxwitquvienajhenbalu.supabase.co';
         const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_wx-CwiU_Fjt0_cui7ovtKw_mOOHn52m';
 
         function renderIconsSafe() {
@@ -544,7 +544,6 @@
                 headers: {
                     'Content-Type': 'application/json',
                     apikey: SUPABASE_PUBLISHABLE_KEY,
-                    Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
                     Prefer: 'return=representation'
                 },
                 body: JSON.stringify(payload)
