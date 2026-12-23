@@ -49,7 +49,7 @@
     </main>
 
     <script>
-        const SUPABASE_URL = 'https://yhugwlrbulblxciukgiw.supabase.co';
+        const SUPABASE_URL = 'https://mxwitquvienajhenbalu.supabase.co';
         const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_wx-CwiU_Fjt0_cui7ovtKw_mOOHn52m';
 
         const FOTOS_GENERICAS_POR_CATEGORIA = {
@@ -104,12 +104,14 @@
 
             const res = await fetch(url.toString(), {
                 headers: {
-                    apikey: SUPABASE_PUBLISHABLE_KEY,
-                    Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`
+                    apikey: SUPABASE_PUBLISHABLE_KEY
                 }
             });
 
-            if (!res.ok) throw new Error(`Erro ao carregar anúncios (${res.status})`);
+            if (!res.ok) {
+                const detalhe = await res.text();
+                throw new Error(`Erro ao carregar anúncios (${res.status}): ${detalhe}`);
+            }
             const rows = await res.json();
             return Array.isArray(rows) ? rows : [];
         }
