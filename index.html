@@ -1,1 +1,186 @@
 
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Achados SFS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .card-produto {
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+                        box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+                        border-color 0.25s ease;
+        }
+        .card-produto:active {
+            transform: scale(0.965);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-teal-50 text-slate-800 antialiased">
+
+    <main class="max-w-6xl mx-auto px-3.5 sm:px-6 lg:px-8 py-6 sm:py-10">
+        <!-- Responsivo: 2 colunas no celular, 3 no tablet, 4 no desktop -->
+        <div id="grid-produtos" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5 lg:gap-6"></div>
+    </main>
+
+    <script>
+        const produtos = [
+            {
+                nome: 'Galaxy A15 128GB Lacrado',
+                bairro: 'Centro',
+                foto: 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=700&q=80',
+                preco_novo: 1500,
+                preco_venda: 1190,
+                estado: 'novo',
+                conservacao: 100
+            },
+            {
+                nome: 'Galaxy A15 128GB (Com marcas)',
+                bairro: 'Reta',
+                foto: 'https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=700&q=80',
+                preco_novo: 1500,
+                preco_venda: 500,
+                estado: 'usado',
+                conservacao: 48
+            },
+            {
+                nome: 'Sofá 3 Lugares Verde Veludo',
+                bairro: 'Enseada',
+                foto: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=700&q=80',
+                preco_novo: 1800,
+                preco_venda: 950,
+                estado: 'seminovo',
+                conservacao: 82
+            },
+            {
+                nome: 'Bicicleta Aro 29 Urbana',
+                bairro: 'Ubatuba',
+                foto: 'https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=700&q=80',
+                preco_novo: 1400,
+                preco_venda: 780,
+                estado: 'usado',
+                conservacao: 32
+            }
+        ];
+
+        const brl = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+        const brlCompleto = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+        // Selo no canto superior direito da foto
+        function gerarBadgeEstado(estado) {
+            const estilos = {
+                novo: 'text-emerald-700 bg-white/90',
+                seminovo: 'text-teal-700 bg-white/90',
+                usado: 'text-amber-700 bg-white/90'
+            };
+            const textos = {
+                novo: 'Novo',
+                seminovo: 'Seminovo',
+                usado: 'Usado'
+            };
+            const classe = estilos[estado] || 'text-slate-700 bg-white/90';
+            const texto = textos[estado] || estado;
+
+            return `
+                <span class="absolute top-2.5 right-2.5 text-[10px] font-bold uppercase tracking-wide ${classe} backdrop-blur-sm px-2.5 py-1 rounded-full shadow-sm transition-transform duration-300 group-hover:scale-105">
+                    ${texto}
+                </span>
+            `;
+        }
+
+        // Barra de conservação fina na base da foto (sem números)
+        function gerarBarraConservacao(nivel) {
+            const clamped = Math.max(8, Math.min(100, nivel));
+            let cor = 'from-orange-400 to-orange-500';
+            let label = 'Bem desgastado';
+
+            if (clamped >= 90) {
+                cor = 'from-emerald-400 to-emerald-600';
+                label = 'Novo / Impecável';
+            } else if (clamped >= 65) {
+                cor = 'from-teal-400 to-emerald-500';
+                label = 'Seminovo';
+            } else if (clamped >= 40) {
+                cor = 'from-amber-300 to-amber-500';
+                label = 'Com marcas de uso';
+            }
+
+            return `
+                <div class="w-full h-1.5 bg-slate-100 overflow-hidden" title="Conservação: ${label}">
+                    <div 
+                        class="h-full bg-gradient-to-r ${cor} rounded-r-full transition-all duration-500 group-hover:brightness-110"
+                        style="width: ${clamped}%"
+                    ></div>
+                </div>
+            `;
+        }
+
+        // Referência + preço final compacto
+        function formatarBlocoPreco(precoNovo, precoVenda, estado) {
+            let refHtml = '';
+
+            if (estado === 'novo' && precoNovo && precoVenda < precoNovo) {
+                refHtml = `<p class="text-[11px] text-slate-400 leading-none">Loja: <span class="line-through">${brl(precoNovo)}</span></p>`;
+            } else if (estado === 'seminovo') {
+                const mediaSeminovo = precoNovo * 0.8;
+                if (precoNovo && precoVenda < mediaSeminovo) {
+                    refHtml = `<p class="text-[11px] text-slate-400 leading-none">Média: <span class="line-through">${brl(mediaSeminovo)}</span></p>`;
+                }
+            } else if (estado === 'usado' && precoNovo) {
+                refHtml = `<p class="text-[11px] text-slate-400 leading-none">Novo: ~${brl(precoNovo)}</p>`;
+            }
+
+            return `
+                <div class="pt-2 border-t border-slate-100 space-y-1">
+                    ${refHtml}
+                    <p class="text-lg md:text-xl font-extrabold text-emerald-600 tracking-tight leading-none transition-colors duration-200 group-hover:text-emerald-700">
+                        ${brlCompleto(precoVenda)}
+                    </p>
+                </div>
+            `;
+        }
+
+        const grid = document.getElementById('grid-produtos');
+        grid.innerHTML = produtos.map((p) => `
+            <article 
+                tabindex="0"
+                class="card-produto group cursor-pointer select-none bg-white rounded-3xl overflow-hidden shadow-md shadow-emerald-900/5 border border-slate-100 flex flex-col hover:-translate-y-1.5 hover:shadow-xl hover:shadow-emerald-900/10 hover:border-emerald-200/80 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+            >
+                <div class="relative aspect-square bg-slate-100 overflow-hidden">
+                    <img 
+                        src="${p.foto}" 
+                        alt="${p.nome}" 
+                        class="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105 group-active:scale-[1.03]"
+                    >
+                    ${gerarBadgeEstado(p.estado)}
+                </div>
+                ${gerarBarraConservacao(p.conservacao)}
+                <div class="p-3 md:p-4 flex-1 flex flex-col justify-between gap-2">
+                    <div class="space-y-0.5">
+                        <p class="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                            <i data-lucide="map-pin" class="w-2.5 h-2.5 text-emerald-500"></i>
+                            ${p.bairro}
+                        </p>
+                        <h2 class="text-sm md:text-[15px] font-bold text-slate-800 line-clamp-2 leading-snug transition-colors duration-200 group-hover:text-emerald-700">
+                            ${p.nome}
+                        </h2>
+                    </div>
+                    ${formatarBlocoPreco(p.preco_novo, p.preco_venda, p.estado)}
+                </div>
+            </article>
+        `).join('');
+
+        lucide.createIcons();
+    </script>
+
+</body>
+</html>
