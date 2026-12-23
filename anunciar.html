@@ -198,9 +198,9 @@
                     </div>
                 </div>
 
-                <!-- Upload de fotos -->
+                <!-- Upload de fotos (prévia local; vitrine usa foto genérica por categoria) -->
                 <div class="space-y-2.5 pt-4 border-t border-slate-100">
-                    <label class="block text-xs font-bold text-slate-700">Fotos do item</label>
+                    <label class="block text-xs font-bold text-slate-700">Fotos do item (prévia)</label>
                     <label for="f-fotos-upload" class="flex flex-col items-center justify-center gap-1.5 p-5 rounded-2xl border-2 border-dashed border-slate-200 hover:border-emerald-400 bg-slate-50/70 hover:bg-emerald-50/40 cursor-pointer transition text-center">
                         <span class="w-10 h-10 rounded-full bg-white shadow-sm border border-slate-200/80 text-emerald-600 flex items-center justify-center">
                             <i data-lucide="upload-cloud" class="w-5 h-5"></i>
@@ -237,8 +237,9 @@
                 </div>
 
                 <button
+                    id="btn-publicar"
                     type="submit"
-                    class="w-full py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md shadow-emerald-600/20 transition"
+                    class="w-full py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] disabled:opacity-60 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md shadow-emerald-600/20 transition"
                 >
                     <i data-lucide="send" class="w-4 h-4"></i>
                     Publicar anúncio
@@ -250,6 +251,9 @@
     <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 translate-y-4 opacity-0 pointer-events-none bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg transition-all duration-200 z-50"></div>
 
     <script>
+        const SUPABASE_URL = 'https://SEU-PROJETO.supabase.co';
+        const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_wx-CwiU_Fjt0_cui7ovtKw_mOOHn52m';
+
         function renderIconsSafe() {
             try {
                 if (window.lucide && typeof window.lucide.createIcons === 'function') {
@@ -261,7 +265,7 @@
         let tipoAtual = 'venda';
         let itensVem = [];
         let itensNaoVem = [];
-        let fotosUpload = []; // { name, dataUrl }
+        let fotosUpload = [];
 
         const META = {
             venda: {
@@ -287,7 +291,6 @@
             }
         };
 
-        // Máscara de dinheiro: 1234 -> 12,34 | 150000 -> 1.500,00
         function formatarMoeda(valor) {
             const digitos = String(valor || '').replace(/\D/g, '');
             if (!digitos) return '';
@@ -309,7 +312,6 @@
             });
         }
 
-        // Máscara de telefone: (xx) xxxxx-xxxx
         function formatarTelefone(valor) {
             const d = String(valor || '').replace(/\D/g, '').slice(0, 11);
             if (!d) return '';
@@ -327,7 +329,7 @@
             toast.textContent = msg;
             toast.classList.remove('opacity-0', 'translate-y-4');
             clearTimeout(toast._timer);
-            toast._timer = setTimeout(() => toast.classList.add('opacity-0', 'translate-y-4'), 2200);
+            toast._timer = setTimeout(() => toast.classList.add('opacity-0', 'translate-y-4'), 2600);
         }
 
         function gerarSlug(texto, bairro = '') {
@@ -339,7 +341,6 @@
                 .replace(/^-+|-+$/g, '');
         }
 
-        // Listas dinâmicas: Vem com / Não vem
         function renderizarChips(containerId, lista, corChip, onRemove) {
             const box = document.getElementById(containerId);
             box.innerHTML = lista.map((item, idx) => `
@@ -394,7 +395,6 @@
             if (e.key === 'Enter') { e.preventDefault(); adicionarNaoVem(); }
         });
 
-        // Upload de fotos com preview
         function renderizarPreviewFotos() {
             const box = document.getElementById('preview-fotos');
             box.innerHTML = fotosUpload.map((foto, idx) => `
@@ -538,55 +538,95 @@
 
         document.getElementById('btn-trocar-tipo').addEventListener('click', voltarParaCards);
 
-        document.getElementById('form-anuncio').addEventListener('submit', (e) => {
-            e.preventDefault();
-            const nome = document.getElementById('f-nome').value.trim();
-            const bairro = document.getElementById('f-bairro').value;
-
-            const payload = {
-                tipo: tipoAtual,
-                pagina: META[tipoAtual].arquivo,
-                nome,
-                slug: gerarSlug(nome, bairro),
-                categoria: document.getElementById('f-categoria').value,
-                bairro,
-                descricao: document.getElementById('f-descricao').value.trim(),
-                vem_com: [...itensVem],
-                nao_vem: [...itensNaoVem],
-                fotos: fotosUpload.map((f) => f.dataUrl),
-                anunciante: {
-                    nome: document.getElementById('f-autor').value.trim(),
-                    whatsapp: document.getElementById('f-whats').value.trim()
-                },
-                retirada: document.getElementById('f-retirada').checked,
-                entrega: document.getElementById('f-entrega').checked
-            };
-
-            if (tipoAtual === 'venda') {
-                const num = document.getElementById('f-tempo-num').value;
-                const unid = document.getElementById('f-tempo-unid').value;
-                payload.preco_venda = moedaParaNumero(document.getElementById('f-preco').value);
-                payload.estado = document.getElementById('f-estado').value;
-                payload.tempo_uso = num ? `${num} ${unid}` : '';
-                payload.aceita_troca = document.getElementById('f-troca').checked;
-            } else if (tipoAtual === 'aluguel') {
-                payload.precos = {
-                    diaria: moedaParaNumero(document.getElementById('f-diaria').value),
-                    fds: moedaParaNumero(document.getElementById('f-fds').value),
-                    semanal: moedaParaNumero(document.getElementById('f-semanal').value)
-                };
-                payload.caucao = moedaParaNumero(document.getElementById('f-caucao').value);
-                payload.janela_retirada = document.getElementById('f-janela').value.trim();
-            } else {
-                payload.criterio = document.getElementById('f-criterio').value.trim();
-                payload.janela_retirada = document.getElementById('f-janela').value.trim();
+        async function publicarNoSupabase(payload) {
+            if (SUPABASE_URL.includes('SEU-PROJETO')) {
+                throw new Error('Configure SUPABASE_URL no código antes de publicar.');
             }
 
-            try {
-                localStorage.setItem('achados_sfs_rascunho_anuncio', JSON.stringify(payload));
-            } catch (_) {}
+            const res = await fetch(`${SUPABASE_URL}/rest/v1/anuncios`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    apikey: SUPABASE_PUBLISHABLE_KEY,
+                    Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
+                    Prefer: 'return=representation'
+                },
+                body: JSON.stringify(payload)
+            });
 
-            mostrarToast(`Anúncio pronto para ${payload.pagina}!`);
+            if (!res.ok) {
+                const txt = await res.text();
+                throw new Error(txt || `Erro ${res.status} ao salvar no Supabase`);
+            }
+
+            const data = await res.json();
+            return Array.isArray(data) ? data[0] : data;
+        }
+
+        document.getElementById('form-anuncio').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('btn-publicar');
+            btn.disabled = true;
+            btn.textContent = 'Publicando...';
+
+            try {
+                const nome = document.getElementById('f-nome').value.trim();
+                const bairro = document.getElementById('f-bairro').value;
+                const slug = gerarSlug(nome, bairro);
+                const whatsappDigits = document.getElementById('f-whats').value.replace(/\D/g, '');
+
+                const payload = {
+                    tipo: tipoAtual,
+                    nome,
+                    slug,
+                    categoria: document.getElementById('f-categoria').value,
+                    bairro,
+                    descricao: document.getElementById('f-descricao').value.trim(),
+                    vem_com: [...itensVem],
+                    nao_vem: [...itensNaoVem],
+                    retirada: document.getElementById('f-retirada').checked,
+                    entrega: document.getElementById('f-entrega').checked,
+                    autor_nome: document.getElementById('f-autor').value.trim(),
+                    whatsapp: whatsappDigits,
+                    ativo: true
+                };
+
+                if (tipoAtual === 'venda') {
+                    const num = document.getElementById('f-tempo-num').value;
+                    const unid = document.getElementById('f-tempo-unid').value;
+                    payload.preco_venda = moedaParaNumero(document.getElementById('f-preco').value);
+                    payload.estado = document.getElementById('f-estado').value;
+                    payload.tempo_uso = num ? `${num} ${unid}` : null;
+                    payload.aceita_troca = document.getElementById('f-troca').checked;
+                    payload.conservacao = payload.estado === 'novo' ? 100 : payload.estado === 'seminovo' ? 85 : 60;
+                } else if (tipoAtual === 'aluguel') {
+                    payload.precos_aluguel = {
+                        diaria: moedaParaNumero(document.getElementById('f-diaria').value),
+                        fds: moedaParaNumero(document.getElementById('f-fds').value),
+                        semanal: moedaParaNumero(document.getElementById('f-semanal').value)
+                    };
+                    payload.caucao = moedaParaNumero(document.getElementById('f-caucao').value);
+                    payload.janela_retirada = document.getElementById('f-janela').value.trim() || null;
+                    payload.conservacao = 88;
+                } else {
+                    payload.criterio = document.getElementById('f-criterio').value.trim() || null;
+                    payload.janela_retirada = document.getElementById('f-janela').value.trim() || null;
+                    payload.conservacao = 85;
+                }
+
+                const criado = await publicarNoSupabase(payload);
+                mostrarToast('Publicado no Supabase!');
+                const destino = META[tipoAtual].arquivo;
+                const idParam = criado?.id ? `id=${encodeURIComponent(criado.id)}&` : '';
+                setTimeout(() => {
+                    window.location.href = `${destino}?${idParam}slug=${encodeURIComponent(slug)}`;
+                }, 600);
+            } catch (err) {
+                mostrarToast(err.message || 'Erro ao publicar');
+                btn.disabled = false;
+                btn.innerHTML = `<i data-lucide="send" class="w-4 h-4"></i> Publicar anúncio`;
+                renderIconsSafe();
+            }
         });
 
         renderIconsSafe();
