@@ -251,7 +251,7 @@
     <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 translate-y-4 opacity-0 pointer-events-none bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg transition-all duration-200 z-50"></div>
 
     <script>
-        const SUPABASE_URL = 'https://SEU-PROJETO.supabase.co';
+        const SUPABASE_URL = 'https://yhugwlrbulblxciukgiw.supabase.co';
         const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_wx-CwiU_Fjt0_cui7ovtKw_mOOHn52m';
 
         function renderIconsSafe() {
@@ -539,10 +539,6 @@
         document.getElementById('btn-trocar-tipo').addEventListener('click', voltarParaCards);
 
         async function publicarNoSupabase(payload) {
-            if (SUPABASE_URL.includes('SEU-PROJETO')) {
-                throw new Error('Configure SUPABASE_URL no código antes de publicar.');
-            }
-
             const res = await fetch(`${SUPABASE_URL}/rest/v1/anuncios`, {
                 method: 'POST',
                 headers: {
