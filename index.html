@@ -24,80 +24,54 @@
         }
         .corpo-card {
             display: grid;
-            grid-template-rows: auto minmax(2.5rem, auto) 1fr;
-            gap: 0.35rem;
+            grid-template-rows: auto minmax(2.5rem, auto) auto 1fr;
+            gap: 0.3rem;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
         }
     </style>
 </head>
 <body class="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-teal-50 text-slate-800 antialiased">
 
-    <div id="header-slot" class="min-h-[65px] bg-white border-b border-slate-100"></div>
-    <script>
-        (async () => {
-            const slot = document.getElementById('header-slot');
-            if (!slot) return;
-            const CACHE_KEY = 'sfs_header_html_v1';
-
-            function montar(html) {
-                const tpl = document.createElement('template');
-                tpl.innerHTML = html;
-                const scripts = [...tpl.content.querySelectorAll('script')];
-                slot.replaceWith(tpl.content);
-                scripts.forEach((oldScript) => {
-                    const s = document.createElement('script');
-                    s.textContent = oldScript.textContent;
-                    document.body.appendChild(s);
-                });
-            }
-
-            try {
-                const cached = sessionStorage.getItem(CACHE_KEY);
-                if (cached) montar(cached);
-            } catch (_) {}
-
-            try {
-                const res = await fetch('header.html', { cache: 'no-cache' });
-                if (!res.ok) return;
-                const html = await res.text();
-                try { sessionStorage.setItem(CACHE_KEY, html); } catch (_) {}
-                if (!document.querySelector('.sfs-header')) montar(html);
-            } catch (_) {}
-        })();
-    </script>
-
-    <main class="max-w-6xl mx-auto px-3.5 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-            <div id="filtros-tipo" class="flex items-center gap-1.5">
-                <button type="button" data-tipo="" class="filtro-btn px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-600 text-white transition">Todos</button>
-                <button type="button" data-tipo="venda" class="filtro-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white text-slate-600 border border-slate-200 transition">Venda</button>
-                <button type="button" data-tipo="aluguel" class="filtro-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white text-slate-600 border border-slate-200 transition">Aluguel</button>
-                <button type="button" data-tipo="doacao" class="filtro-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white text-slate-600 border border-slate-200 transition">Doação</button>
-            </div>
-
-            <div class="flex items-center gap-2">
-                <a
-                    href="gerenciar.html"
-                    class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-emerald-300 hover:text-emerald-700 shadow-xs transition active:scale-95"
-                >
-                    <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
-                    Gerenciar
-                </a>
-                <a
-                    href="anunciar.html"
-                    class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 shadow-xs transition active:scale-95"
-                >
-                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                    Anunciar
-                </a>
-            </div>
+    <main class="w-full max-w-none px-3 sm:px-4 lg:px-4 pt-2 sm:pt-2.5 pb-10 space-y-2.5">
+        <div id="filtros-tipo" class="flex items-center gap-1.5 flex-wrap">
+            <button type="button" data-tipo="" class="filtro-btn px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-600 text-white transition">Todos</button>
+            <button type="button" data-tipo="venda" class="filtro-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white text-slate-600 border border-slate-200 transition">Venda</button>
+            <button type="button" data-tipo="aluguel" class="filtro-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white text-slate-600 border border-slate-200 transition">Aluguel</button>
+            <button type="button" data-tipo="doacao" class="filtro-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white text-slate-600 border border-slate-200 transition">Doação</button>
         </div>
 
-        <div id="estado-lista" class="inline-flex items-center gap-2 text-xs text-slate-500 min-h-[1.25rem]">
-            <i data-lucide="loader-2" class="w-3.5 h-3.5 text-emerald-600 animate-spin"></i>
-            <span>Carregando anúncios...</span>
-        </div>
+        <div id="estado-lista" class="hidden items-center gap-2 text-xs text-slate-500"></div>
 
-        <div id="grid-produtos" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5 lg:gap-6 items-stretch"></div>
+        <div class="grid grid-cols-1 lg:grid-cols-[8fr_2fr] gap-4 lg:gap-5 items-start">
+            <div id="secoes-anuncios" class="space-y-5 min-w-0"></div>
+
+            <aside class="bg-white/95 rounded-3xl border border-slate-200/80 shadow-sm p-4 space-y-3 lg:sticky lg:top-20">
+                <div class="flex items-center justify-between px-1">
+                    <h2 class="inline-flex items-center gap-2 text-sm font-extrabold text-slate-900 tracking-tight">
+                        <i data-lucide="layout-grid" class="w-4 h-4 text-emerald-600"></i>
+                        Categorias
+                    </h2>
+                    <button type="button" id="btn-limpar-cat" class="text-[11px] font-bold text-emerald-700 hover:underline hidden">
+                        Limpar
+                    </button>
+                </div>
+
+                <div id="trilha-categoria" class="hidden items-center gap-1.5 px-1">
+                    <button type="button" id="btn-voltar-cat" class="inline-flex items-center gap-1 text-[11px] font-bold text-slate-600 hover:text-emerald-700 bg-slate-100 hover:bg-emerald-50 px-2.5 py-1 rounded-lg transition">
+                        <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+                        <span id="label-voltar-cat">Voltar</span>
+                    </button>
+                </div>
+
+                <div id="filtros-categoria" class="flex flex-wrap lg:flex-col gap-1.5"></div>
+            </aside>
+        </div>
     </main>
 
     <script>
@@ -105,8 +79,86 @@
         const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_wx-CwiU_Fjt0_cui7ovtKw_mOOHn52m';
         const LIMITE_MESES_ANUNCIO = 3;
         const CACHE_TTL_MS = 60 * 1000;
+        const LOTE_INFINITO_HOJE = 8;
+
+        const ARVORE_CATEGORIAS = {
+            'Eletrônicos': {
+                aliases: ['eletrônicos', 'eletronicos', 'celulares', 'celular'],
+                sub: {
+                    'Informática': {
+                        aliases: ['informática', 'informatica', 'notebook', 'pc', 'monitor'],
+                        sub: {
+                            'Notebooks': { aliases: ['notebook', 'notebooks', 'laptop'] },
+                            'PC & Monitores': { aliases: ['pc', 'computador', 'monitor', 'monitores', 'gamer'] }
+                        }
+                    },
+                    'Áudio & Som': {
+                        aliases: ['áudio', 'audio', 'som', 'fone', 'caixa de som'],
+                        sub: {
+                            'Fones': { aliases: ['fone', 'fones', 'headset', 'airpods'] },
+                            'Caixas de Som': { aliases: ['caixa de som', 'jbl', 'speaker'] }
+                        }
+                    },
+                    'TV & Vídeo': {
+                        aliases: ['tv', 'televisão', 'televisao', 'projetor', 'console']
+                    },
+                    'Celulares': {
+                        aliases: ['celular', 'celulares', 'iphone', 'smartphone', 'android']
+                    }
+                }
+            },
+            'Bebês': {
+                aliases: ['bebês', 'bebes', 'infantil'],
+                sub: {
+                    'Carrinhos & Cadeirinhas': { aliases: ['carrinho', 'cadeirinha', 'bebe conforto'] },
+                    'Quartinho & Higiene': { aliases: ['berço', 'berco', 'mamadeira', 'fralda'] },
+                    'Brinquedos': { aliases: ['brinquedo', 'brinquedos'] }
+                }
+            },
+            'Esporte': {
+                aliases: ['esporte', 'esportes', 'praia e esporte', 'praia'],
+                sub: {
+                    'Bicicletas & Mobilidade': { aliases: ['bicicleta', 'bike', 'patinete'] },
+                    'Praia & Camping': { aliases: ['praia', 'prancha', 'guarda-sol', 'camping'] },
+                    'Fitness & Jogos': { aliases: ['academia', 'bola', 'futebol', 'surf'] }
+                }
+            },
+            'Móveis': {
+                aliases: ['móveis', 'moveis'],
+                sub: {
+                    'Sala': { aliases: ['sofá', 'sofa', 'rack', 'painel'] },
+                    'Quarto': { aliases: ['cama', 'guarda-roupa', 'colchão', 'colchao'] },
+                    'Escritório & Mesa': { aliases: ['mesa', 'cadeira', 'escrivaninha'] }
+                }
+            },
+            'Ferramentas': {
+                aliases: ['ferramentas', 'ferramenta'],
+                sub: {
+                    'Elétricas': { aliases: ['furadeira', 'parafusadeira', 'serra', 'makita'] },
+                    'Jardim & Construção': { aliases: ['escada', 'lavadora', 'jardinagem', 'obra'] }
+                }
+            },
+            'Roupas': {
+                aliases: ['roupas', 'roupa', 'moda'],
+                sub: {
+                    'Masculino': { aliases: ['masculino', 'homem'] },
+                    'Feminino': { aliases: ['feminino', 'mulher'] },
+                    'Calçados': { aliases: ['tênis', 'tenis', 'sapato', 'bota'] }
+                }
+            },
+            'Livros': {
+                aliases: ['livros', 'livro', 'hq', 'mangá', 'manga']
+            },
+            'Outros': {
+                aliases: ['outros', 'outro']
+            }
+        };
 
         const FOTOS_GENERICAS_POR_CATEGORIA = {
+            'Eletrônicos': [
+                'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=700&q=80',
+                'https://images.unsplash.com/photo-1498049794561-7780e7231661?auto=format&fit=crop&w=700&q=80'
+            ],
             'Celulares': [
                 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=700&q=80',
                 'https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=700&q=80'
@@ -114,6 +166,9 @@
             'Móveis': [
                 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=700&q=80',
                 'https://images.unsplash.com/photo-1518455027359-f3f8164ba6bd?auto=format&fit=crop&w=700&q=80'
+            ],
+            'Esporte': [
+                'https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=700&q=80'
             ],
             'Praia e Esporte': [
                 'https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=700&q=80'
@@ -136,13 +191,76 @@
             ]
         };
 
+        const NOMES_TIPO = {
+            venda: 'Venda',
+            aluguel: 'Aluguel',
+            doacao: 'Doação'
+        };
+
         const cacheMemoria = new Map();
         let reqSeq = 0;
-        let ultimoItensBase = [];
+        let observerInfinito = null;
+        let itensHojeOrdenados = [];
+        let renderizadosHojeCount = 0;
+
+        function normalizar(val) {
+            return String(val || '').trim().toLowerCase();
+        }
+
+        function buscarNoNo(nomeAlvo, mapa = ARVORE_CATEGORIAS, caminhoAtual = []) {
+            const alvo = normalizar(nomeAlvo);
+            if (!alvo) return null;
+
+            for (const [chave, no] of Object.entries(mapa)) {
+                const novoCaminho = [...caminhoAtual, chave];
+                const aliases = [chave, ...(no.aliases || [])].map(normalizar);
+                if (aliases.includes(alvo)) {
+                    return { nome: chave, no, caminho: novoCaminho };
+                }
+                if (no.sub) {
+                    const achado = buscarNoNo(nomeAlvo, no.sub, novoCaminho);
+                    if (achado) return achado;
+                }
+            }
+            return null;
+        }
+
+        function coletarTermosNo(no, nome) {
+            const termos = [nome, ...(no?.aliases || [])].map(normalizar);
+            if (no?.sub) {
+                for (const [subNome, subNo] of Object.entries(no.sub)) {
+                    termos.push(...coletarTermosNo(subNo, subNome));
+                }
+            }
+            return [...new Set(termos)];
+        }
+
+        function bateCategoria(item, categoriaFiltro) {
+            if (!categoriaFiltro) return true;
+            const info = buscarNoNo(categoriaFiltro);
+            const textoItem = `${item.categoria || ''} ${item.subcategoria || ''} ${item.nome || ''}`.toLowerCase();
+
+            if (!info) {
+                return textoItem.includes(normalizar(categoriaFiltro));
+            }
+
+            const termos = coletarTermosNo(info.no, info.nome);
+            return termos.some((t) => t && textoItem.includes(t));
+        }
+
+        function chaveDiaHoje() {
+            const agora = new Date();
+            const y = agora.getFullYear();
+            const m = String(agora.getMonth() + 1).padStart(2, '0');
+            const d = String(agora.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
 
         function fotoGenericaPorCategoria(categoria, seed = '') {
-            const lista = FOTOS_GENERICAS_POR_CATEGORIA[categoria] || FOTOS_GENERICAS_POR_CATEGORIA['Outros'];
-            const hash = [...String(categoria) + String(seed)].reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+            const info = buscarNoNo(categoria);
+            const chave = info?.caminho?.[0] || categoria;
+            const lista = FOTOS_GENERICAS_POR_CATEGORIA[chave] || FOTOS_GENERICAS_POR_CATEGORIA['Outros'];
+            const hash = [...String(chave) + String(seed)].reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
             return lista[hash % lista.length];
         }
 
@@ -161,12 +279,36 @@
             return new Date() >= limite;
         }
 
-        function chaveCache(tipo, categoria) {
-            return `achados_sfs_cache_${tipo || 'todos'}_${categoria || 'todas'}`;
+        function getViewsHoje(item) {
+            const hoje = chaveDiaHoje();
+            let viewsBancoHoje = 0;
+
+            if (item.views_hoje_data === hoje) {
+                viewsBancoHoje = Number(item.views_hoje) || 0;
+            } else if (item.visualizacoes_hoje_data === hoje) {
+                viewsBancoHoje = Number(item.visualizacoes_hoje) || 0;
+            } else if (item.views_hoje !== undefined && !item.views_hoje_data) {
+                viewsBancoHoje = Number(item.views_hoje) || 0;
+            }
+
+            let localHoje = 0;
+            try {
+                const raw = localStorage.getItem(`achados_sfs_views_dia_${hoje}`);
+                if (raw) {
+                    const mapa = JSON.parse(raw);
+                    localHoje = Number(mapa?.[item.id]) || 0;
+                }
+            } catch (_) {}
+
+            return viewsBancoHoje + localHoje;
         }
 
-        function lerCache(tipo, categoria) {
-            const chave = chaveCache(tipo, categoria);
+        function chaveCache(tipo) {
+            return `achados_sfs_cache_${tipo || 'todos'}`;
+        }
+
+        function lerCache(tipo) {
+            const chave = chaveCache(tipo);
             const mem = cacheMemoria.get(chave);
             if (mem && Date.now() - mem.ts < CACHE_TTL_MS) return mem.itens;
 
@@ -182,8 +324,8 @@
             }
         }
 
-        function salvarCache(tipo, categoria, itens) {
-            const chave = chaveCache(tipo, categoria);
+        function salvarCache(tipo, itens) {
+            const chave = chaveCache(tipo);
             const payload = { ts: Date.now(), itens };
             cacheMemoria.set(chave, payload);
             try {
@@ -191,13 +333,23 @@
             } catch {}
         }
 
-        async function buscarAnunciosReais({ tipo = null, categoria = null } = {}) {
+        function sincronizarUrl() {
+            const url = new URL(window.location.href);
+            if (tipoAtivo) url.searchParams.set('tipo', tipoAtivo);
+            else url.searchParams.delete('tipo');
+
+            if (categoriaAtiva) url.searchParams.set('categoria', categoriaAtiva);
+            else url.searchParams.delete('categoria');
+
+            window.history.replaceState({}, '', url.toString());
+        }
+
+        async function buscarAnunciosReais({ tipo = null } = {}) {
             const url = new URL(`${SUPABASE_URL}/rest/v1/anuncios`);
             url.searchParams.set('select', '*');
             url.searchParams.set('ativo', 'eq.true');
             url.searchParams.set('order', 'created_at.desc');
             if (tipo) url.searchParams.set('tipo', `eq.${tipo}`);
-            if (categoria) url.searchParams.set('categoria', `eq.${categoria}`);
 
             const res = await fetch(url.toString(), {
                 headers: { apikey: SUPABASE_PUBLISHABLE_KEY }
@@ -213,8 +365,8 @@
 
         const params = new URLSearchParams(window.location.search);
         let tipoAtivo = params.get('tipo') || '';
-        const categoriaAtiva = params.get('categoria') || '';
-        let buscaAtiva = (params.get('q') || '').trim().toLowerCase();
+        let categoriaAtiva = params.get('categoria') || '';
+        let caminhoNavegacao = [];
 
         const brl = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
         const brlCompleto = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -229,18 +381,93 @@
 
         function setStatus(texto, carregando = false) {
             const status = document.getElementById('estado-lista');
-            status.innerHTML = carregando
-                ? `<i data-lucide="loader-2" class="w-3.5 h-3.5 text-emerald-600 animate-spin"></i><span>${texto}</span>`
-                : `<span>${texto}</span>`;
+            if (carregando) {
+                status.className = 'inline-flex items-center gap-2 text-xs text-slate-500';
+                status.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 text-emerald-600 animate-spin"></i>`;
+                renderIconsSafe();
+            } else if (texto) {
+                status.className = 'inline-flex items-center gap-2 text-xs text-slate-500';
+                status.innerHTML = `<span>${texto}</span>`;
+            } else {
+                status.className = 'hidden items-center gap-2 text-xs text-slate-500';
+                status.innerHTML = '';
+            }
+        }
+
+        function obterMapaNivelAtual() {
+            let mapa = ARVORE_CATEGORIAS;
+            for (const passo of caminhoNavegacao) {
+                if (mapa?.[passo]?.sub) mapa = mapa[passo].sub;
+                else return {};
+            }
+            return mapa;
+        }
+
+        function renderizarPainelCategorias() {
+            const container = document.getElementById('filtros-categoria');
+            const trilha = document.getElementById('trilha-categoria');
+            const labelVoltar = document.getElementById('label-voltar-cat');
+            const btnLimpar = document.getElementById('btn-limpar-cat');
+
+            if (btnLimpar) btnLimpar.classList.toggle('hidden', !categoriaAtiva && !caminhoNavegacao.length);
+
+            if (caminhoNavegacao.length > 0) {
+                trilha.className = 'flex items-center gap-1.5 px-1';
+                labelVoltar.textContent = caminhoNavegacao.length === 1 ? 'Todas' : caminhoNavegacao[caminhoNavegacao.length - 2];
+            } else {
+                trilha.className = 'hidden items-center gap-1.5 px-1';
+            }
+
+            const mapaAtual = obterMapaNivelAtual();
+            const chaves = Object.keys(mapaAtual);
+
+            const botoes = [];
+            if (caminhoNavegacao.length === 0) {
+                const ativa = !categoriaAtiva;
+                botoes.push(`
+                    <button type="button" data-categoria="" class="cat-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition ${ativa ? 'bg-slate-900 text-white' : 'bg-slate-50 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700'}">
+                        <span>Todas</span>
+                    </button>
+                `);
+            } else {
+                const atual = caminhoNavegacao[caminhoNavegacao.length - 1];
+                const ativa = normalizar(categoriaAtiva) === normalizar(atual);
+                botoes.push(`
+                    <button type="button" data-categoria="${atual}" class="cat-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition ${ativa ? 'bg-emerald-600 text-white' : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100'}">
+                        <span>Todos em ${atual}</span>
+                    </button>
+                `);
+            }
+
+            for (const chave of chaves) {
+                const no = mapaAtual[chave];
+                const temSub = Boolean(no?.sub && Object.keys(no.sub).length > 0);
+                const ativa = normalizar(categoriaAtiva) === normalizar(chave);
+                botoes.push(`
+                    <button
+                        type="button"
+                        data-categoria="${chave}"
+                        data-tem-sub="${temSub ? '1' : '0'}"
+                        class="cat-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs transition ${ativa ? 'bg-slate-900 text-white font-bold' : 'bg-slate-50 text-slate-700 font-semibold hover:bg-emerald-50 hover:text-emerald-700'}"
+                    >
+                        <span>${chave}</span>
+                        ${temSub ? '<i data-lucide="chevron-right" class="w-3.5 h-3.5 opacity-70"></i>' : ''}
+                    </button>
+                `);
+            }
+
+            container.innerHTML = botoes.join('');
             renderIconsSafe();
         }
 
-        function aplicarBusca(itens) {
-            if (!buscaAtiva) return itens;
-            return itens.filter((item) => {
-                const alvo = `${item.nome || ''} ${item.categoria || ''} ${item.bairro || ''} ${item.descricao || ''}`.toLowerCase();
-                return alvo.includes(buscaAtiva);
+        function atualizarBotoesFiltro() {
+            document.querySelectorAll('.filtro-btn').forEach((btn) => {
+                const ativo = btn.dataset.tipo === tipoAtivo;
+                btn.className = ativo
+                    ? 'filtro-btn px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-600 text-white transition'
+                    : 'filtro-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white text-slate-600 border border-slate-200 transition';
             });
+            renderizarPainelCategorias();
         }
 
         function gerarBadge(item) {
@@ -309,106 +536,251 @@
             `;
         }
 
-        function atualizarBotoesFiltro() {
-            document.querySelectorAll('.filtro-btn').forEach((btn) => {
-                const ativo = btn.dataset.tipo === tipoAtivo;
-                btn.className = ativo
-                    ? 'filtro-btn px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-600 text-white transition'
-                    : 'filtro-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white text-slate-600 border border-slate-200 transition';
-            });
+        function renderizarCard(item, extraClasses = '') {
+            const foto = fotoGenericaPorCategoria(item.categoria, item.id || item.slug);
+            const destino = `${paginaPorTipo(item.tipo)}?id=${encodeURIComponent(item.id)}&slug=${encodeURIComponent(item.slug || '')}`;
+            const descricao = String(item.descricao || '').trim();
+            return `
+                <a
+                    href="${destino}"
+                    class="card-produto group cursor-pointer select-none bg-white rounded-3xl overflow-hidden shadow-md shadow-emerald-900/5 border border-slate-100 grid grid-rows-[auto_auto_1fr] hover:-translate-y-1.5 hover:shadow-xl hover:shadow-emerald-900/10 hover:border-emerald-200/80 ${extraClasses}"
+                >
+                    <div class="relative aspect-square bg-slate-100 overflow-hidden">
+                        <img src="${foto}" alt="${item.nome}" loading="lazy" decoding="async" class="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105">
+                        ${gerarBadge(item)}
+                    </div>
+                    ${gerarBarraConservacao(item.conservacao)}
+                    <div class="corpo-card p-3 md:p-4">
+                        <p class="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 leading-none">
+                            <i data-lucide="map-pin" class="w-2.5 h-2.5 text-emerald-500"></i>
+                            ${item.bairro || 'SFS'}
+                        </p>
+                        <h3 class="text-sm md:text-[15px] font-bold text-slate-800 line-clamp-2 leading-snug group-hover:text-emerald-700">
+                            ${item.nome}
+                        </h3>
+                        <p class="text-[11px] text-slate-500 line-clamp-2 leading-snug min-h-[1.85rem]">
+                            ${descricao}
+                        </p>
+                        ${formatarBlocoPreco(item)}
+                    </div>
+                </a>
+            `;
         }
 
-        function renderizarGrid(itens) {
-            const grid = document.getElementById('grid-produtos');
-            const filtrados = aplicarBusca(itens);
+        function renderizarFaixaTitulo({ icone, bgFundo, corTexto, titulo, acaoHtml = '' }) {
+            return `
+                <div class="flex items-center justify-between gap-3 px-4 py-2.5 rounded-2xl ${bgFundo} border border-black/5">
+                    <div class="flex items-center gap-2.5">
+                        <i data-lucide="${icone}" class="w-4 h-4 ${corTexto}"></i>
+                        <h2 class="text-sm sm:text-base font-extrabold ${corTexto} tracking-tight">${titulo}</h2>
+                    </div>
+                    ${acaoHtml}
+                </div>
+            `;
+        }
 
-            if (!filtrados.length) {
-                grid.innerHTML = '';
-                setStatus(buscaAtiva ? `Nenhum anúncio encontrado para "${buscaAtiva}".` : 'Nenhum anúncio encontrado para esse filtro.');
+        function montarTituloFiltrado() {
+            const partes = [];
+            if (categoriaAtiva) partes.push(categoriaAtiva);
+            if (tipoAtivo) partes.push(NOMES_TIPO[tipoAtivo] || tipoAtivo);
+            return partes.join(' • ');
+        }
+
+        function voltarAoIndexPuro() {
+            tipoAtivo = '';
+            categoriaAtiva = '';
+            caminhoNavegacao = [];
+            sincronizarUrl();
+            carregar();
+        }
+
+        function destruirObserverInfinito() {
+            if (observerInfinito) {
+                observerInfinito.disconnect();
+                observerInfinito = null;
+            }
+        }
+
+        function carregarMaisHoje() {
+            const gridHoje = document.getElementById('grid-vistos-hoje');
+            const sentinela = document.getElementById('sentinela-hoje');
+            if (!gridHoje || !sentinela) return;
+
+            if (renderizadosHojeCount >= itensHojeOrdenados.length) {
+                sentinela.remove();
+                destruirObserverInfinito();
                 return;
             }
 
-            grid.innerHTML = filtrados.map((item) => {
-                const foto = fotoGenericaPorCategoria(item.categoria, item.id || item.slug);
-                const destino = `${paginaPorTipo(item.tipo)}?id=${encodeURIComponent(item.id)}&slug=${encodeURIComponent(item.slug || '')}`;
-                return `
-                    <a
-                        href="${destino}"
-                        class="card-produto group cursor-pointer select-none bg-white rounded-3xl overflow-hidden shadow-md shadow-emerald-900/5 border border-slate-100 grid grid-rows-[auto_auto_1fr] hover:-translate-y-1.5 hover:shadow-xl hover:shadow-emerald-900/10 hover:border-emerald-200/80"
-                    >
-                        <div class="relative aspect-square bg-slate-100 overflow-hidden">
-                            <img src="${foto}" alt="${item.nome}" loading="lazy" decoding="async" class="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105">
-                            ${gerarBadge(item)}
-                        </div>
-                        ${gerarBarraConservacao(item.conservacao)}
-                        <div class="corpo-card p-3 md:p-4">
-                            <p class="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 leading-none">
-                                <i data-lucide="map-pin" class="w-2.5 h-2.5 text-emerald-500"></i>
-                                ${item.bairro || 'SFS'}
-                            </p>
-                            <h2 class="text-sm md:text-[15px] font-bold text-slate-800 line-clamp-2 leading-snug group-hover:text-emerald-700">
-                                ${item.nome}
-                            </h2>
-                            ${formatarBlocoPreco(item)}
-                        </div>
-                    </a>
-                `;
-            }).join('');
+            const proximoLote = itensHojeOrdenados.slice(
+                renderizadosHojeCount,
+                renderizadosHojeCount + LOTE_INFINITO_HOJE
+            );
+            renderizadosHojeCount += proximoLote.length;
 
+            gridHoje.insertAdjacentHTML(
+                'beforeend',
+                proximoLote.map((item) => renderizarCard(item)).join('')
+            );
+            renderIconsSafe();
+
+            if (renderizadosHojeCount >= itensHojeOrdenados.length) {
+                sentinela.remove();
+                destruirObserverInfinito();
+            }
+        }
+
+        function iniciarObserverInfinito() {
+            destruirObserverInfinito();
+            const sentinela = document.getElementById('sentinela-hoje');
+            if (!sentinela || !('IntersectionObserver' in window)) return;
+
+            observerInfinito = new IntersectionObserver(
+                (entries) => {
+                    if (entries.some((entry) => entry.isIntersecting)) {
+                        carregarMaisHoje();
+                    }
+                },
+                { rootMargin: '320px 0px' }
+            );
+            observerInfinito.observe(sentinela);
+        }
+
+        function ligarSliderRecentes() {
+            const track = document.getElementById('slider-recentes');
+            const prev = document.getElementById('slider-recentes-prev');
+            const next = document.getElementById('slider-recentes-next');
+            if (!track) return;
+
+            const passo = () => Math.max(240, Math.round(track.clientWidth * 0.75));
+            prev?.addEventListener('click', () => track.scrollBy({ left: -passo(), behavior: 'smooth' }));
+            next?.addEventListener('click', () => track.scrollBy({ left: passo(), behavior: 'smooth' }));
+        }
+
+        function renderizarGrid(itensBase) {
+            destruirObserverInfinito();
+            atualizarBotoesFiltro();
+
+            const container = document.getElementById('secoes-anuncios');
+            const itens = itensBase.filter((item) => bateCategoria(item, categoriaAtiva));
+            const modoFiltrado = Boolean(tipoAtivo || categoriaAtiva);
+
+            if (!itens.length) {
+                container.innerHTML = '';
+                setStatus('Nenhum anúncio encontrado para esse filtro.');
+                return;
+            }
+
+            setStatus('');
+
+            const porData = [...itens].sort(
+                (a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)
+            );
+
+            if (modoFiltrado) {
+                container.innerHTML = `
+                    <section class="space-y-3">
+                        ${renderizarFaixaTitulo({
+                            icone: 'sliders-horizontal',
+                            bgFundo: 'bg-slate-900',
+                            corTexto: 'text-white',
+                            titulo: montarTituloFiltrado(),
+                            acaoHtml: `<button type="button" id="btn-voltar-inicio" class="inline-flex items-center gap-1.5 text-xs font-bold text-white/90 hover:text-white bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded-full transition">
+                                <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                                Voltar ao início
+                            </button>`
+                        })}
+                        <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-5 items-stretch">
+                            ${porData.map((item) => renderizarCard(item)).join('')}
+                        </div>
+                    </section>
+                `;
+
+                document.getElementById('btn-voltar-inicio')?.addEventListener('click', voltarAoIndexPuro);
+                renderIconsSafe();
+                return;
+            }
+
+            itensHojeOrdenados = itens
+                .filter((item) => getViewsHoje(item) > 0)
+                .sort((a, b) => getViewsHoje(b) - getViewsHoje(a));
+            renderizadosHojeCount = 0;
+
+            const inicialHoje = itensHojeOrdenados.slice(0, LOTE_INFINITO_HOJE);
+            renderizadosHojeCount = inicialHoje.length;
+
+            container.innerHTML = `
+                <section class="space-y-2.5">
+                    ${renderizarFaixaTitulo({
+                        icone: 'clock',
+                        bgFundo: 'bg-emerald-100/85',
+                        corTexto: 'text-emerald-950',
+                        titulo: 'Mais recentes',
+                        acaoHtml: `
+                            <div class="hidden sm:flex items-center gap-1.5">
+                                <button type="button" id="slider-recentes-prev" aria-label="Anterior" class="w-7 h-7 rounded-full bg-white/90 border border-emerald-900/10 flex items-center justify-center text-emerald-950 hover:bg-white transition">
+                                    <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                                </button>
+                                <button type="button" id="slider-recentes-next" aria-label="Próximo" class="w-7 h-7 rounded-full bg-white/90 border border-emerald-900/10 flex items-center justify-center text-emerald-950 hover:bg-white transition">
+                                    <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        `
+                    })}
+                    <div id="slider-recentes" class="no-scrollbar flex gap-3.5 sm:gap-4 overflow-x-auto pb-1 snap-x snap-mandatory">
+                        ${porData.map((item) => renderizarCard(item, 'shrink-0 w-[46vw] sm:w-[235px] xl:w-[250px] snap-start')).join('')}
+                    </div>
+                </section>
+
+                <section class="space-y-2.5">
+                    ${renderizarFaixaTitulo({
+                        icone: 'flame',
+                        bgFundo: 'bg-teal-100/85',
+                        corTexto: 'text-teal-950',
+                        titulo: 'Mais vistos hoje'
+                    })}
+                    <div id="grid-vistos-hoje" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-5 items-stretch">
+                        ${inicialHoje.map((item) => renderizarCard(item)).join('')}
+                    </div>
+                    ${renderizadosHojeCount < itensHojeOrdenados.length ? `
+                        <div id="sentinela-hoje" class="h-8 flex items-center justify-center">
+                            <i data-lucide="loader-2" class="w-4 h-4 text-teal-600 animate-spin"></i>
+                        </div>
+                    ` : ''}
+                </section>
+            `;
+
+            ligarSliderRecentes();
+            iniciarObserverInfinito();
             renderIconsSafe();
         }
-
-        function ligarBuscaHeader() {
-            const form = document.querySelector('.sfs-search-bar');
-            const input = document.getElementById('sfs-busca-input');
-            if (!form || !input || form.dataset.ligado) return;
-            form.dataset.ligado = '1';
-
-            input.addEventListener('input', () => {
-                buscaAtiva = input.value.trim().toLowerCase();
-                renderizarGrid(ultimoItensBase);
-            });
-
-            form.addEventListener('submit', (e) => {
-                e.preventDefault();
-                buscaAtiva = input.value.trim().toLowerCase();
-                renderizarGrid(ultimoItensBase);
-            });
-        }
-
-        document.addEventListener('sfs:header-ready', ligarBuscaHeader);
 
         async function carregar() {
             const seq = ++reqSeq;
             atualizarBotoesFiltro();
-            ligarBuscaHeader();
 
-            const cached = lerCache(tipoAtivo, categoriaAtiva);
+            const cached = lerCache(tipoAtivo);
             if (cached) {
-                ultimoItensBase = cached;
                 renderizarGrid(cached);
-                setStatus(`${aplicarBusca(cached).length} anúncio(s) • atualizando`, true);
+                setStatus('', true);
             } else {
-                setStatus('Carregando anúncios...', true);
+                setStatus('', true);
             }
 
             try {
                 const itens = await buscarAnunciosReais({
-                    tipo: tipoAtivo || null,
-                    categoria: categoriaAtiva || null
+                    tipo: tipoAtivo || null
                 });
                 if (seq !== reqSeq) return;
 
-                ultimoItensBase = itens;
-                salvarCache(tipoAtivo, categoriaAtiva, itens);
+                salvarCache(tipoAtivo, itens);
                 renderizarGrid(itens);
-                setStatus(`${aplicarBusca(itens).length} anúncio(s) disponível(is).`);
             } catch (err) {
                 if (seq !== reqSeq) return;
                 if (!cached) {
                     setStatus(`Não foi possível carregar os itens: ${err.message}`);
                 } else {
-                    setStatus(`${aplicarBusca(cached).length} anúncio(s) em cache.`);
+                    setStatus('');
                 }
             }
         }
@@ -416,9 +788,55 @@
         document.querySelectorAll('.filtro-btn').forEach((btn) => {
             btn.addEventListener('click', () => {
                 tipoAtivo = btn.dataset.tipo;
+                sincronizarUrl();
                 carregar();
             });
         });
+
+        document.getElementById('filtros-categoria').addEventListener('click', (e) => {
+            const btn = e.target.closest('.cat-btn');
+            if (!btn) return;
+
+            const nome = btn.dataset.categoria || '';
+            const temSub = btn.dataset.temSub === '1';
+
+            categoriaAtiva = nome;
+            if (!nome) {
+                caminhoNavegacao = [];
+            } else if (temSub) {
+                const info = buscarNoNo(nome);
+                if (info) caminhoNavegacao = info.caminho;
+            }
+
+            sincronizarUrl();
+            const cached = lerCache(tipoAtivo);
+            if (cached) {
+                renderizarGrid(cached);
+            } else {
+                carregar();
+            }
+        });
+
+        document.getElementById('btn-voltar-cat')?.addEventListener('click', () => {
+            caminhoNavegacao.pop();
+            categoriaAtiva = caminhoNavegacao[caminhoNavegacao.length - 1] || '';
+            sincronizarUrl();
+            const cached = lerCache(tipoAtivo);
+            if (cached) renderizarGrid(cached);
+        });
+
+        document.getElementById('btn-limpar-cat')?.addEventListener('click', () => {
+            categoriaAtiva = '';
+            caminhoNavegacao = [];
+            sincronizarUrl();
+            const cached = lerCache(tipoAtivo);
+            if (cached) renderizarGrid(cached);
+        });
+
+        if (categoriaAtiva) {
+            const infoInicial = buscarNoNo(categoriaAtiva);
+            if (infoInicial) caminhoNavegacao = infoInicial.caminho;
+        }
 
         renderIconsSafe();
         carregar();
