@@ -210,6 +210,7 @@
         let filtroTipo = '';
         let termoBusca = '';
         let editTechList = [];
+        const apagandoIds = new Set();
 
         const headersBase = {
             apikey: SUPABASE_PUBLISHABLE_KEY,
@@ -231,7 +232,7 @@
             toast.textContent = msg;
             toast.classList.remove('opacity-0', 'translate-y-4');
             clearTimeout(toast._timer);
-            toast._timer = setTimeout(() => toast.classList.add('opacity-0', 'translate-y-4'), 2500);
+            toast._timer = setTimeout(() => toast.classList.add('opacity-0', 'translate-y-4'), 3200);
         }
 
         function paginaPorTipo(tipo) {
@@ -277,7 +278,8 @@
                 const res = await fetch(url, { headers: { apikey: SUPABASE_PUBLISHABLE_KEY } });
                 if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
                 const data = await res.json();
-                todosAnuncios = Array.isArray(data) ? data : [];
+                const lista = Array.isArray(data) ? data : [];
+                todosAnuncios = lista.filter((x) => !apagandoIds.has(String(x.id)));
                 renderizarLista();
             } catch (err) {
                 status.textContent = `Erro ao carregar: ${err.message}`;
@@ -317,7 +319,7 @@
                 const linkVer = `${paginaPorTipo(item.tipo)}?id=${encodeURIComponent(item.id)}&slug=${encodeURIComponent(item.slug || '')}`;
 
                 return `
-                    <article class="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <article data-id="${item.id}" class="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all duration-150">
                         <div class="space-y-1.5 min-w-0 flex-1">
                             <div class="flex flex-wrap items-center gap-1.5">
                                 <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border ${tipoBadge}">${item.tipo || 'venda'}</span>
@@ -411,39 +413,82 @@
         }
 
         async function renovarAnuncio(item) {
+            const agoraIso = new Date().toISOString();
+            const anterior = item.created_at;
+            item.created_at = agoraIso;
+            item.ativo = true;
+            todosAnuncios.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+            renderizarLista();
+            mostrarToast(`"${item.nome}" renovado!`);
+
             try {
-                const agoraIso = new Date().toISOString();
                 await atualizarNoSupabase(item.id, { created_at: agoraIso, ativo: true });
-                mostrarToast(`"${item.nome}" renovado e colocado no topo!`);
-                await carregarAnuncios();
             } catch (err) {
+                item.created_at = anterior;
+                renderizarLista();
                 mostrarToast(`Erro ao renovar: ${err.message}`);
             }
         }
 
         async function alternarStatus(item) {
+            const anterior = item.ativo !== false;
+            const novoStatus = !anterior;
+            item.ativo = novoStatus;
+            renderizarLista();
+            mostrarToast(novoStatus ? 'Anúncio reativado!' : 'Anúncio pausado!');
+
             try {
-                const novoStatus = !(item.ativo !== false);
                 await atualizarNoSupabase(item.id, { ativo: novoStatus });
-                mostrarToast(novoStatus ? 'Anúncio reativado!' : 'Anúncio pausado!');
-                await carregarAnuncios();
             } catch (err) {
+                item.ativo = anterior;
+                renderizarLista();
                 mostrarToast(`Erro ao alterar status: ${err.message}`);
             }
         }
 
         async function apagarAnuncio(item) {
-            const ok = confirm(`Apagar definitivamente "${item.nome}"? Essa ação não tem volta.`);
-            if (!ok) return;
+            const idAlvo = String(item.id);
+            const snapshot = [...todosAnuncios];
+
+            // Remove na hora do DOM e do estado para sumir em tempo real
+            apagandoIds.add(idAlvo);
+            const cardEl = document.querySelector(`article[data-id="${CSS.escape(idAlvo)}"]`);
+            if (cardEl) {
+                cardEl.style.opacity = '0';
+                cardEl.style.transform = 'scale(0.98)';
+            }
+            todosAnuncios = todosAnuncios.filter((x) => String(x.id) !== idAlvo);
+            renderizarLista();
+            mostrarToast('Anúncio apagado!');
+
             try {
-                const res = await fetch(`${SUPABASE_URL}/rest/v1/anuncios?id=eq.${encodeURIComponent(item.id)}`, {
+                const res = await fetch(`${SUPABASE_URL}/rest/v1/anuncios?id=eq.${encodeURIComponent(idAlvo)}`, {
                     method: 'DELETE',
-                    headers: { apikey: SUPABASE_PUBLISHABLE_KEY }
+                    headers: {
+                        apikey: SUPABASE_PUBLISHABLE_KEY,
+                        Prefer: 'return=representation'
+                    }
                 });
-                if (!res.ok) throw new Error(await res.text() || `HTTP ${res.status}`);
-                mostrarToast('Anúncio apagado!');
-                await carregarAnuncios();
+
+                const txt = await res.text();
+                if (!res.ok) throw new Error(txt || `HTTP ${res.status}`);
+
+                let apagados = [];
+                try { apagados = txt ? JSON.parse(txt) : []; } catch (_) {}
+
+                if (!Array.isArray(apagados) || apagados.length === 0) {
+                    apagandoIds.delete(idAlvo);
+                    todosAnuncios = snapshot;
+                    renderizarLista();
+                    mostrarToast('Bloqueado pelo Supabase (RLS): rode a policy DELETE no SQL Editor.');
+                    return;
+                }
+
+                apagandoIds.delete(idAlvo);
             } catch (err) {
+                apagandoIds.delete(idAlvo);
+                todosAnuncios = snapshot;
+                renderizarLista();
                 mostrarToast(`Erro ao apagar: ${err.message}`);
             }
         }
@@ -627,10 +672,11 @@
                     payload.tempo_uso = document.getElementById('edit-tempo-uso').value.trim() || null;
                 }
 
-                await atualizarNoSupabase(id, payload);
+                const atualizado = await atualizarNoSupabase(id, payload);
+                todosAnuncios = todosAnuncios.map((x) => (String(x.id) === String(id) ? (atualizado || { ...x, ...payload }) : x));
                 fecharModal();
+                renderizarLista();
                 mostrarToast('Anúncio atualizado!');
-                await carregarAnuncios();
             } catch (err) {
                 mostrarToast(`Erro ao salvar: ${err.message}`);
             } finally {
