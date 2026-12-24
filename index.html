@@ -34,23 +34,43 @@
     <main class="max-w-6xl mx-auto px-3.5 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-2">
             <div id="filtros-tipo" class="flex items-center gap-1.5">
-                <button type="button" data-tipo="" class="filtro-btn px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-600 text-white">Todos</button>
-                <button type="button" data-tipo="venda" class="filtro-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white text-slate-600 border border-slate-200">Venda</button>
-                <button type="button" data-tipo="aluguel" class="filtro-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white text-slate-600 border border-slate-200">Aluguel</button>
-                <button type="button" data-tipo="doacao" class="filtro-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white text-slate-600 border border-slate-200">Doação</button>
+                <button type="button" data-tipo="" class="filtro-btn px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-600 text-white transition">Todos</button>
+                <button type="button" data-tipo="venda" class="filtro-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white text-slate-600 border border-slate-200 transition">Venda</button>
+                <button type="button" data-tipo="aluguel" class="filtro-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white text-slate-600 border border-slate-200 transition">Aluguel</button>
+                <button type="button" data-tipo="doacao" class="filtro-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white text-slate-600 border border-slate-200 transition">Doação</button>
             </div>
-            <a href="anunciar.html" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700">
-                + Anunciar
-            </a>
+
+            <div class="flex items-center gap-2">
+                <a
+                    href="gerenciar.html"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-emerald-300 hover:text-emerald-700 shadow-xs transition active:scale-95"
+                >
+                    <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                    Gerenciar
+                </a>
+                <a
+                    href="anunciar.html"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 shadow-xs transition active:scale-95"
+                >
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                    Anunciar
+                </a>
+            </div>
         </div>
 
-        <div id="estado-lista" class="text-xs text-slate-500">Carregando anúncios do banco...</div>
+        <div id="estado-lista" class="inline-flex items-center gap-2 text-xs text-slate-500 min-h-[1.25rem]">
+            <i data-lucide="loader-2" class="w-3.5 h-3.5 text-emerald-600 animate-spin"></i>
+            <span>Carregando anúncios...</span>
+        </div>
+
         <div id="grid-produtos" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5 lg:gap-6 items-stretch"></div>
     </main>
 
     <script>
         const SUPABASE_URL = 'https://mxwitquvienajhenbalu.supabase.co';
         const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_wx-CwiU_Fjt0_cui7ovtKw_mOOHn52m';
+        const LIMITE_MESES_ANUNCIO = 3;
+        const CACHE_TTL_MS = 60 * 1000;
 
         const FOTOS_GENERICAS_POR_CATEGORIA = {
             'Celulares': [
@@ -82,6 +102,9 @@
             ]
         };
 
+        const cacheMemoria = new Map();
+        let reqSeq = 0;
+
         function fotoGenericaPorCategoria(categoria, seed = '') {
             const lista = FOTOS_GENERICAS_POR_CATEGORIA[categoria] || FOTOS_GENERICAS_POR_CATEGORIA['Outros'];
             const hash = [...String(categoria) + String(seed)].reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
@@ -94,6 +117,45 @@
             return 'produto.html';
         }
 
+        function isExpirado(createdAt) {
+            if (!createdAt) return false;
+            const d = new Date(createdAt);
+            if (Number.isNaN(d.getTime())) return false;
+            const limite = new Date(d);
+            limite.setMonth(limite.getMonth() + LIMITE_MESES_ANUNCIO);
+            return new Date() >= limite;
+        }
+
+        function chaveCache(tipo, categoria) {
+            return `achados_sfs_cache_${tipo || 'todos'}_${categoria || 'todas'}`;
+        }
+
+        function lerCache(tipo, categoria) {
+            const chave = chaveCache(tipo, categoria);
+            const mem = cacheMemoria.get(chave);
+            if (mem && Date.now() - mem.ts < CACHE_TTL_MS) return mem.itens;
+
+            try {
+                const raw = sessionStorage.getItem(chave);
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                if (!parsed || Date.now() - parsed.ts > CACHE_TTL_MS) return null;
+                cacheMemoria.set(chave, parsed);
+                return parsed.itens;
+            } catch {
+                return null;
+            }
+        }
+
+        function salvarCache(tipo, categoria, itens) {
+            const chave = chaveCache(tipo, categoria);
+            const payload = { ts: Date.now(), itens };
+            cacheMemoria.set(chave, payload);
+            try {
+                sessionStorage.setItem(chave, JSON.stringify(payload));
+            } catch {}
+        }
+
         async function buscarAnunciosReais({ tipo = null, categoria = null } = {}) {
             const url = new URL(`${SUPABASE_URL}/rest/v1/anuncios`);
             url.searchParams.set('select', '*');
@@ -103,9 +165,7 @@
             if (categoria) url.searchParams.set('categoria', `eq.${categoria}`);
 
             const res = await fetch(url.toString(), {
-                headers: {
-                    apikey: SUPABASE_PUBLISHABLE_KEY
-                }
+                headers: { apikey: SUPABASE_PUBLISHABLE_KEY }
             });
 
             if (!res.ok) {
@@ -113,7 +173,7 @@
                 throw new Error(`Erro ao carregar anúncios (${res.status}): ${detalhe}`);
             }
             const rows = await res.json();
-            return Array.isArray(rows) ? rows : [];
+            return (Array.isArray(rows) ? rows : []).filter((item) => !isExpirado(item.created_at));
         }
 
         const params = new URLSearchParams(window.location.search);
@@ -129,6 +189,14 @@
                     window.lucide.createIcons();
                 }
             } catch (_) {}
+        }
+
+        function setStatus(texto, carregando = false) {
+            const status = document.getElementById('estado-lista');
+            status.innerHTML = carregando
+                ? `<i data-lucide="loader-2" class="w-3.5 h-3.5 text-emerald-600 animate-spin"></i><span>${texto}</span>`
+                : `<span>${texto}</span>`;
+            renderIconsSafe();
         }
 
         function gerarBadge(item) {
@@ -201,61 +269,78 @@
             document.querySelectorAll('.filtro-btn').forEach((btn) => {
                 const ativo = btn.dataset.tipo === tipoAtivo;
                 btn.className = ativo
-                    ? 'filtro-btn px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-600 text-white'
-                    : 'filtro-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white text-slate-600 border border-slate-200';
+                    ? 'filtro-btn px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-600 text-white transition'
+                    : 'filtro-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white text-slate-600 border border-slate-200 transition';
             });
         }
 
-        async function carregar() {
-            atualizarBotoesFiltro();
-            const status = document.getElementById('estado-lista');
+        function renderizarGrid(itens) {
             const grid = document.getElementById('grid-produtos');
-            grid.innerHTML = '';
-            status.textContent = 'Carregando anúncios do banco...';
+            if (!itens.length) {
+                grid.innerHTML = '';
+                setStatus('Nenhum anúncio encontrado para esse filtro.');
+                return;
+            }
+
+            grid.innerHTML = itens.map((item) => {
+                const foto = fotoGenericaPorCategoria(item.categoria, item.id || item.slug);
+                const destino = `${paginaPorTipo(item.tipo)}?id=${encodeURIComponent(item.id)}&slug=${encodeURIComponent(item.slug || '')}`;
+                return `
+                    <a
+                        href="${destino}"
+                        class="card-produto group cursor-pointer select-none bg-white rounded-3xl overflow-hidden shadow-md shadow-emerald-900/5 border border-slate-100 grid grid-rows-[auto_auto_1fr] hover:-translate-y-1.5 hover:shadow-xl hover:shadow-emerald-900/10 hover:border-emerald-200/80"
+                    >
+                        <div class="relative aspect-square bg-slate-100 overflow-hidden">
+                            <img src="${foto}" alt="${item.nome}" loading="lazy" decoding="async" class="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105">
+                            ${gerarBadge(item)}
+                        </div>
+                        ${gerarBarraConservacao(item.conservacao)}
+                        <div class="corpo-card p-3 md:p-4">
+                            <p class="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 leading-none">
+                                <i data-lucide="map-pin" class="w-2.5 h-2.5 text-emerald-500"></i>
+                                ${item.bairro || 'SFS'}
+                            </p>
+                            <h2 class="text-sm md:text-[15px] font-bold text-slate-800 line-clamp-2 leading-snug group-hover:text-emerald-700">
+                                ${item.nome}
+                            </h2>
+                            ${formatarBlocoPreco(item)}
+                        </div>
+                    </a>
+                `;
+            }).join('');
+
+            renderIconsSafe();
+        }
+
+        async function carregar() {
+            const seq = ++reqSeq;
+            atualizarBotoesFiltro();
+
+            const cached = lerCache(tipoAtivo, categoriaAtiva);
+            if (cached) {
+                renderizarGrid(cached);
+                setStatus(`${cached.length} anúncio(s) • atualizando`, true);
+            } else {
+                setStatus('Carregando anúncios...', true);
+            }
 
             try {
                 const itens = await buscarAnunciosReais({
                     tipo: tipoAtivo || null,
                     categoria: categoriaAtiva || null
                 });
+                if (seq !== reqSeq) return;
 
-                if (!itens.length) {
-                    status.textContent = 'Nenhum anúncio encontrado no banco para esse filtro.';
-                    return;
-                }
-
-                status.textContent = `${itens.length} anúncio(s) real(is) encontrado(s).`;
-
-                grid.innerHTML = itens.map((item) => {
-                    const foto = fotoGenericaPorCategoria(item.categoria, item.id || item.slug);
-                    const destino = `${paginaPorTipo(item.tipo)}?id=${encodeURIComponent(item.id)}&slug=${encodeURIComponent(item.slug || '')}`;
-                    return `
-                        <a
-                            href="${destino}"
-                            class="card-produto group cursor-pointer select-none bg-white rounded-3xl overflow-hidden shadow-md shadow-emerald-900/5 border border-slate-100 grid grid-rows-[auto_auto_1fr] hover:-translate-y-1.5 hover:shadow-xl hover:shadow-emerald-900/10 hover:border-emerald-200/80"
-                        >
-                            <div class="relative aspect-square bg-slate-100 overflow-hidden">
-                                <img src="${foto}" alt="${item.nome}" class="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105">
-                                ${gerarBadge(item)}
-                            </div>
-                            ${gerarBarraConservacao(item.conservacao)}
-                            <div class="corpo-card p-3 md:p-4">
-                                <p class="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 leading-none">
-                                    <i data-lucide="map-pin" class="w-2.5 h-2.5 text-emerald-500"></i>
-                                    ${item.bairro || 'SFS'}
-                                </p>
-                                <h2 class="text-sm md:text-[15px] font-bold text-slate-800 line-clamp-2 leading-snug group-hover:text-emerald-700">
-                                    ${item.nome}
-                                </h2>
-                                ${formatarBlocoPreco(item)}
-                            </div>
-                        </a>
-                    `;
-                }).join('');
-
-                renderIconsSafe();
+                salvarCache(tipoAtivo, categoriaAtiva, itens);
+                renderizarGrid(itens);
+                setStatus(`${itens.length} anúncio(s) disponível(is).`);
             } catch (err) {
-                status.textContent = `Não foi possível carregar os itens: ${err.message}`;
+                if (seq !== reqSeq) return;
+                if (!cached) {
+                    setStatus(`Não foi possível carregar os itens: ${err.message}`);
+                } else {
+                    setStatus(`${cached.length} anúncio(s) em cache.`);
+                }
             }
         }
 
@@ -266,6 +351,7 @@
             });
         });
 
+        renderIconsSafe();
         carregar();
     </script>
 </body>
