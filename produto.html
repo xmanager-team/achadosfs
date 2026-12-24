@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
     <style>
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
@@ -77,7 +77,6 @@
 <body class="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-teal-50 text-slate-800 antialiased">
 
     <div class="max-w-3xl mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-6">
-        <!-- Barra superior compacta -->
         <header class="flex items-center justify-between gap-2">
             <a
                 href="index.html"
@@ -108,13 +107,13 @@
             </div>
         </header>
 
-        <!-- Card principal do produto -->
         <main
             id="conteudo-produto"
             class="bg-white rounded-3xl shadow-md shadow-emerald-900/5 border border-slate-100 overflow-hidden grid grid-cols-1 sm:grid-cols-[300px_1fr] items-stretch"
-        ></main>
+        >
+            <div class="p-8 text-sm text-slate-500 col-span-full">Carregando anúncio...</div>
+        </main>
 
-        <!-- Seção: Parecidos em SFS (em formato de slide) -->
         <section id="secao-parecidos" class="space-y-3 pt-1">
             <div class="flex items-center justify-between px-0.5">
                 <h2 class="text-sm sm:text-base font-extrabold text-slate-800 tracking-tight">
@@ -149,7 +148,6 @@
             ></div>
         </section>
 
-        <!-- Seção: Vistos recentemente (salvo no localStorage) -->
         <section id="secao-recentes" class="hidden space-y-3 pt-1">
             <div class="flex items-center justify-between px-0.5">
                 <h2 class="text-sm sm:text-base font-extrabold text-slate-800 tracking-tight inline-flex items-center gap-1.5">
@@ -171,7 +169,6 @@
         </section>
     </div>
 
-    <!-- Lightbox / Zoom em tela cheia -->
     <div
         id="lightbox"
         class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/90 backdrop-blur-sm p-4"
@@ -219,177 +216,65 @@
         </button>
     </div>
 
-    <!-- Aviso rápido (toast) -->
     <div
         id="toast"
         class="fixed bottom-5 left-1/2 -translate-x-1/2 translate-y-4 opacity-0 pointer-events-none bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg transition-all duration-200 z-50"
     ></div>
 
     <script>
-        const WHATSAPP_NUMERO = '5547999999999';
+        const SUPABASE_URL = 'https://mxwitquvienajhenbalu.supabase.co';
+        const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_wx-CwiU_Fjt0_cui7ovtKw_mOOHn52m';
+        const WHATSAPP_NUMERO_PADRAO = '5547999999999';
 
-        const produtos = [
-            {
-                id: 1,
-                nome: 'Galaxy A15 128GB Lacrado',
-                bairro: 'Centro',
-                publicado: 'Publicado há alguns minutos',
-                views_base: 42,
-                tempo_uso: '',
-                aceita_troca: false,
-                vem_com: ['Caixa lacrada', 'Cabo USB-C', 'Nota fiscal'],
-                nao_vem: ['Fonte de tomada', 'Capinha'],
-                descricao: 'Aparelho lacrado na caixa original, com nota fiscal e garantia. Entrega rápida na região ou retirada combinada.',
-                fotos: [
-                    'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=1200&q=85',
-                    'https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=1200&q=85',
-                    'https://images.unsplash.com/photo-1580910051074-3eb694886505?auto=format&fit=crop&w=1200&q=85'
-                ],
-                preco_novo: 1500,
-                preco_venda: 1190,
-                estado: 'novo',
-                conservacao: 100,
-                entrega: true,
-                retirada: true,
-                pagamentos: ['Pix', 'Dinheiro', 'Cartão'],
-                info_tecnica: [
-                    { label: 'Armazenamento', valor: '128GB' },
-                    { label: 'Memória RAM', valor: '4GB' },
-                    { label: 'Tela', valor: '6,5" Super AMOLED 90Hz' },
-                    { label: 'Bateria', valor: '5.000 mAh' },
-                    { label: 'Acompanha', valor: 'Caixa lacrada + Nota fiscal' }
-                ],
-                detalhes_teste: 'Produto lacrado de fábrica, nunca aberto ou ativado. Garantia oficial de 12 meses após a ativação.',
-                vendedor: {
-                    id: 'v_lucas',
-                    nome: 'Lucas Mendes',
-                    foto: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80',
-                    verificado: true,
-                    info: '12 vendas em SFS',
-                    resposta: 'Responde em ~10 min'
-                }
-            },
-            {
-                id: 2,
-                nome: 'Galaxy A15 128GB (Com marcas)',
-                bairro: 'Reta',
-                publicado: 'Publicado há 2 dias',
-                views_base: 87,
-                tempo_uso: '1 ano de uso',
-                aceita_troca: true,
-                vem_com: ['Aparelho', 'Cabo USB-C'],
-                nao_vem: ['Caixa', 'Carregador', 'Nota fiscal'],
-                descricao: 'Funciona tudo certinho (câmeras, biometria e bateria ok). Possui riscos e marcas visíveis nas laterais e tampa traseira.',
-                fotos: [
-                    'https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=1200&q=85',
-                    'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=1200&q=85'
-                ],
-                preco_novo: 1500,
-                preco_venda: 500,
-                estado: 'usado',
-                conservacao: 48,
-                entrega: false,
-                retirada: true,
-                pagamentos: ['Pix', 'Dinheiro'],
-                info_tecnica: [
-                    { label: 'Armazenamento', valor: '128GB' },
-                    { label: 'Memória RAM', valor: '4GB' },
-                    { label: 'Cor', valor: 'Azul escuro' },
-                    { label: 'Acompanha', valor: 'Apenas aparelho e cabo' }
-                ],
-                detalhes_teste: 'Testado na hora: câmeras frontal/traseira ok, toque sem falhas, alto-falante limpo, biometria funcionando e chip pegando sinal normal. Detalhe estético nas quinas.',
-                vendedor: {
-                    id: 'v_camila',
-                    nome: 'Camila Rocha',
-                    foto: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=200&q=80',
-                    verificado: true,
-                    info: '5 vendas em SFS',
-                    resposta: 'Responde em ~30 min'
-                }
-            },
-            {
-                id: 3,
-                nome: 'Sofá 3 Lugares Verde Veludo',
-                bairro: 'Enseada',
-                publicado: 'Publicado em 19/12/2026',
-                views_base: 31,
-                tempo_uso: '6 meses de uso',
-                aceita_troca: false,
-                vem_com: ['2 almofadas soltas', 'Pés originais'],
-                nao_vem: ['Nota fiscal', 'Impermeabilização'],
-                descricao: 'Estofado firme, sem rasgos e muito confortável. Ideal para sala de estar, pronto para retirada.',
-                fotos: [
-                    'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=1200&q=85',
-                    'https://images.unsplash.com/photo-1540574163026-643ea20ade25?auto=format&fit=crop&w=1200&q=85'
-                ],
-                preco_novo: 1800,
-                preco_venda: 950,
-                estado: 'seminovo',
-                conservacao: 82,
-                entrega: true,
-                retirada: true,
-                pagamentos: ['Pix', 'Cartão'],
-                info_tecnica: [
-                    { label: 'Largura', valor: '2,10 m' },
-                    { label: 'Tecido', valor: 'Veludo verde musgo' },
-                    { label: 'Lugares', valor: '3 lugares' }
-                ],
-                detalhes_teste: 'Estrutura de madeira firme sem rangidos, espuma sem afundamento e tecido higienizado recentemente.',
-                vendedor: {
-                    id: 'v_rafael',
-                    nome: 'Rafael Silva',
-                    foto: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80',
-                    verificado: false,
-                    info: 'Novo no Achados SFS',
-                    resposta: 'Responde em ~1h'
-                }
-            },
-            {
-                id: 4,
-                nome: 'Bicicleta Aro 29 Urbana',
-                bairro: 'Ubatuba',
-                publicado: 'Publicado em 16/12/2026',
-                views_base: 64,
-                tempo_uso: '2 anos de uso',
-                aceita_troca: true,
-                vem_com: ['Descanso lateral', 'Cadeado simples'],
-                nao_vem: ['Capacete', 'Lanterna'],
-                descricao: 'Freios revisados, mas pede troca de pneus e regulagem de câmbio em breve. Ótima base para uso diário.',
-                fotos: [
-                    'https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=1200&q=85',
-                    'https://images.unsplash.com/photo-1532298229144-0ec0c57515c7?auto=format&fit=crop&w=1200&q=85'
-                ],
-                preco_novo: 1400,
-                preco_venda: 780,
-                estado: 'usado',
-                conservacao: 32,
-                entrega: false,
-                retirada: true,
-                pagamentos: ['Pix', 'Dinheiro'],
-                info_tecnica: [
-                    { label: 'Aro', valor: '29' },
-                    { label: 'Marchas', valor: '21 velocidades' },
-                    { label: 'Quadro', valor: 'Alumínio' }
-                ],
-                detalhes_teste: 'Rodando normalmente e freios segurando bem. Marchas mais pesadas pulando um pouco — precisa de regulagem simples e pneus estão gastos.',
-                vendedor: {
-                    id: 'v_bruno',
-                    nome: 'Bruno Costa',
-                    foto: 'https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?auto=format&fit=crop&w=200&q=80',
-                    verificado: true,
-                    info: '8 vendas em SFS',
-                    resposta: 'Responde em ~20 min'
-                }
-            }
-        ];
+        const FOTOS_GENERICAS_POR_CATEGORIA = {
+            'Celulares': [
+                'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=1200&q=85',
+                'https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=1200&q=85'
+            ],
+            'Móveis': [
+                'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=1200&q=85',
+                'https://images.unsplash.com/photo-1540574163026-643ea20ade25?auto=format&fit=crop&w=1200&q=85'
+            ],
+            'Praia e Esporte': [
+                'https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=1200&q=85',
+                'https://images.unsplash.com/photo-1532298229144-0ec0c57515c7?auto=format&fit=crop&w=1200&q=85'
+            ],
+            'Ferramentas': [
+                'https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=1200&q=85',
+                'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=1200&q=85'
+            ],
+            'Bebês': [
+                'https://images.unsplash.com/photo-1519689680058-324335c77eba?auto=format&fit=crop&w=1200&q=85'
+            ],
+            'Roupas': [
+                'https://images.unsplash.com/photo-1522771930-78848d9293e8?auto=format&fit=crop&w=1200&q=85'
+            ],
+            'Livros': [
+                'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=1200&q=85'
+            ],
+            'Outros': [
+                'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=1200&q=85'
+            ]
+        };
 
         const params = new URLSearchParams(window.location.search);
-        const id = Number(params.get('id')) || 1;
-        const p = produtos.find((item) => item.id === id) || produtos[0];
+        const idParam = (params.get('id') || '').trim();
+        const slugParam = (params.get('slug') || '').trim();
+
+        let p = null;
+        let catalogo = [];
         let fotoAtual = 0;
 
-        const brl = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
-        const brlCompleto = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        const brl = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+        const brlCompleto = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+        function renderIconsSafe() {
+            try {
+                if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                    window.lucide.createIcons();
+                }
+            } catch (_) {}
+        }
 
         function mostrarToast(msg) {
             const toast = document.getElementById('toast');
@@ -399,6 +284,121 @@
             toast._timer = setTimeout(() => {
                 toast.classList.add('opacity-0', 'translate-y-4');
             }, 2200);
+        }
+
+        function fotosDoAnuncio(item) {
+            if (Array.isArray(item.fotos) && item.fotos.length) return item.fotos;
+            const lista = FOTOS_GENERICAS_POR_CATEGORIA[item.categoria] || FOTOS_GENERICAS_POR_CATEGORIA['Outros'];
+            const seed = String(item.id || item.slug || item.nome || '');
+            const hash = [...seed].reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+            const principal = lista[hash % lista.length];
+            return lista.length > 1 ? [principal, lista[(hash + 1) % lista.length]] : [principal];
+        }
+
+        function normalizarAnuncio(row) {
+            const fotos = fotosDoAnuncio(row);
+            const whatsLimpo = String(row.whatsapp || '').replace(/\D/g, '');
+            const whatsComPais = whatsLimpo
+                ? (whatsLimpo.startsWith('55') ? whatsLimpo : `55${whatsLimpo}`)
+                : WHATSAPP_NUMERO_PADRAO;
+
+            return {
+                id: String(row.id ?? row.slug ?? ''),
+                slug: String(row.slug || ''),
+                tipo: row.tipo || 'venda',
+                nome: row.nome || 'Anúncio sem título',
+                categoria: row.categoria || 'Outros',
+                bairro: row.bairro || 'SFS',
+                publicado: row.created_at
+                    ? `Publicado em ${new Date(row.created_at).toLocaleDateString('pt-BR')}`
+                    : 'Publicado recentemente',
+                views_base: Number(row.views_base ?? 12),
+                tempo_uso: row.tempo_uso || '',
+                aceita_troca: typeof row.aceita_troca === 'boolean' ? row.aceita_troca : null,
+                vem_com: Array.isArray(row.vem_com) ? row.vem_com : [],
+                nao_vem: Array.isArray(row.nao_vem) ? row.nao_vem : [],
+                descricao: row.descricao || 'Sem descrição informada.',
+                fotos,
+                preco_novo: Number(row.preco_novo || 0),
+                preco_venda: Number(row.preco_venda || 0),
+                precos_aluguel: row.precos_aluguel || null,
+                caucao: Number(row.caucao || 0),
+                estado: row.estado || (row.tipo === 'aluguel' ? 'aluguel' : row.tipo === 'doacao' ? 'doacao' : 'seminovo'),
+                conservacao: Number(row.conservacao ?? 80),
+                entrega: Boolean(row.entrega),
+                retirada: row.retirada !== false,
+                pagamentos: Array.isArray(row.pagamentos) && row.pagamentos.length
+                    ? row.pagamentos
+                    : ['Pix', 'Dinheiro'],
+                info_tecnica: Array.isArray(row.info_tecnica) ? row.info_tecnica : [],
+                detalhes_teste: row.detalhes_teste || '',
+                whatsapp: whatsComPais,
+                vendedor: {
+                    id: `v_${row.autor_nome || row.id || 'sfs'}`,
+                    nome: row.autor_nome || 'Morador de SFS',
+                    foto: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80',
+                    verificado: true,
+                    info: `Anunciante em ${row.bairro || 'SFS'}`,
+                    resposta: 'Responde no WhatsApp'
+                }
+            };
+        }
+
+        async function fetchAnunciosSupabase(queryParams) {
+            const url = new URL(`${SUPABASE_URL}/rest/v1/anuncios`);
+            url.searchParams.set('select', '*');
+            url.searchParams.set('ativo', 'eq.true');
+            Object.entries(queryParams).forEach(([k, v]) => {
+                if (v) url.searchParams.set(k, v);
+            });
+
+            const res = await fetch(url.toString(), {
+                headers: { apikey: SUPABASE_PUBLISHABLE_KEY }
+            });
+            if (!res.ok) {
+                throw new Error(`HTTP ${res.status}`);
+            }
+            const data = await res.json();
+            return Array.isArray(data) ? data : [];
+        }
+
+        async function carregarDados() {
+            let rows = [];
+            try {
+                if (idParam) {
+                    rows = await fetchAnunciosSupabase({ id: `eq.${idParam}` });
+                }
+                if (!rows.length && slugParam) {
+                    rows = await fetchAnunciosSupabase({ slug: `eq.${slugParam}` });
+                }
+                const listaGeral = await fetchAnunciosSupabase({ order: 'created_at.desc', limit: '12' });
+                catalogo = listaGeral.map(normalizarAnuncio);
+                if (!rows.length && listaGeral.length) {
+                    rows = [listaGeral[0]];
+                }
+            } catch (err) {
+                document.getElementById('conteudo-produto').innerHTML = `
+                    <div class="p-8 text-sm text-rose-600 col-span-full space-y-2">
+                        <p class="font-bold">Não foi possível carregar o anúncio do Supabase.</p>
+                        <p class="text-xs text-slate-500">${err.message}</p>
+                    </div>
+                `;
+                return;
+            }
+
+            if (!rows.length) {
+                document.getElementById('conteudo-produto').innerHTML = `
+                    <div class="p-8 text-sm text-slate-500 col-span-full">Anúncio não encontrado.</div>
+                `;
+                return;
+            }
+
+            p = normalizarAnuncio(rows[0]);
+            if (!catalogo.some((x) => x.id === p.id)) {
+                catalogo.unshift(p);
+            }
+
+            renderizarPagina();
         }
 
         function registrarVisualizacao(produto) {
@@ -412,7 +412,7 @@
             return (produto.views_base || 0) + extra;
         }
 
-        const RECENTES_KEY = 'achados_sfs_recentes';
+        const RECENTES_KEY = 'achados_sfs_recentes_v2';
         function salvarVistoRecentemente(prodId) {
             try {
                 let lista = JSON.parse(localStorage.getItem(RECENTES_KEY)) || [];
@@ -428,7 +428,7 @@
 
         function renderizarRecentes() {
             const ids = salvarVistoRecentemente(p.id).filter((itemId) => itemId !== p.id);
-            const itens = ids.map((itemId) => produtos.find((x) => x.id === itemId)).filter(Boolean);
+            const itens = ids.map((itemId) => catalogo.find((x) => x.id === itemId)).filter(Boolean);
             const secao = document.getElementById('secao-recentes');
             const slider = document.getElementById('slider-recentes');
 
@@ -440,7 +440,7 @@
             secao.classList.remove('hidden');
             slider.innerHTML = itens.map((item) => `
                 <a
-                    href="produto.html?id=${item.id}"
+                    href="produto.html?id=${encodeURIComponent(item.id)}&slug=${encodeURIComponent(item.slug)}"
                     class="card-parecido group shrink-0 snap-start w-[140px] sm:w-[155px] bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-100 flex flex-col hover:border-emerald-200 hover:shadow-md"
                 >
                     <div class="aspect-square bg-slate-100 overflow-hidden">
@@ -448,25 +448,27 @@
                     </div>
                     <div class="p-2.5 space-y-1">
                         <h3 class="text-[11px] font-bold text-slate-800 line-clamp-1 group-hover:text-emerald-700">${item.nome}</h3>
-                        <p class="text-xs font-extrabold text-emerald-600 leading-none">${brlCompleto(item.preco_venda)}</p>
+                        <p class="text-xs font-extrabold text-emerald-600 leading-none">${formatarPrecoCurto(item)}</p>
                     </div>
                 </a>
             `).join('');
         }
 
-        document.getElementById('btn-limpar-recentes').addEventListener('click', () => {
-            localStorage.setItem(RECENTES_KEY, JSON.stringify([p.id]));
-            document.getElementById('secao-recentes').classList.add('hidden');
-            mostrarToast('Histórico limpo');
-        });
+        function formatarPrecoCurto(item) {
+            if (item.tipo === 'doacao') return 'Grátis';
+            if (item.tipo === 'aluguel') return `${brlCompleto(item.precos_aluguel?.diaria || 0)}/dia`;
+            return brlCompleto(item.preco_venda);
+        }
 
-        function obterEstiloEstado(estado) {
+        function obterEstiloEstado(item) {
+            if (item.tipo === 'aluguel') return { texto: 'Aluguel', classe: 'text-teal-700 bg-white/90' };
+            if (item.tipo === 'doacao') return { texto: 'Doação', classe: 'text-emerald-700 bg-white/90' };
             const mapa = {
                 novo: { texto: 'Novo', classe: 'text-emerald-700 bg-white/90' },
                 seminovo: { texto: 'Seminovo', classe: 'text-teal-700 bg-white/90' },
                 usado: { texto: 'Usado', classe: 'text-amber-700 bg-white/90' }
             };
-            return mapa[estado] || { texto: estado, classe: 'text-slate-700 bg-white/90' };
+            return mapa[item.estado] || { texto: 'Venda', classe: 'text-slate-700 bg-white/90' };
         }
 
         function gerarBarraConservacao(nivel) {
@@ -495,15 +497,17 @@
             `;
         }
 
-        function obterReferencia(precoNovo, precoVenda, estado) {
+        function obterReferencia(item) {
+            if (item.tipo === 'doacao') return 'Comunitário';
+            if (item.tipo === 'aluguel') {
+                return item.caucao > 0 ? `Caução: ${brl(item.caucao)}` : 'Sem caução';
+            }
+            const { preco_novo: precoNovo, preco_venda: precoVenda, estado } = item;
             if (estado === 'novo' && precoNovo && precoVenda < precoNovo) {
                 return `Loja: <span class="line-through">${brl(precoNovo)}</span>`;
             }
-            if (estado === 'seminovo') {
-                const mediaSeminovo = precoNovo * 0.8;
-                if (precoNovo && precoVenda < mediaSeminovo) {
-                    return `Média: <span class="line-through">${brl(mediaSeminovo)}</span>`;
-                }
+            if (estado === 'seminovo' && precoNovo && precoVenda < precoNovo * 0.8) {
+                return `Média: <span class="line-through">${brl(precoNovo * 0.8)}</span>`;
             }
             if (estado === 'usado' && precoNovo) {
                 return `Novo: ~${brl(precoNovo)}`;
@@ -514,55 +518,23 @@
         function gerarOpcoesEntrega(entrega, retirada, aceitaTroca) {
             const tags = [];
             if (retirada) {
-                tags.push(`
-                    <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-full">
-                        <i data-lucide="package-check" class="w-3.5 h-3.5 text-emerald-600"></i>
-                        Retirar aqui
-                    </span>
-                `);
+                tags.push(`<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-full"><i data-lucide="package-check" class="w-3.5 h-3.5 text-emerald-600"></i>Retirar aqui</span>`);
             }
             if (entrega) {
-                tags.push(`
-                    <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">
-                        <i data-lucide="truck" class="w-3.5 h-3.5 text-emerald-600"></i>
-                        Entrega em SFS
-                    </span>
-                `);
+                tags.push(`<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full"><i data-lucide="truck" class="w-3.5 h-3.5 text-emerald-600"></i>Entrega em SFS</span>`);
             }
             if (aceitaTroca === true) {
-                tags.push(`
-                    <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full">
-                        <i data-lucide="repeat" class="w-3.5 h-3.5 text-teal-600"></i>
-                        Aceita troca
-                    </span>
-                `);
+                tags.push(`<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full"><i data-lucide="repeat" class="w-3.5 h-3.5 text-teal-600"></i>Aceita troca</span>`);
             } else if (aceitaTroca === false) {
-                tags.push(`
-                    <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 bg-slate-100/80 px-2.5 py-1 rounded-full">
-                        <i data-lucide="tag" class="w-3.5 h-3.5 text-slate-400"></i>
-                        Somente venda
-                    </span>
-                `);
+                tags.push(`<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 bg-slate-100/80 px-2.5 py-1 rounded-full"><i data-lucide="tag" class="w-3.5 h-3.5 text-slate-400"></i>Somente venda</span>`);
             }
             return tags.length ? `<div class="flex flex-wrap items-center gap-1.5">${tags.join('')}</div>` : '';
         }
 
         function gerarResumoItens(vemCom, naoVem) {
-            if ((!vemCom || !vemCom.length) && (!naoVem || !naoVem.length)) return '';
-
-            const listaVem = (vemCom || []).map((item) => `
-                <li class="flex items-start gap-1.5 text-[11px] text-slate-700">
-                    <i data-lucide="check" class="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5"></i>
-                    <span>${item}</span>
-                </li>
-            `).join('');
-
-            const listaNaoVem = (naoVem || []).map((item) => `
-                <li class="flex items-start gap-1.5 text-[11px] text-slate-500">
-                    <i data-lucide="x" class="w-3.5 h-3.5 text-rose-400 shrink-0 mt-0.5"></i>
-                    <span>${item}</span>
-                </li>
-            `).join('');
+            if (!vemCom.length && !naoVem.length) return '';
+            const listaVem = vemCom.map((item) => `<li class="flex items-start gap-1.5 text-[11px] text-slate-700"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5"></i><span>${item}</span></li>`).join('');
+            const listaNaoVem = naoVem.map((item) => `<li class="flex items-start gap-1.5 text-[11px] text-slate-500"><i data-lucide="x" class="w-3.5 h-3.5 text-rose-400 shrink-0 mt-0.5"></i><span>${item}</span></li>`).join('');
 
             return `
                 <div class="grid grid-cols-2 gap-2">
@@ -579,26 +551,17 @@
         }
 
         function gerarPagamentos(pagamentos) {
-            if (!pagamentos || !pagamentos.length) return '';
-            const icones = {
-                Pix: 'qr-code',
-                Dinheiro: 'banknote',
-                Cartão: 'credit-card'
-            };
+            if (!pagamentos.length) return '';
+            const icones = { Pix: 'qr-code', Dinheiro: 'banknote', Cartão: 'credit-card' };
             return `
                 <div class="flex flex-wrap items-center gap-1.5">
-                    ${pagamentos.map((forma) => `
-                        <span class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 bg-white border border-slate-200/80 px-2 py-0.5 rounded-md">
-                            <i data-lucide="${icones[forma] || 'wallet'}" class="w-3 h-3 text-emerald-500"></i>
-                            ${forma}
-                        </span>
-                    `).join('')}
+                    ${pagamentos.map((forma) => `<span class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 bg-white border border-slate-200/80 px-2 py-0.5 rounded-md"><i data-lucide="${icones[forma] || 'wallet'}" class="w-3 h-3 text-emerald-500"></i>${forma}</span>`).join('')}
                 </div>
             `;
         }
 
         function gerarAcordeoes(infoTecnica, detalhesTeste) {
-            const linhasTech = (infoTecnica || []).map((item) => `
+            const linhasTech = infoTecnica.map((item) => `
                 <div class="flex items-center justify-between gap-3 py-1.5 border-b border-slate-100 last:border-0 text-xs">
                     <span class="text-slate-400">${item.label}</span>
                     <span class="font-semibold text-slate-700 text-right">${item.valor}</span>
@@ -609,45 +572,20 @@
                 <div class="space-y-2">
                     ${linhasTech ? `
                         <div class="accordion-item rounded-2xl border border-slate-100 bg-slate-50/60 overflow-hidden">
-                            <button
-                                type="button"
-                                class="accordion-trigger w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition"
-                            >
-                                <span class="inline-flex items-center gap-2">
-                                    <i data-lucide="list-checks" class="w-3.5 h-3.5 text-emerald-600"></i>
-                                    Informações técnicas
-                                </span>
+                            <button type="button" class="accordion-trigger w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition">
+                                <span class="inline-flex items-center gap-2"><i data-lucide="list-checks" class="w-3.5 h-3.5 text-emerald-600"></i>Informações técnicas</span>
                                 <i data-lucide="chevron-down" class="accordion-chevron w-4 h-4 text-slate-400"></i>
                             </button>
-                            <div class="accordion-content">
-                                <div class="accordion-inner">
-                                    <div class="px-3.5 pb-2.5 pt-0.5">
-                                        ${linhasTech}
-                                    </div>
-                                </div>
-                            </div>
+                            <div class="accordion-content"><div class="accordion-inner"><div class="px-3.5 pb-2.5 pt-0.5">${linhasTech}</div></div></div>
                         </div>
                     ` : ''}
-
                     ${detalhesTeste ? `
                         <div class="accordion-item rounded-2xl border border-slate-100 bg-slate-50/60 overflow-hidden">
-                            <button
-                                type="button"
-                                class="accordion-trigger w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition"
-                            >
-                                <span class="inline-flex items-center gap-2">
-                                    <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-600"></i>
-                                    Detalhes e o que foi testado
-                                </span>
+                            <button type="button" class="accordion-trigger w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition">
+                                <span class="inline-flex items-center gap-2"><i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-600"></i>Detalhes e o que foi testado</span>
                                 <i data-lucide="chevron-down" class="accordion-chevron w-4 h-4 text-slate-400"></i>
                             </button>
-                            <div class="accordion-content">
-                                <div class="accordion-inner">
-                                    <p class="px-3.5 pb-3 pt-0.5 text-xs text-slate-500 leading-relaxed">
-                                        ${detalhesTeste}
-                                    </p>
-                                </div>
-                            </div>
+                            <div class="accordion-content"><div class="accordion-inner"><p class="px-3.5 pb-3 pt-0.5 text-xs text-slate-500 leading-relaxed">${detalhesTeste}</p></div></div>
                         </div>
                     ` : ''}
                 </div>
@@ -655,47 +593,27 @@
         }
 
         function gerarCardVendedor(vendedor) {
-            const selo = vendedor.verificado
-                ? `<i data-lucide="badge-check" class="w-4 h-4 text-emerald-500 fill-emerald-50 shrink-0" title="Vendedor verificado"></i>`
-                : '';
-
             return `
                 <div class="space-y-2">
                     <div class="flex items-center gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-100">
-                        <img
-                            src="${vendedor.foto}"
-                            alt="${vendedor.nome}"
-                            class="w-11 h-11 rounded-full object-cover ring-2 ring-white shadow-sm shrink-0"
-                        >
+                        <img src="${vendedor.foto}" alt="${vendedor.nome}" class="w-11 h-11 rounded-full object-cover ring-2 ring-white shadow-sm shrink-0">
                         <div class="min-w-0 flex-1 space-y-1">
                             <div class="flex items-center gap-1">
                                 <p class="text-xs sm:text-sm font-bold text-slate-800 truncate leading-none">${vendedor.nome}</p>
-                                ${selo}
+                                <i data-lucide="badge-check" class="w-4 h-4 text-emerald-500 fill-emerald-50 shrink-0"></i>
                             </div>
                             <p class="text-[11px] text-slate-400 leading-none truncate">${vendedor.info}</p>
                             <div class="pt-0.5">
                                 <span class="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-100/70 px-2 py-0.5 rounded-full">
-                                    <i data-lucide="clock" class="w-3 h-3"></i>
-                                    ${vendedor.resposta}
+                                    <i data-lucide="clock" class="w-3 h-3"></i>${vendedor.resposta}
                                 </span>
                             </div>
                         </div>
-                        <button
-                            type="button"
-                            id="btn-seguir"
-                            class="shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold border transition-all active:scale-95"
-                        >
-                            Seguir
-                        </button>
+                        <button type="button" id="btn-seguir" class="shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold border transition-all active:scale-95">Seguir</button>
                     </div>
                     <div class="flex justify-end">
-                        <button
-                            type="button"
-                            id="btn-denunciar"
-                            class="inline-flex items-center gap-1 text-[10px] font-medium text-slate-400 hover:text-rose-500 transition"
-                        >
-                            <i data-lucide="flag" class="w-3 h-3"></i>
-                            Denunciar anúncio
+                        <button type="button" id="btn-denunciar" class="inline-flex items-center gap-1 text-[10px] font-medium text-slate-400 hover:text-rose-500 transition">
+                            <i data-lucide="flag" class="w-3 h-3"></i>Denunciar anúncio
                         </button>
                     </div>
                 </div>
@@ -705,32 +623,14 @@
         function gerarGaleria(fotos, nome, badge, publicado) {
             const temVarias = fotos.length > 1;
             const setas = temVarias ? `
-                <button
-                    type="button"
-                    id="btn-prev"
-                    aria-label="Foto anterior"
-                    class="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/85 hover:bg-white text-slate-700 shadow-sm backdrop-blur-sm flex items-center justify-center transition active:scale-90 z-10"
-                >
-                    <i data-lucide="chevron-left" class="w-4 h-4"></i>
-                </button>
-                <button
-                    type="button"
-                    id="btn-next"
-                    aria-label="Próxima foto"
-                    class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/85 hover:bg-white text-slate-700 shadow-sm backdrop-blur-sm flex items-center justify-center transition active:scale-90 z-10"
-                >
-                    <i data-lucide="chevron-right" class="w-4 h-4"></i>
-                </button>
+                <button type="button" id="btn-prev" aria-label="Foto anterior" class="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/85 hover:bg-white text-slate-700 shadow-sm backdrop-blur-sm flex items-center justify-center transition active:scale-90 z-10"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+                <button type="button" id="btn-next" aria-label="Próxima foto" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/85 hover:bg-white text-slate-700 shadow-sm backdrop-blur-sm flex items-center justify-center transition active:scale-90 z-10"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
             ` : '';
 
             const thumbs = temVarias ? `
                 <div class="flex items-center gap-2 mt-2.5 overflow-x-auto pb-0.5 no-scrollbar">
                     ${fotos.map((url, idx) => `
-                        <button
-                            type="button"
-                            data-idx="${idx}"
-                            class="thumb-btn w-12 h-12 rounded-xl overflow-hidden border-2 border-transparent opacity-60 hover:opacity-100 transition shrink-0 ${idx === 0 ? 'thumb-ativa' : ''}"
-                        >
+                        <button type="button" data-idx="${idx}" class="thumb-btn w-12 h-12 rounded-xl overflow-hidden border-2 border-transparent opacity-60 hover:opacity-100 transition shrink-0 ${idx === 0 ? 'thumb-ativa' : ''}">
                             <img src="${url}" alt="${nome} - foto ${idx + 1}" class="w-full h-full object-cover">
                         </button>
                     `).join('')}
@@ -744,23 +644,9 @@
                         <span>${publicado}</span>
                     </div>
                     <div class="relative w-full aspect-square rounded-2xl overflow-hidden bg-slate-100 group">
-                        <img
-                            id="foto-principal"
-                            src="${fotos[0]}"
-                            alt="${nome}"
-                            class="w-full h-full object-cover cursor-zoom-in transition-transform duration-300 group-hover:scale-[1.03]"
-                        >
-                        <span class="absolute top-2.5 right-2.5 text-[10px] font-bold uppercase tracking-wide ${badge.classe} backdrop-blur-sm px-2.5 py-1 rounded-full shadow-sm pointer-events-none">
-                            ${badge.texto}
-                        </span>
-                        <button
-                            type="button"
-                            id="btn-zoom"
-                            aria-label="Ampliar foto"
-                            class="absolute bottom-2.5 right-2.5 w-8 h-8 rounded-full bg-slate-900/55 hover:bg-slate-900/75 text-white backdrop-blur-sm flex items-center justify-center transition active:scale-90"
-                        >
-                            <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
-                        </button>
+                        <img id="foto-principal" src="${fotos[0]}" alt="${nome}" class="w-full h-full object-cover cursor-zoom-in transition-transform duration-300 group-hover:scale-[1.03]">
+                        <span class="absolute top-2.5 right-2.5 text-[10px] font-bold uppercase tracking-wide ${badge.classe} backdrop-blur-sm px-2.5 py-1 rounded-full shadow-sm pointer-events-none">${badge.texto}</span>
+                        <button type="button" id="btn-zoom" aria-label="Ampliar foto" class="absolute bottom-2.5 right-2.5 w-8 h-8 rounded-full bg-slate-900/55 hover:bg-slate-900/75 text-white backdrop-blur-sm flex items-center justify-center transition active:scale-90"><i data-lucide="maximize-2" class="w-3.5 h-3.5"></i></button>
                         ${setas}
                     </div>
                     ${thumbs}
@@ -768,24 +654,19 @@
             `;
         }
 
+        const lightbox = document.getElementById('lightbox');
+        const lbImg = document.getElementById('lb-img');
+        const lbContador = document.getElementById('lb-contador');
+
         function trocarFoto(novoIdx) {
+            if (!p) return;
             const total = p.fotos.length;
             fotoAtual = (novoIdx + total) % total;
             const img = document.getElementById('foto-principal');
             if (img) img.src = p.fotos[fotoAtual];
-
-            document.querySelectorAll('.thumb-btn').forEach((btn, i) => {
-                btn.classList.toggle('thumb-ativa', i === fotoAtual);
-            });
-
-            if (!lightbox.classList.contains('hidden')) {
-                atualizarLightbox();
-            }
+            document.querySelectorAll('.thumb-btn').forEach((btn, i) => btn.classList.toggle('thumb-ativa', i === fotoAtual));
+            if (!lightbox.classList.contains('hidden')) atualizarLightbox();
         }
-
-        const lightbox = document.getElementById('lightbox');
-        const lbImg = document.getElementById('lb-img');
-        const lbContador = document.getElementById('lb-contador');
 
         function atualizarLightbox() {
             lbImg.src = p.fotos[fotoAtual];
@@ -810,17 +691,9 @@
         }
 
         document.getElementById('lb-close').addEventListener('click', fecharLightbox);
-        document.getElementById('lb-prev').addEventListener('click', (e) => {
-            e.stopPropagation();
-            trocarFoto(fotoAtual - 1);
-        });
-        document.getElementById('lb-next').addEventListener('click', (e) => {
-            e.stopPropagation();
-            trocarFoto(fotoAtual + 1);
-        });
-        lightbox.addEventListener('click', (e) => {
-            if (e.target === lightbox) fecharLightbox();
-        });
+        document.getElementById('lb-prev').addEventListener('click', (e) => { e.stopPropagation(); trocarFoto(fotoAtual - 1); });
+        document.getElementById('lb-next').addEventListener('click', (e) => { e.stopPropagation(); trocarFoto(fotoAtual + 1); });
+        lightbox.addEventListener('click', (e) => { if (e.target === lightbox) fecharLightbox(); });
         document.addEventListener('keydown', (e) => {
             if (lightbox.classList.contains('hidden')) return;
             if (e.key === 'Escape') fecharLightbox();
@@ -829,306 +702,233 @@
         });
 
         function renderizarParecidos() {
-            const parecidos = produtos.filter((item) => item.id !== p.id);
+            const parecidos = catalogo.filter((item) => item.id !== p.id);
             const slider = document.getElementById('slider-parecidos');
             if (!parecidos.length) {
                 document.getElementById('secao-parecidos').classList.add('hidden');
                 return;
             }
+            document.getElementById('secao-parecidos').classList.remove('hidden');
 
             slider.innerHTML = parecidos.map((item) => {
-                const badgeItem = obterEstiloEstado(item.estado);
+                const badgeItem = obterEstiloEstado(item);
                 return `
                     <a
-                        href="produto.html?id=${item.id}"
+                        href="produto.html?id=${encodeURIComponent(item.id)}&slug=${encodeURIComponent(item.slug)}"
                         class="card-parecido group shrink-0 snap-start w-[46%] sm:w-[31%] bg-white rounded-3xl overflow-hidden shadow-md shadow-emerald-900/5 border border-slate-100 flex flex-col hover:-translate-y-1 hover:shadow-lg hover:border-emerald-200/80"
                     >
                         <div class="relative aspect-square bg-slate-100 overflow-hidden">
                             <img src="${item.fotos[0]}" alt="${item.nome}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105">
-                            <span class="absolute top-2 right-2 text-[9px] font-bold uppercase tracking-wide ${badgeItem.classe} backdrop-blur-sm px-2 py-0.5 rounded-full shadow-sm">
-                                ${badgeItem.texto}
-                            </span>
+                            <span class="absolute top-2 right-2 text-[9px] font-bold uppercase tracking-wide ${badgeItem.classe} backdrop-blur-sm px-2 py-0.5 rounded-full shadow-sm">${badgeItem.texto}</span>
                         </div>
                         ${gerarBarraConservacao(item.conservacao)}
                         <div class="p-3 flex-1 flex flex-col justify-between gap-1.5">
                             <div class="space-y-0.5">
-                                <p class="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                                    <i data-lucide="map-pin" class="w-2.5 h-2.5 text-emerald-500"></i>
-                                    ${item.bairro}
-                                </p>
-                                <h3 class="text-xs sm:text-sm font-bold text-slate-800 line-clamp-2 leading-snug group-hover:text-emerald-700 transition-colors">
-                                    ${item.nome}
-                                </h3>
+                                <p class="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400"><i data-lucide="map-pin" class="w-2.5 h-2.5 text-emerald-500"></i>${item.bairro}</p>
+                                <h3 class="text-xs sm:text-sm font-bold text-slate-800 line-clamp-2 leading-snug group-hover:text-emerald-700 transition-colors">${item.nome}</h3>
                             </div>
-                            <p class="text-sm sm:text-base font-extrabold text-emerald-600 leading-none pt-1">
-                                ${brlCompleto(item.preco_venda)}
-                            </p>
+                            <p class="text-sm sm:text-base font-extrabold text-emerald-600 leading-none pt-1">${formatarPrecoCurto(item)}</p>
                         </div>
                     </a>
                 `;
             }).join('');
 
             const passo = () => Math.max(220, Math.round(slider.clientWidth * 0.65));
-            document.getElementById('slide-prev').addEventListener('click', () => {
-                slider.scrollBy({ left: -passo(), behavior: 'smooth' });
-            });
-            document.getElementById('slide-next').addEventListener('click', () => {
-                slider.scrollBy({ left: passo(), behavior: 'smooth' });
-            });
+            document.getElementById('slide-prev').onclick = () => slider.scrollBy({ left: -passo(), behavior: 'smooth' });
+            document.getElementById('slide-next').onclick = () => slider.scrollBy({ left: passo(), behavior: 'smooth' });
         }
 
-        document.title = `${p.nome} — Achados SFS`;
+        function renderizarPagina() {
+            fotoAtual = 0;
+            document.title = `${p.nome} — Achados SFS`;
 
-        const totalViews = registrarVisualizacao(p);
-        const badge = obterEstiloEstado(p.estado);
-        const ref = obterReferencia(p.preco_novo, p.preco_venda, p.estado);
-        const msg = encodeURIComponent(`Oi! Vi "${p.nome}" (${p.bairro}) no Achados SFS por ${brlCompleto(p.preco_venda)}. Ainda está disponível?`);
+            const totalViews = registrarVisualizacao(p);
+            const badge = obterEstiloEstado(p);
+            const ref = obterReferencia(p);
+            const precoTexto = formatarPrecoCurto(p);
+            const msg = encodeURIComponent(`Oi! Vi "${p.nome}" (${p.bairro}) no Achados SFS por ${precoTexto}. Ainda está disponível?`);
 
-        document.getElementById('conteudo-produto').innerHTML = `
-            <div class="flex flex-col bg-slate-50/70 sm:border-r border-slate-100">
-                ${gerarGaleria(p.fotos, p.nome, badge, p.publicado)}
-                ${gerarBarraConservacao(p.conservacao)}
-            </div>
+            document.getElementById('conteudo-produto').innerHTML = `
+                <div class="flex flex-col bg-slate-50/70 sm:border-r border-slate-100">
+                    ${gerarGaleria(p.fotos, p.nome, badge, p.publicado)}
+                    ${gerarBarraConservacao(p.conservacao)}
+                </div>
 
-            <div class="p-5 sm:p-6 flex flex-col justify-between gap-4">
-                <div class="space-y-3">
-                    <!-- Visualizações (acima do bairro, centralizado, sem borda) + Bairro + Título -->
-                    <div class="space-y-1">
-                        <p class="flex items-center justify-center gap-1.5 text-[11px] font-medium text-slate-400 pb-0.5">
-                            <i data-lucide="eye" class="w-3.5 h-3.5"></i>
-                            <span>${totalViews} pessoas abriram este anúncio</span>
-                        </p>
-                        <span class="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                            <i data-lucide="map-pin" class="w-3 h-3 text-emerald-500"></i>
-                            ${p.bairro}
-                        </span>
-                        <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-snug">
-                            ${p.nome}
-                        </h1>
-                        ${p.tempo_uso ? `
-                            <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-100 px-2 py-0.5 rounded-full">
-                                <i data-lucide="calendar-clock" class="w-3 h-3"></i>
-                                ${p.tempo_uso}
-                            </span>
-                        ` : ''}
-                    </div>
-
-                    <!-- Valor + Sino de alerta (texto some depois que a pessoa lê) -->
-                    <div class="pb-3 border-b border-slate-100">
-                        ${ref ? `<p class="text-[11px] text-slate-400 leading-none mb-1">${ref}</p>` : ''}
-                        <div class="flex items-center gap-2.5">
-                            <p class="text-2xl sm:text-3xl font-extrabold text-emerald-600 tracking-tight leading-none">
-                                ${brlCompleto(p.preco_venda)}
+                <div class="p-5 sm:p-6 flex flex-col justify-between gap-4">
+                    <div class="space-y-3">
+                        <div class="space-y-1">
+                            <p class="flex items-center justify-center gap-1.5 text-[11px] font-medium text-slate-400 pb-0.5">
+                                <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                                <span>${totalViews} pessoas abriram este anúncio</span>
                             </p>
-                            <div class="flex items-center">
-                                <button
-                                    type="button"
-                                    id="btn-alerta-preco"
-                                    aria-label="Me avise se baixar de preço"
-                                    title="Me avise se baixar de preço"
-                                    class="w-8 h-8 rounded-full border flex items-center justify-center transition-all active:scale-90 shrink-0"
-                                >
-                                    <i data-lucide="bell" class="w-4 h-4"></i>
-                                </button>
-                                <span
-                                    id="dica-sino"
-                                    class="dica-sino ml-1.5 max-w-[190px] text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded-full"
-                                >
-                                    Me avise se baixar
-                                </span>
+                            <span class="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                                <i data-lucide="map-pin" class="w-3 h-3 text-emerald-500"></i>${p.bairro}
+                            </span>
+                            <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-snug">${p.nome}</h1>
+                            ${p.tempo_uso ? `<span class="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-100 px-2 py-0.5 rounded-full"><i data-lucide="calendar-clock" class="w-3 h-3"></i>${p.tempo_uso}</span>` : ''}
+                        </div>
+
+                        <div class="pb-3 border-b border-slate-100">
+                            ${ref ? `<p class="text-[11px] text-slate-400 leading-none mb-1">${ref}</p>` : ''}
+                            <div class="flex items-center gap-2.5">
+                                <p class="text-2xl sm:text-3xl font-extrabold text-emerald-600 tracking-tight leading-none">${precoTexto}</p>
+                                <div class="flex items-center">
+                                    <button type="button" id="btn-alerta-preco" aria-label="Me avise se baixar de preço" class="w-8 h-8 rounded-full border flex items-center justify-center transition-all active:scale-90 shrink-0"><i data-lucide="bell" class="w-4 h-4"></i></button>
+                                    <span id="dica-sino" class="dica-sino ml-1.5 max-w-[190px] text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded-full">Me avise se baixar</span>
+                                </div>
                             </div>
                         </div>
+
+                        <p class="text-xs sm:text-sm text-slate-500 leading-relaxed">${p.descricao}</p>
+
+                        <div class="space-y-2">
+                            ${gerarOpcoesEntrega(p.entrega, p.retirada, p.aceita_troca)}
+                            ${gerarPagamentos(p.pagamentos)}
+                        </div>
+
+                        ${gerarAcordeoes(p.info_tecnica, p.detalhes_teste)}
+                        ${gerarResumoItens(p.vem_com, p.nao_vem)}
                     </div>
 
-                    <!-- Descrição -->
-                    <p class="text-xs sm:text-sm text-slate-500 leading-relaxed">
-                        ${p.descricao}
-                    </p>
-
-                    <!-- Entrega / Retirar aqui / Troca + Pagamentos -->
-                    <div class="space-y-2">
-                        ${gerarOpcoesEntrega(p.entrega, p.retirada, p.aceita_troca)}
-                        ${gerarPagamentos(p.pagamentos)}
+                    <div class="space-y-3 pt-2">
+                        <a
+                            href="https://wa.me/${p.whatsapp}?text=${msg}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="w-full py-3 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md shadow-emerald-600/20 transition-all"
+                        >
+                            <i data-lucide="message-circle" class="w-4 h-4"></i>Enviar Mensagem
+                        </a>
+                        ${gerarCardVendedor(p.vendedor)}
                     </div>
-
-                    <!-- Sanfonas: Informações técnicas e Detalhes/Teste -->
-                    ${gerarAcordeoes(p.info_tecnica, p.detalhes_teste)}
-
-                    <!-- Resumo honesto (embaixo das sanfonas) -->
-                    ${gerarResumoItens(p.vem_com, p.nao_vem)}
                 </div>
+            `;
 
-                <!-- Botão Enviar Mensagem + Vendedor + Denunciar -->
-                <div class="space-y-3 pt-2">
-                    <a
-                        href="https://wa.me/${WHATSAPP_NUMERO}?text=${msg}"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="w-full py-3 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md shadow-emerald-600/20 transition-all"
-                    >
-                        <i data-lucide="message-circle" class="w-4 h-4"></i>
-                        Enviar Mensagem
-                    </a>
+            renderizarParecidos();
+            renderizarRecentes();
 
-                    ${gerarCardVendedor(p.vendedor)}
-                </div>
-            </div>
-        `;
+            document.querySelectorAll('.thumb-btn').forEach((btn) => btn.addEventListener('click', () => trocarFoto(Number(btn.dataset.idx))));
+            document.getElementById('btn-prev')?.addEventListener('click', () => trocarFoto(fotoAtual - 1));
+            document.getElementById('btn-next')?.addEventListener('click', () => trocarFoto(fotoAtual + 1));
+            document.getElementById('foto-principal')?.addEventListener('click', abrirLightbox);
+            document.getElementById('btn-zoom')?.addEventListener('click', abrirLightbox);
 
-        renderizarParecidos();
-        renderizarRecentes();
-
-        // Eventos da galeria + zoom
-        document.querySelectorAll('.thumb-btn').forEach((btn) => {
-            btn.addEventListener('click', () => trocarFoto(Number(btn.dataset.idx)));
-        });
-        document.getElementById('btn-prev')?.addEventListener('click', () => trocarFoto(fotoAtual - 1));
-        document.getElementById('btn-next')?.addEventListener('click', () => trocarFoto(fotoAtual + 1));
-        document.getElementById('foto-principal')?.addEventListener('click', abrirLightbox);
-        document.getElementById('btn-zoom')?.addEventListener('click', abrirLightbox);
-
-        // Eventos dos acordeões
-        document.querySelectorAll('.accordion-trigger').forEach((btn) => {
-            btn.addEventListener('click', () => {
-                btn.closest('.accordion-item').classList.toggle('aberto');
+            document.querySelectorAll('.accordion-trigger').forEach((btn) => {
+                btn.addEventListener('click', () => btn.closest('.accordion-item').classList.toggle('aberto'));
             });
-        });
 
-        // Favoritar + Alerta de preço (sino com dica temporária)
-        const favKey = 'achados_sfs_favoritos';
-        const alertaKey = 'achados_sfs_alertas_preco';
-        const dicaKey = 'achados_sfs_dica_sino_vista';
-        const btnFav = document.getElementById('btn-favoritar');
-        const btnAlerta = document.getElementById('btn-alerta-preco');
-        const dicaSino = document.getElementById('dica-sino');
+            const favKey = 'achados_sfs_favoritos';
+            const alertaKey = 'achados_sfs_alertas_preco';
+            const dicaKey = 'achados_sfs_dica_sino_vista';
+            const btnFav = document.getElementById('btn-favoritar');
+            const btnAlerta = document.getElementById('btn-alerta-preco');
+            const dicaSino = document.getElementById('dica-sino');
 
-        function lerLista(key) {
-            try { return JSON.parse(localStorage.getItem(key)) || []; } catch { return []; }
-        }
-
-        function esconderDicaSino() {
-            if (!dicaSino) return;
-            dicaSino.classList.add('sumiu');
-            try { localStorage.setItem(dicaKey, '1'); } catch {}
-        }
-
-        if (dicaSino) {
-            let jaViu = false;
-            try { jaViu = localStorage.getItem(dicaKey) === '1'; } catch {}
-            if (jaViu) {
+            const lerLista = (key) => { try { return JSON.parse(localStorage.getItem(key)) || []; } catch { return []; } };
+            const esconderDicaSino = () => {
+                if (!dicaSino) return;
                 dicaSino.classList.add('sumiu');
-            } else {
-                setTimeout(esconderDicaSino, 3800);
-            }
-        }
+                try { localStorage.setItem(dicaKey, '1'); } catch {}
+            };
 
-        function atualizarIconeFav() {
-            const ativo = lerLista(favKey).includes(p.id);
-            btnFav.classList.toggle('text-rose-500', ativo);
-            btnFav.classList.toggle('text-slate-500', !ativo);
-            const svg = btnFav.querySelector('svg');
-            if (svg) svg.setAttribute('fill', ativo ? 'currentColor' : 'none');
-        }
-
-        function atualizarBtnAlerta() {
-            if (!btnAlerta) return;
-            const ativo = lerLista(alertaKey).includes(p.id);
-            btnAlerta.className = ativo
-                ? 'w-8 h-8 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-600 flex items-center justify-center transition-all active:scale-90 shrink-0'
-                : 'w-8 h-8 rounded-full border border-slate-200 bg-white text-slate-400 hover:border-emerald-200 hover:text-emerald-600 flex items-center justify-center transition-all active:scale-90 shrink-0';
-            const svg = btnAlerta.querySelector('svg');
-            if (svg) svg.setAttribute('fill', ativo ? 'currentColor' : 'none');
-        }
-
-        btnFav.addEventListener('click', () => {
-            const favs = lerLista(favKey);
-            const idx = favs.indexOf(p.id);
-            if (idx >= 0) {
-                favs.splice(idx, 1);
-                mostrarToast('Removido dos favoritos');
-            } else {
-                favs.push(p.id);
-                mostrarToast('Salvo nos favoritos');
-            }
-            localStorage.setItem(favKey, JSON.stringify(favs));
-            atualizarIconeFav();
-        });
-
-        btnAlerta?.addEventListener('click', () => {
-            esconderDicaSino();
-            const alertas = lerLista(alertaKey);
-            const favs = lerLista(favKey);
-            const idx = alertas.indexOf(p.id);
-
-            if (idx >= 0) {
-                alertas.splice(idx, 1);
-                mostrarToast('Alerta de preço removido');
-            } else {
-                alertas.push(p.id);
-                if (!favs.includes(p.id)) {
-                    favs.push(p.id);
-                    localStorage.setItem(favKey, JSON.stringify(favs));
+            if (dicaSino) {
+                if (lerLista(dicaKey).length || localStorage.getItem(dicaKey) === '1') {
+                    dicaSino.classList.add('sumiu');
+                } else {
+                    setTimeout(esconderDicaSino, 3800);
                 }
-                mostrarToast('Você será avisado se o valor baixar');
             }
-            localStorage.setItem(alertaKey, JSON.stringify(alertas));
-            atualizarBtnAlerta();
+
+            const atualizarIconeFav = () => {
+                const ativo = lerLista(favKey).includes(p.id);
+                btnFav.classList.toggle('text-rose-500', ativo);
+                btnFav.classList.toggle('text-slate-500', !ativo);
+                const svg = btnFav.querySelector('svg');
+                if (svg) svg.setAttribute('fill', ativo ? 'currentColor' : 'none');
+            };
+
+            const atualizarBtnAlerta = () => {
+                if (!btnAlerta) return;
+                const ativo = lerLista(alertaKey).includes(p.id);
+                btnAlerta.className = ativo
+                    ? 'w-8 h-8 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-600 flex items-center justify-center transition-all active:scale-90 shrink-0'
+                    : 'w-8 h-8 rounded-full border border-slate-200 bg-white text-slate-400 hover:border-emerald-200 hover:text-emerald-600 flex items-center justify-center transition-all active:scale-90 shrink-0';
+                const svg = btnAlerta.querySelector('svg');
+                if (svg) svg.setAttribute('fill', ativo ? 'currentColor' : 'none');
+            };
+
+            btnFav.onclick = () => {
+                const favs = lerLista(favKey);
+                const idx = favs.indexOf(p.id);
+                if (idx >= 0) { favs.splice(idx, 1); mostrarToast('Removido dos favoritos'); }
+                else { favs.push(p.id); mostrarToast('Salvo nos favoritos'); }
+                localStorage.setItem(favKey, JSON.stringify(favs));
+                atualizarIconeFav();
+            };
+
+            btnAlerta?.addEventListener('click', () => {
+                esconderDicaSino();
+                const alertas = lerLista(alertaKey);
+                const favs = lerLista(favKey);
+                const idx = alertas.indexOf(p.id);
+                if (idx >= 0) { alertas.splice(idx, 1); mostrarToast('Alerta de preço removido'); }
+                else {
+                    alertas.push(p.id);
+                    if (!favs.includes(p.id)) favs.push(p.id);
+                    localStorage.setItem(favKey, JSON.stringify(favs));
+                    mostrarToast('Você será avisado se o valor baixar');
+                }
+                localStorage.setItem(alertaKey, JSON.stringify(alertas));
+                atualizarBtnAlerta();
+                atualizarIconeFav();
+            });
+
+            const segKey = 'achados_sfs_seguindo';
+            const btnSeguir = document.getElementById('btn-seguir');
+            const atualizarBtnSeguir = () => {
+                if (!btnSeguir) return;
+                const seguindo = lerLista(segKey).includes(p.vendedor.id);
+                btnSeguir.textContent = seguindo ? 'Seguindo' : 'Seguir';
+                btnSeguir.className = seguindo
+                    ? 'shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold border border-emerald-600 bg-emerald-600 text-white transition-all active:scale-95'
+                    : 'shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold border border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50 transition-all active:scale-95';
+            };
+            btnSeguir?.addEventListener('click', () => {
+                const lista = lerLista(segKey);
+                const idx = lista.indexOf(p.vendedor.id);
+                if (idx >= 0) { lista.splice(idx, 1); mostrarToast(`Deixou de seguir ${p.vendedor.nome}`); }
+                else { lista.push(p.vendedor.id); mostrarToast(`Agora você segue ${p.vendedor.nome}`); }
+                localStorage.setItem(segKey, JSON.stringify(lista));
+                atualizarBtnSeguir();
+            });
+
+            document.getElementById('btn-divulgar').onclick = async () => {
+                const url = window.location.href;
+                const texto = `${p.nome} por ${precoTexto} no Achados SFS`;
+                if (navigator.share) {
+                    try { await navigator.share({ title: p.nome, text: texto, url }); return; } catch {}
+                }
+                try { await navigator.clipboard.writeText(url); mostrarToast('Link copiado!'); }
+                catch { mostrarToast('Copie o link pela barra do navegador'); }
+            };
+
+            document.getElementById('btn-denunciar')?.addEventListener('click', () => mostrarToast('Denúncia registrada para análise'));
+
+            renderIconsSafe();
             atualizarIconeFav();
-        });
-
-        // Seguir vendedor (localStorage)
-        const segKey = 'achados_sfs_seguindo';
-        const btnSeguir = document.getElementById('btn-seguir');
-        function atualizarBtnSeguir() {
-            if (!btnSeguir) return;
-            const seguindo = lerLista(segKey).includes(p.vendedor.id);
-            btnSeguir.textContent = seguindo ? 'Seguindo' : 'Seguir';
-            btnSeguir.className = seguindo
-                ? 'shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold border border-emerald-600 bg-emerald-600 text-white transition-all active:scale-95'
-                : 'shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold border border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50 transition-all active:scale-95';
-        }
-        btnSeguir?.addEventListener('click', () => {
-            const lista = lerLista(segKey);
-            const idx = lista.indexOf(p.vendedor.id);
-            if (idx >= 0) {
-                lista.splice(idx, 1);
-                mostrarToast(`Deixou de seguir ${p.vendedor.nome}`);
-            } else {
-                lista.push(p.vendedor.id);
-                mostrarToast(`Agora você segue ${p.vendedor.nome}`);
-            }
-            localStorage.setItem(segKey, JSON.stringify(lista));
+            atualizarBtnAlerta();
             atualizarBtnSeguir();
+        }
+
+        document.getElementById('btn-limpar-recentes').addEventListener('click', () => {
+            if (!p) return;
+            localStorage.setItem(RECENTES_KEY, JSON.stringify([p.id]));
+            document.getElementById('secao-recentes').classList.add('hidden');
+            mostrarToast('Histórico limpo');
         });
 
-        // Divulgar / Compartilhar
-        document.getElementById('btn-divulgar').addEventListener('click', async () => {
-            const url = window.location.href;
-            const texto = `${p.nome} por ${brlCompleto(p.preco_venda)} no Achados SFS`;
-            if (navigator.share) {
-                try {
-                    await navigator.share({ title: p.nome, text: texto, url });
-                    return;
-                } catch {}
-            }
-            try {
-                await navigator.clipboard.writeText(url);
-                mostrarToast('Link copiado!');
-            } catch {
-                mostrarToast('Copie o link pela barra do navegador');
-            }
-        });
-
-        // Denunciar (discreto)
-        document.getElementById('btn-denunciar')?.addEventListener('click', () => {
-            mostrarToast('Denúncia registrada para análise');
-        });
-
-        lucide.createIcons();
-        atualizarIconeFav();
-        atualizarBtnAlerta();
-        atualizarBtnSeguir();
+        renderIconsSafe();
+        carregarDados();
     </script>
-
 </body>
 </html>
