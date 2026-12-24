@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Produto — Achados SFS</title>
+    <title>Anunciar — Achados SFS</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -14,260 +14,494 @@
             font-family: 'Plus Jakarta Sans', sans-serif;
             -webkit-tap-highlight-color: transparent;
         }
-        .thumb-ativa {
-            border-color: #059669;
-            opacity: 1;
-        }
-        .accordion-content {
-            display: grid;
-            grid-template-rows: 0fr;
-            transition: grid-template-rows 0.25s ease;
-        }
-        .accordion-item.aberto .accordion-content {
-            grid-template-rows: 1fr;
-        }
-        .accordion-inner {
-            overflow: hidden;
-        }
-        .accordion-item.aberto .accordion-chevron {
-            transform: rotate(180deg);
-        }
-        .accordion-chevron {
-            transition: transform 0.25s ease;
-        }
-        .card-parecido {
+        .tipo-card {
             transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-                        box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+                        box-shadow 0.22s ease,
                         border-color 0.22s ease;
         }
-        .card-parecido:active {
+        .tipo-card:hover {
+            transform: translateY(-3px);
+        }
+        .tipo-card:active {
             transform: scale(0.97);
         }
-        .no-scrollbar::-webkit-scrollbar {
-            display: none;
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
         }
-        .no-scrollbar {
-            -ms-overflow-style: none;
-            scrollbar-width: none;
+        .fade-up {
+            animation: fadeUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
-        @keyframes lbIn {
-            from { opacity: 0; transform: scale(0.96); }
-            to { opacity: 1; transform: scale(1); }
+        .slider-qualidade {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 16px;
+            border-radius: 9999px;
+            outline: none;
+            cursor: pointer;
+            box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.16);
         }
-        .lb-anim {
-            animation: lbIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        .slider-qualidade::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 28px;
+            height: 28px;
+            border-radius: 9999px;
+            background: #ffffff;
+            border: 4px solid #0f172a;
+            box-shadow: 0 6px 16px rgba(15, 23, 42, 0.28);
+            cursor: pointer;
+            transition: transform 0.15s ease;
         }
-        .dica-sino {
-            transition: opacity 0.45s ease, transform 0.45s ease, max-width 0.45s ease, padding 0.45s ease, margin 0.45s ease;
-            overflow: hidden;
-            white-space: nowrap;
+        .slider-qualidade::-webkit-slider-thumb:hover {
+            transform: scale(1.08);
         }
-        .dica-sino.sumiu {
-            opacity: 0;
-            transform: translateX(-6px);
-            max-width: 0 !important;
-            padding-left: 0 !important;
-            padding-right: 0 !important;
-            margin-left: 0 !important;
-            border-width: 0 !important;
-            pointer-events: none;
+        .slider-qualidade::-moz-range-thumb {
+            width: 28px;
+            height: 28px;
+            border-radius: 9999px;
+            background: #ffffff;
+            border: 4px solid #0f172a;
+            box-shadow: 0 6px 16px rgba(15, 23, 42, 0.28);
+            cursor: pointer;
         }
     </style>
 </head>
-<body class="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-teal-50 text-slate-800 antialiased">
+<body class="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-teal-50 text-slate-800 antialiased flex flex-col">
 
-    <div class="max-w-3xl mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-6">
-        <header class="flex items-center justify-between gap-2">
+    <!-- Header compartilhado -->
+    <div id="header-slot" class="min-h-[65px] bg-white border-b border-slate-100"></div>
+    <script>
+        (async () => {
+            const slot = document.getElementById('header-slot');
+            if (!slot) return;
+            const CACHE_KEY = 'sfs_header_html_v1';
+
+            function montar(html) {
+                const tpl = document.createElement('template');
+                tpl.innerHTML = html;
+                const scripts = [...tpl.content.querySelectorAll('script')];
+                slot.replaceWith(tpl.content);
+                scripts.forEach((oldScript) => {
+                    const s = document.createElement('script');
+                    s.textContent = oldScript.textContent;
+                    document.body.appendChild(s);
+                });
+            }
+
+            try {
+                const cached = sessionStorage.getItem(CACHE_KEY);
+                if (cached) montar(cached);
+            } catch (_) {}
+
+            try {
+                const res = await fetch('header.html', { cache: 'no-cache' });
+                if (!res.ok) return;
+                const html = await res.text();
+                try { sessionStorage.setItem(CACHE_KEY, html); } catch (_) {}
+                if (!document.querySelector('.sfs-header')) montar(html);
+            } catch (_) {}
+        })();
+    </script>
+
+    <div class="w-full max-w-none px-3 sm:px-6 lg:px-8 xl:px-10 py-5 sm:py-7 flex-1 flex flex-col">
+        <!-- Barra de retorno rápida -->
+        <div class="flex items-center justify-between gap-2 mb-5">
             <a
                 href="index.html"
-                class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-600 hover:text-emerald-700 bg-white/90 hover:bg-white border border-slate-200/70 px-3.5 py-2 rounded-full shadow-sm shadow-emerald-900/5 transition-all active:scale-95"
+                class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-600 hover:text-emerald-700 bg-white/90 hover:bg-white border border-slate-200/70 px-3.5 py-2 rounded-full shadow-sm transition active:scale-95"
             >
                 <i data-lucide="arrow-left" class="w-4 h-4"></i>
-                Voltar
+                Voltar ao catálogo
             </a>
+            <span class="text-xs font-extrabold tracking-tight text-emerald-700 hidden sm:inline">Publicar anúncio</span>
+        </div>
 
-            <div class="flex items-center gap-2">
+        <!-- TELA 1: Escolha do tipo -->
+        <main id="tela-escolha" class="my-auto pb-12 max-w-4xl w-full mx-auto space-y-7 fade-up">
+            <div class="text-center space-y-1.5">
+                <h1 class="text-xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                    O que você quer fazer?
+                </h1>
+                <p class="text-xs sm:text-sm text-slate-500">
+                    Toque em uma opção para preencher rapidinho.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <button
                     type="button"
-                    id="btn-favoritar"
-                    aria-label="Favoritar anúncio"
-                    class="w-9 h-9 rounded-full bg-white/90 hover:bg-white border border-slate-200/70 text-slate-500 hover:text-rose-500 shadow-sm shadow-emerald-900/5 flex items-center justify-center transition-all active:scale-90"
+                    data-tipo="venda"
+                    class="tipo-card text-center p-6 rounded-3xl bg-white border border-slate-200/80 hover:border-emerald-300 shadow-sm hover:shadow-md shadow-emerald-900/5 flex sm:flex-col items-center sm:justify-center gap-4 sm:gap-3"
                 >
-                    <i data-lucide="heart" class="w-4 h-4"></i>
+                    <span class="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                        <i data-lucide="tag" class="w-5 h-5"></i>
+                    </span>
+                    <div class="text-left sm:text-center">
+                        <h2 class="text-sm sm:text-base font-extrabold text-slate-900">Vender Item</h2>
+                        <p class="text-[11px] text-slate-500 mt-0.5">Pix rápido em SFS</p>
+                    </div>
                 </button>
+
                 <button
                     type="button"
-                    id="btn-divulgar"
-                    aria-label="Divulgar anúncio"
-                    class="inline-flex items-center gap-1.5 h-9 px-3 rounded-full bg-white/90 hover:bg-white border border-slate-200/70 text-slate-600 hover:text-emerald-700 shadow-sm shadow-emerald-900/5 text-xs font-semibold transition-all active:scale-95"
+                    data-tipo="aluguel"
+                    class="tipo-card text-center p-6 rounded-3xl bg-white border border-slate-200/80 hover:border-teal-300 shadow-sm hover:shadow-md shadow-emerald-900/5 flex sm:flex-col items-center sm:justify-center gap-4 sm:gap-3"
                 >
-                    <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
-                    <span class="hidden sm:inline">Divulgar</span>
+                    <span class="w-12 h-12 rounded-2xl bg-teal-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                        <i data-lucide="calendar-range" class="w-5 h-5"></i>
+                    </span>
+                    <div class="text-left sm:text-center">
+                        <h2 class="text-sm sm:text-base font-extrabold text-slate-900">Alugar Item</h2>
+                        <p class="text-[11px] text-slate-500 mt-0.5">Diária, fds ou semana</p>
+                    </div>
+                </button>
+
+                <button
+                    type="button"
+                    data-tipo="doacao"
+                    class="tipo-card text-center p-6 rounded-3xl bg-white border border-slate-200/80 hover:border-emerald-300 shadow-sm hover:shadow-md shadow-emerald-900/5 flex sm:flex-col items-center sm:justify-center gap-4 sm:gap-3"
+                >
+                    <span class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                        <i data-lucide="gift" class="w-5 h-5"></i>
+                    </span>
+                    <div class="text-left sm:text-center">
+                        <h2 class="text-sm sm:text-base font-extrabold text-slate-900">Doar Item</h2>
+                        <p class="text-[11px] text-slate-500 mt-0.5">Grátis pra comunidade</p>
+                    </div>
                 </button>
             </div>
-        </header>
-
-        <main
-            id="conteudo-produto"
-            class="bg-white rounded-3xl shadow-md shadow-emerald-900/5 border border-slate-100 overflow-hidden grid grid-cols-1 sm:grid-cols-[300px_1fr] items-stretch"
-        >
-            <div class="p-8 text-sm text-slate-500 col-span-full">Carregando anúncio...</div>
         </main>
 
-        <section id="secao-parecidos" class="space-y-3 pt-1">
-            <div class="flex items-center justify-between px-0.5">
-                <h2 class="text-sm sm:text-base font-extrabold text-slate-800 tracking-tight">
-                    Parecidos em SFS
-                </h2>
-                <div class="flex items-center gap-2">
-                    <a href="index.html" class="text-xs font-semibold text-emerald-600 hover:text-emerald-700 mr-1">
-                        Ver todos
-                    </a>
-                    <button
-                        type="button"
-                        id="slide-prev"
-                        aria-label="Anterior"
-                        class="w-8 h-8 rounded-full bg-white border border-slate-200/80 text-slate-600 hover:text-emerald-700 hover:border-emerald-200 shadow-sm flex items-center justify-center transition active:scale-90"
-                    >
-                        <i data-lucide="chevron-left" class="w-4 h-4"></i>
-                    </button>
-                    <button
-                        type="button"
-                        id="slide-next"
-                        aria-label="Próximo"
-                        class="w-8 h-8 rounded-full bg-white border border-slate-200/80 text-slate-600 hover:text-emerald-700 hover:border-emerald-200 shadow-sm flex items-center justify-center transition active:scale-90"
-                    >
-                        <i data-lucide="chevron-right" class="w-4 h-4"></i>
-                    </button>
+        <!-- TELA 2: Formulário 100% de largura no desktop -->
+        <section id="tela-form" class="hidden w-full space-y-5 fade-up">
+            <div class="w-full flex items-center justify-between gap-3 bg-white rounded-2xl border border-slate-100 shadow-sm px-4 sm:px-6 py-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span id="form-icone" class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                        <i data-lucide="tag" class="w-4 h-4"></i>
+                    </span>
+                    <div class="leading-tight min-w-0">
+                        <h2 id="form-titulo" class="text-sm sm:text-base font-extrabold text-slate-900 truncate">Vender Item</h2>
+                        <p id="form-sub" class="text-[11px] text-slate-400 truncate">Preencha só o essencial</p>
+                    </div>
                 </div>
-            </div>
-
-            <div
-                id="slider-parecidos"
-                class="no-scrollbar flex gap-3.5 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2 pt-1 -mx-4 px-4 sm:mx-0 sm:px-0"
-            ></div>
-        </section>
-
-        <section id="secao-recentes" class="hidden space-y-3 pt-1">
-            <div class="flex items-center justify-between px-0.5">
-                <h2 class="text-sm sm:text-base font-extrabold text-slate-800 tracking-tight inline-flex items-center gap-1.5">
-                    <i data-lucide="history" class="w-4 h-4 text-emerald-600"></i>
-                    Vistos recentemente
-                </h2>
                 <button
                     type="button"
-                    id="btn-limpar-recentes"
-                    class="text-[11px] font-semibold text-slate-400 hover:text-slate-600 transition"
+                    id="btn-trocar-tipo"
+                    class="shrink-0 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-full transition"
                 >
-                    Limpar
+                    Trocar
                 </button>
             </div>
-            <div
-                id="slider-recentes"
-                class="no-scrollbar flex gap-3 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2 -mx-4 px-4 sm:mx-0 sm:px-0"
-            ></div>
+
+            <form id="form-anuncio" class="w-full bg-white rounded-3xl border border-slate-100 shadow-md shadow-emerald-900/5 p-5 sm:p-6 lg:p-8 space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-10 items-start">
+                    <!-- COLUNA ESQUERDA -->
+                    <div class="space-y-5">
+                        <!-- Título, Categoria em cascata e Bairro -->
+                        <div class="space-y-3">
+                            <div>
+                                <div class="flex items-center justify-between mb-1">
+                                    <label class="block text-xs font-bold text-slate-700">Título do anúncio *</label>
+                                    <span id="contador-nome" class="text-[11px] font-semibold text-slate-400">0 / 60</span>
+                                </div>
+                                <input id="f-nome" type="text" required maxlength="60" placeholder="EX: FURADEIRA BOSCH 650W" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm uppercase focus:outline-none focus:border-emerald-500">
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div class="space-y-2">
+                                    <label class="block text-xs font-bold text-slate-700">Categoria *</label>
+                                    <div id="cascata-categorias" class="space-y-2">
+                                        <select id="f-categoria-raiz" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-500">
+                                            <option value="">Carregando categorias...</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1">Bairro em SFS</label>
+                                    <select id="f-bairro" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-500">
+                                        <option value="Acaraí">Acaraí</option>
+                                        <option value="Água Branca">Água Branca</option>
+                                        <option value="Capri">Capri</option>
+                                        <option value="Centro">Centro</option>
+                                        <option value="Centro Histórico">Centro Histórico</option>
+                                        <option value="Enseada">Enseada</option>
+                                        <option value="Ervino">Ervino</option>
+                                        <option value="Forte">Forte</option>
+                                        <option value="Iperoba">Iperoba</option>
+                                        <option value="Itaguaçu">Itaguaçu</option>
+                                        <option value="Laranjeiras">Laranjeiras</option>
+                                        <option value="Majorca">Majorca</option>
+                                        <option value="Miranda">Miranda</option>
+                                        <option value="Morro Grande">Morro Grande</option>
+                                        <option value="Paulas">Paulas</option>
+                                        <option value="Praia Grande">Praia Grande</option>
+                                        <option value="Prainha">Prainha</option>
+                                        <option value="Reta" selected>Reta</option>
+                                        <option value="Ribeira">Ribeira</option>
+                                        <option value="Rocio Grande">Rocio Grande</option>
+                                        <option value="Rocio Pequeno">Rocio Pequeno</option>
+                                        <option value="Sandra Regina">Sandra Regina</option>
+                                        <option value="Tapera">Tapera</option>
+                                        <option value="Ubatuba">Ubatuba</option>
+                                        <option value="Vila da Glória">Vila da Glória</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Campos dinâmicos da modalidade -->
+                        <div id="campos-especificos" class="space-y-3 pt-4 border-t border-slate-100"></div>
+
+                        <!-- Informações técnicas -->
+                        <div class="space-y-3 pt-4 border-t border-slate-100">
+                            <div class="flex items-center justify-between gap-2">
+                                <label class="block text-xs font-bold text-slate-700">Informações técnicas</label>
+                                <span id="contador-tech" class="text-[11px] font-semibold text-slate-400">0 / 15</span>
+                            </div>
+
+                            <div class="space-y-1.5">
+                                <p class="text-[11px] text-slate-400">Toque para adicionar um campo pronto:</p>
+                                <div id="presets-tech" class="flex flex-wrap gap-1.5"></div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2">
+                                <input
+                                    id="inp-tech-label"
+                                    type="text"
+                                    maxlength="40"
+                                    placeholder="Ex: Modelo, Mandril..."
+                                    class="px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:border-emerald-500"
+                                >
+                                <input
+                                    id="inp-tech-valor"
+                                    type="text"
+                                    maxlength="80"
+                                    placeholder="Ex: GSB 650 RE, 13mm"
+                                    class="px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:border-emerald-500"
+                                >
+                                <button
+                                    type="button"
+                                    id="btn-add-tech"
+                                    class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0 transition active:scale-95"
+                                >
+                                    Adicionar
+                                </button>
+                            </div>
+
+                            <div id="lista-tech" class="space-y-1.5"></div>
+                        </div>
+                    </div>
+
+                    <!-- COLUNA DIREITA -->
+                    <div class="space-y-5 lg:border-l lg:border-slate-100 lg:pl-10">
+                        <!-- Qualidade do item (slider + bolha flutuante + descrição dinâmica) -->
+                        <div class="space-y-3 rounded-2xl bg-slate-50/70 border border-slate-200/70 p-4">
+                            <div class="flex items-center justify-between gap-2">
+                                <div>
+                                    <label for="f-qualidade" class="block text-xs font-extrabold text-slate-800">Qualidade / conservação do item</label>
+                                    <p class="text-[11px] text-slate-500">Arraste para indicar o estado real</p>
+                                </div>
+                                <span id="qualidade-valor" class="text-lg sm:text-xl font-extrabold px-3.5 py-1 rounded-2xl shadow-sm transition-colors duration-150">
+                                    85%
+                                </span>
+                            </div>
+
+                            <div class="relative pt-8 pb-1">
+                                <span
+                                    id="qualidade-bolha"
+                                    class="pointer-events-none absolute top-0 -translate-x-1/2 px-2.5 py-0.5 rounded-full text-xs font-extrabold text-white shadow-md whitespace-nowrap transition-colors duration-150"
+                                    style="left: 85%;"
+                                >
+                                    85%
+                                </span>
+                                <input
+                                    id="f-qualidade"
+                                    type="range"
+                                    min="0"
+                                    max="100"
+                                    step="1"
+                                    value="85"
+                                    class="slider-qualidade"
+                                >
+                            </div>
+
+                            <!-- Cartão explicativo da faixa atual -->
+                            <div id="qualidade-descricao-box" class="rounded-2xl border p-3.5 transition-colors duration-200">
+                                <p id="qualidade-titulo" class="text-xs sm:text-sm font-extrabold tracking-tight"></p>
+                                <p id="qualidade-texto" class="text-[11px] sm:text-xs mt-0.5 leading-snug"></p>
+                            </div>
+                        </div>
+
+                        <!-- Descrição -->
+                        <div class="space-y-4 pt-4 border-t border-slate-100">
+                            <div>
+                                <div class="flex items-center justify-between mb-1">
+                                    <label class="block text-xs font-bold text-slate-700">Descrição *</label>
+                                    <span id="contador-desc" class="text-[11px] font-semibold text-slate-400">0 / 1200</span>
+                                </div>
+                                <textarea id="f-descricao" rows="4" required maxlength="1200" placeholder="Conte o estado real, se funciona tudo certinho e como combinar a retirada." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500"></textarea>
+                            </div>
+
+                            <!-- Vem com -->
+                            <div class="space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <label class="block text-xs font-bold text-emerald-700">Vem com</label>
+                                    <span id="contador-vem" class="text-[11px] font-semibold text-slate-400">0 / 12</span>
+                                </div>
+                                <div class="flex gap-2">
+                                    <input id="inp-vem" type="text" maxlength="50" placeholder="Ex: Cabo USB-C" class="flex-1 px-3 py-2 rounded-xl border border-emerald-200/80 bg-emerald-50/30 text-xs sm:text-sm focus:outline-none focus:border-emerald-500">
+                                    <button type="button" id="btn-add-vem" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0 transition active:scale-95">
+                                        Adicionar
+                                    </button>
+                                </div>
+                                <div id="lista-vem" class="flex flex-wrap gap-1.5"></div>
+                            </div>
+
+                            <!-- Não vem -->
+                            <div class="space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <label class="block text-xs font-bold text-slate-500">Não vem</label>
+                                    <span id="contador-nao-vem" class="text-[11px] font-semibold text-slate-400">0 / 12</span>
+                                </div>
+                                <div class="flex gap-2">
+                                    <input id="inp-nao-vem" type="text" maxlength="50" placeholder="Ex: Nota fiscal" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/60 text-xs sm:text-sm focus:outline-none focus:border-emerald-500">
+                                    <button type="button" id="btn-add-nao-vem" class="px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold shrink-0 transition active:scale-95">
+                                        Adicionar
+                                    </button>
+                                </div>
+                                <div id="lista-nao-vem" class="flex flex-wrap gap-1.5"></div>
+                            </div>
+                        </div>
+
+                        <!-- Upload de fotos -->
+                        <div class="space-y-2.5 pt-4 border-t border-slate-100">
+                            <div class="flex items-center justify-between gap-2">
+                                <label class="block text-xs font-bold text-slate-700">Fotos do item (prévia comprimida)</label>
+                                <span id="contador-fotos" class="text-[11px] font-semibold text-slate-400">0 / 4</span>
+                            </div>
+                            <label for="f-fotos-upload" class="flex flex-col items-center justify-center gap-1.5 p-5 rounded-2xl border-2 border-dashed border-slate-200 hover:border-emerald-400 bg-slate-50/70 hover:bg-emerald-50/40 cursor-pointer transition text-center">
+                                <span class="w-10 h-10 rounded-full bg-white shadow-sm border border-slate-200/80 text-emerald-600 flex items-center justify-center">
+                                    <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+                                </span>
+                                <span class="text-xs font-bold text-slate-700">Toque para enviar fotos</span>
+                                <span class="text-[11px] text-slate-400">Máx. 4 fotos · até 8 MB cada antes de comprimir</span>
+                            </label>
+                            <input id="f-fotos-upload" type="file" accept="image/*" multiple class="hidden">
+                            <div id="preview-fotos" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Rodapé do formulário: logística + botão -->
+                <div class="pt-5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div class="flex flex-wrap gap-2 text-xs font-semibold text-slate-600">
+                        <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+                            <input id="f-retirada" type="checkbox" checked class="accent-emerald-600">
+                            Retirada no local
+                        </label>
+                        <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+                            <input id="f-entrega" type="checkbox" class="accent-emerald-600">
+                            Entrega em SFS
+                        </label>
+                    </div>
+
+                    <button
+                        id="btn-publicar"
+                        type="submit"
+                        class="w-full sm:w-auto sm:min-w-[260px] py-3.5 px-6 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] disabled:opacity-60 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md shadow-emerald-600/20 transition"
+                    >
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                        Publicar anúncio
+                    </button>
+                </div>
+            </form>
         </section>
     </div>
 
-    <div
-        id="lightbox"
-        class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/90 backdrop-blur-sm p-4"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Visualizar foto em tela cheia"
-    >
-        <button
-            type="button"
-            id="lb-close"
-            aria-label="Fechar zoom"
-            class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition active:scale-90 z-10"
-        >
-            <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-
-        <span
-            id="lb-contador"
-            class="absolute top-5 left-5 text-xs font-semibold text-white/80 bg-white/10 px-3 py-1 rounded-full"
-        ></span>
-
-        <button
-            type="button"
-            id="lb-prev"
-            aria-label="Foto anterior"
-            class="absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition active:scale-90 z-10"
-        >
-            <i data-lucide="chevron-left" class="w-5 h-5"></i>
-        </button>
-
-        <img
-            id="lb-img"
-            src=""
-            alt=""
-            class="lb-anim max-w-full max-h-[84vh] rounded-2xl object-contain shadow-2xl select-none"
-        >
-
-        <button
-            type="button"
-            id="lb-next"
-            aria-label="Próxima foto"
-            class="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition active:scale-90 z-10"
-        >
-            <i data-lucide="chevron-right" class="w-5 h-5"></i>
-        </button>
-    </div>
-
-    <div
-        id="toast"
-        class="fixed bottom-5 left-1/2 -translate-x-1/2 translate-y-4 opacity-0 pointer-events-none bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg transition-all duration-200 z-50"
-    ></div>
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 translate-y-4 opacity-0 pointer-events-none bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg transition-all duration-200 z-50"></div>
 
     <script>
         const SUPABASE_URL = 'https://mxwitquvienajhenbalu.supabase.co';
         const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_wx-CwiU_Fjt0_cui7ovtKw_mOOHn52m';
-        const WHATSAPP_NUMERO_PADRAO = '5547999999999';
-        const LIMITE_MESES_ANUNCIO = 3;
 
-        const FOTOS_GENERICAS_POR_CATEGORIA = {
-            'Celulares': [
-                'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=1200&q=85',
-                'https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=1200&q=85'
-            ],
-            'Móveis': [
-                'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=1200&q=85',
-                'https://images.unsplash.com/photo-1540574163026-643ea20ade25?auto=format&fit=crop&w=1200&q=85'
-            ],
-            'Praia e Esporte': [
-                'https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=1200&q=85',
-                'https://images.unsplash.com/photo-1532298229144-0ec0c57515c7?auto=format&fit=crop&w=1200&q=85'
-            ],
-            'Ferramentas': [
-                'https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=1200&q=85',
-                'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=1200&q=85'
-            ],
-            'Bebês': [
-                'https://images.unsplash.com/photo-1519689680058-324335c77eba?auto=format&fit=crop&w=1200&q=85'
-            ],
-            'Roupas': [
-                'https://images.unsplash.com/photo-1522771930-78848d9293e8?auto=format&fit=crop&w=1200&q=85'
-            ],
-            'Livros': [
-                'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=1200&q=85'
-            ],
-            'Outros': [
-                'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=1200&q=85'
-            ]
-        };
+        const MAX_TITULO = 60;
+        const MAX_DESCRICAO = 1200;
+        const MAX_MOEDA_DIGITOS = 7; // xx.xxx,xx
+        const MAX_INFO_TECNICA = 15;
+        const MAX_ITENS_LISTA = 12;
+        const MAX_ITEM_CHARS = 50;
+        const MAX_FOTOS = 4;
+        const MAX_ARQUIVO_ORIGINAL_BYTES = 8 * 1024 * 1024;
+        const LARGURA_MAX_COMPRESSAO = 960;
+        const QUALIDADE_COMPRESSAO = 0.45;
 
-        const params = new URLSearchParams(window.location.search);
-        const idParam = (params.get('id') || '').trim();
-        const slugParam = (params.get('slug') || '').trim();
+        const PRESETS_TECH = [
+            { label: 'Modelo', placeholder: 'Ex: GSB 650 RE' },
+            { label: 'Bateria', placeholder: 'Ex: 5.000 mAh / 18V' },
+            { label: 'Mandril', placeholder: 'Ex: 13mm aperto rápido' },
+            { label: 'Tamanho', placeholder: 'Ex: M / 2,10m x 0,90m' },
+            { label: 'Quantidade', placeholder: 'Ex: 1 unidade / 4 cadeiras' },
+            { label: 'Voltagem', placeholder: 'Ex: 220V / Bivolt' },
+            { label: 'Material', placeholder: 'Ex: Alumínio / Madeira' },
+            { label: 'Peso', placeholder: 'Ex: 2,4 kg' }
+        ];
 
-        let p = null;
-        let catalogo = [];
-        let fotoAtual = 0;
+        const CATEGORIAS_FALLBACK = [
+            { id: 'fb-1', nome: 'Eletrônicos', parent_id: null, ordem: 1 },
+            { id: 'fb-2', nome: 'Celulares', parent_id: null, ordem: 2 },
+            { id: 'fb-3', nome: 'Ferramentas', parent_id: null, ordem: 3 },
+            { id: 'fb-4', nome: 'Bebês', parent_id: null, ordem: 4 },
+            { id: 'fb-5', nome: 'Móveis', parent_id: null, ordem: 5 },
+            { id: 'fb-6', nome: 'Roupas', parent_id: null, ordem: 6 },
+            { id: 'fb-7', nome: 'Livros', parent_id: null, ordem: 7 },
+            { id: 'fb-8', nome: 'Praia e Esporte', parent_id: null, ordem: 8 },
+            { id: 'fb-9', nome: 'Outros', parent_id: null, ordem: 9 }
+        ];
 
-        const brl = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
-        const brlCompleto = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        function descricaoPorQualidade(val) {
+            if (val === 100) {
+                return {
+                    titulo: '100% — NOVO NA CAIXA (nunca aberto)',
+                    texto: 'Produto lacrado de fábrica, embalagem original intacta e zero sinais de manuseio.'
+                };
+            }
+            if (val >= 90) {
+                return {
+                    titulo: `${val}% — NOVO (nunca usado)`,
+                    texto: 'Aberto apenas para conferir ou sem uso efetivo. Aparência impecável, sem marcas.'
+                };
+            }
+            if (val >= 80) {
+                return {
+                    titulo: `${val}% — SEMINOVO (excelente estado)`,
+                    texto: 'Pouquíssimo uso, funciona 100% e no máximo micro-marcas quase invisíveis.'
+                };
+            }
+            if (val >= 65) {
+                return {
+                    titulo: `${val}% — MUITO BOM (pouco uso)`,
+                    texto: 'Totalmente funcional, bem cuidado, com sinais leves e normais de uso.'
+                };
+            }
+            if (val >= 45) {
+                return {
+                    titulo: `${val}% — USADO (estado regular)`,
+                    texto: 'Funciona bem, mas apresenta desgastes visíveis, riscos ou marcas de uso.'
+                };
+            }
+            if (val >= 25) {
+                return {
+                    titulo: `${val}% — BASTANTE USADO (com avarias)`,
+                    texto: 'Possui detalhes estéticos ou pequenos defeitos que vale explicar na descrição.'
+                };
+            }
+            return {
+                titulo: `${val}% — NO ESTADO / PARA PEÇAS`,
+                texto: 'Desgaste severo ou sem funcionamento completo. Indicado para conserto ou retirada de peças.'
+            };
+        }
 
         function renderIconsSafe() {
             try {
@@ -277,789 +511,731 @@
             } catch (_) {}
         }
 
+        let tipoAtual = 'venda';
+        let itensVem = [];
+        let itensNaoVem = [];
+        let infoTecnica = [];
+        let fotosUpload = [];
+        let categoriasLista = [];
+        let selecionadasCascata = [];
+
+        const META = {
+            venda: {
+                titulo: 'Vender Item',
+                sub: 'Informe o valor e o estado real',
+                icone: 'tag',
+                cor: 'bg-emerald-600 text-white',
+                arquivo: 'produto.html'
+            },
+            aluguel: {
+                titulo: 'Alugar Item',
+                sub: 'Defina os períodos, caução e regras',
+                icone: 'calendar-range',
+                cor: 'bg-teal-600 text-white',
+                arquivo: 'aluguel.html'
+            },
+            doacao: {
+                titulo: 'Doar Item',
+                sub: 'Grátis para quem precisa em SFS',
+                icone: 'gift',
+                cor: 'bg-emerald-100 text-emerald-700',
+                arquivo: 'doacao.html'
+            }
+        };
+
+        // Título em caixa alta + contador
+        const inputNome = document.getElementById('f-nome');
+        const contadorNome = document.getElementById('contador-nome');
+        inputNome.addEventListener('input', () => {
+            const pos = inputNome.selectionStart;
+            inputNome.value = inputNome.value.slice(0, MAX_TITULO).toUpperCase();
+            contadorNome.textContent = `${inputNome.value.length} / ${MAX_TITULO}`;
+            try { inputNome.setSelectionRange(pos, pos); } catch (_) {}
+        });
+
+        // Contador descrição
+        const inputDesc = document.getElementById('f-descricao');
+        const contadorDesc = document.getElementById('contador-desc');
+        inputDesc.addEventListener('input', () => {
+            if (inputDesc.value.length > MAX_DESCRICAO) {
+                inputDesc.value = inputDesc.value.slice(0, MAX_DESCRICAO);
+            }
+            contadorDesc.textContent = `${inputDesc.value.length} / ${MAX_DESCRICAO}`;
+        });
+
+        function atualizarSliderQualidade() {
+            const slider = document.getElementById('f-qualidade');
+            const badge = document.getElementById('qualidade-valor');
+            const bolha = document.getElementById('qualidade-bolha');
+            const box = document.getElementById('qualidade-descricao-box');
+            const tituloEl = document.getElementById('qualidade-titulo');
+            const textoEl = document.getElementById('qualidade-texto');
+            const val = Math.max(0, Math.min(100, Number(slider.value) || 0));
+
+            let r, g, b;
+            if (val <= 50) {
+                const t = val / 50;
+                r = 220;
+                g = Math.round(38 + (175 - 38) * t);
+                b = Math.round(38 + (11 - 38) * t);
+            } else {
+                const t = (val - 50) / 50;
+                r = Math.round(217 + (5 - 217) * t);
+                g = Math.round(119 + (150 - 119) * t);
+                b = Math.round(6 + (105 - 6) * t);
+            }
+            const corAtual = `rgb(${r}, ${g}, ${b})`;
+            const info = descricaoPorQualidade(val);
+
+            slider.style.background = `linear-gradient(90deg, rgb(220,38,38) 0%, rgb(234,179,8) 50%, rgb(16,185,129) 100%)`;
+
+            badge.textContent = `${val}%`;
+            badge.style.backgroundColor = corAtual;
+            badge.style.color = '#ffffff';
+
+            bolha.textContent = `${val}%`;
+            bolha.style.backgroundColor = corAtual;
+            bolha.style.left = `calc(${val}% + (${14 - val * 0.28}px))`;
+
+            box.style.backgroundColor = `rgba(${r}, ${g}, ${b}, 0.09)`;
+            box.style.borderColor = `rgba(${r}, ${g}, ${b}, 0.32)`;
+            tituloEl.style.color = corAtual;
+            tituloEl.textContent = info.titulo;
+            textoEl.style.color = '#334155';
+            textoEl.textContent = info.texto;
+        }
+
+        document.getElementById('f-qualidade').addEventListener('input', atualizarSliderQualidade);
+
+        function filhosDe(parentId) {
+            const chave = parentId ? String(parentId) : null;
+            return categoriasLista
+                .filter((c) => (c.parent_id ? String(c.parent_id) : null) === chave)
+                .sort((a, b) => (Number(a.ordem ?? 0) - Number(b.ordem ?? 0)) || a.nome.localeCompare(b.nome, 'pt-BR'));
+        }
+
+        function renderizarCascataCategorias() {
+            const box = document.getElementById('cascata-categorias');
+            const niveis = [];
+            let parentAtual = null;
+
+            const raizes = filhosDe(null);
+            if (!raizes.length) {
+                box.innerHTML = `<p class="text-xs text-slate-400">Nenhuma categoria cadastrada.</p>`;
+                return;
+            }
+
+            if (!selecionadasCascata.length) {
+                selecionadasCascata = [String(raizes[0].id)];
+            }
+
+            for (let nivel = 0; nivel < selecionadasCascata.length + 1; nivel++) {
+                const opcoes = filhosDe(parentAtual);
+                if (!opcoes.length) break;
+
+                const selecionado = selecionadasCascata[nivel] || '';
+                const placeholder = nivel === 0 ? 'Categoria principal' : `Subcategoria (nível ${nivel + 1})`;
+
+                niveis.push(`
+                    <select
+                        data-nivel="${nivel}"
+                        class="cat-nivel-select w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-500"
+                    >
+                        ${nivel > 0 ? `<option value="">${placeholder} (opcional)</option>` : ''}
+                        ${opcoes.map((c) => `
+                            <option value="${c.id}" ${String(c.id) === String(selecionado) ? 'selected' : ''}>
+                                ${c.nome}
+                            </option>
+                        `).join('')}
+                    </select>
+                `);
+
+                if (!selecionado) break;
+                parentAtual = selecionado;
+            }
+
+            box.innerHTML = niveis.join('');
+
+            box.querySelectorAll('.cat-nivel-select').forEach((sel) => {
+                sel.addEventListener('change', () => {
+                    const nivel = Number(sel.dataset.nivel);
+                    const valor = sel.value;
+                    selecionadasCascata = selecionadasCascata.slice(0, nivel);
+                    if (valor) selecionadasCascata.push(valor);
+                    renderizarCascataCategorias();
+                });
+            });
+        }
+
+        async function carregarCategoriasSupabase() {
+            const cacheKey = 'achados_sfs_categorias_v1';
+            try {
+                const raw = sessionStorage.getItem(cacheKey);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed?.itens) && parsed.itens.length) {
+                        categoriasLista = parsed.itens;
+                        renderizarCascataCategorias();
+                    }
+                }
+            } catch (_) {}
+
+            try {
+                const url = new URL(`${SUPABASE_URL}/rest/v1/categorias`);
+                url.searchParams.set('select', 'id,nome,slug,parent_id,ordem,ativa');
+                url.searchParams.set('ativa', 'eq.true');
+                url.searchParams.set('order', 'ordem.asc,nome.asc');
+
+                const res = await fetch(url.toString(), {
+                    headers: { apikey: SUPABASE_PUBLISHABLE_KEY }
+                });
+                if (!res.ok) throw new Error('Falha ao buscar categorias');
+                const rows = await res.json();
+                categoriasLista = Array.isArray(rows) && rows.length ? rows : CATEGORIAS_FALLBACK;
+                try {
+                    sessionStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), itens: categoriasLista }));
+                } catch (_) {}
+            } catch (_) {
+                if (!categoriasLista.length) categoriasLista = CATEGORIAS_FALLBACK;
+            }
+            renderizarCascataCategorias();
+        }
+
+        function obterCategoriaSelecionada() {
+            const ids = selecionadasCascata.filter(Boolean);
+            const objetos = ids
+                .map((id) => categoriasLista.find((c) => String(c.id) === String(id)))
+                .filter(Boolean);
+
+            const raiz = objetos[0] || null;
+            const folha = objetos[objetos.length - 1] || null;
+            const sub = objetos.length > 1 ? folha : null;
+
+            return {
+                categoria_id: folha ? folha.id : null,
+                categoria: raiz ? raiz.nome : 'Outros',
+                subcategoria: sub ? sub.nome : null
+            };
+        }
+
+        function formatarMoeda(valor) {
+            const digitos = String(valor || '').replace(/\D/g, '').slice(0, MAX_MOEDA_DIGITOS);
+            if (!digitos) return '';
+            const num = Number(digitos) / 100;
+            return num.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function moedaParaNumero(texto) {
+            const limpo = String(texto || '').replace(/\./g, '').replace(',', '.');
+            const n = parseFloat(limpo);
+            return Number.isFinite(n) ? n : 0;
+        }
+
+        function aplicarMascarasMoeda() {
+            document.querySelectorAll('.input-moeda').forEach((inp) => {
+                inp.addEventListener('input', () => {
+                    inp.value = formatarMoeda(inp.value);
+                });
+            });
+        }
+
         function mostrarToast(msg) {
             const toast = document.getElementById('toast');
             toast.textContent = msg;
             toast.classList.remove('opacity-0', 'translate-y-4');
             clearTimeout(toast._timer);
-            toast._timer = setTimeout(() => {
-                toast.classList.add('opacity-0', 'translate-y-4');
-            }, 2200);
+            toast._timer = setTimeout(() => toast.classList.add('opacity-0', 'translate-y-4'), 2800);
         }
 
-        function calcularIdadeAnuncio(createdAt) {
-            if (!createdAt) {
-                return { expirado: false, texto: 'há alguns segundos' };
-            }
-
-            const data = new Date(createdAt);
-            if (Number.isNaN(data.getTime())) {
-                return { expirado: false, texto: 'Publicado hoje' };
-            }
-
-            const agora = new Date();
-            const limiteExpiracao = new Date(data);
-            limiteExpiracao.setMonth(limiteExpiracao.getMonth() + LIMITE_MESES_ANUNCIO);
-
-            if (agora >= limiteExpiracao) {
-                return { expirado: true, texto: 'Anúncio expirado' };
-            }
-
-            const diffMs = Math.max(0, agora.getTime() - data.getTime());
-            const diffSeg = Math.floor(diffMs / 1000);
-            const diffMin = Math.floor(diffSeg / 60);
-            const diffHoras = Math.floor(diffMin / 60);
-
-            if (diffSeg < 60) {
-                return { expirado: false, texto: 'há alguns segundos' };
-            }
-            if (diffMin < 60) {
-                return { expirado: false, texto: 'há alguns minutos' };
-            }
-            if (diffHoras === 1) {
-                return { expirado: false, texto: 'há 1 hora' };
-            }
-            if (diffHoras === 2 || diffHoras === 3) {
-                return { expirado: false, texto: `há ${diffHoras} horas` };
-            }
-
-            const inicioHoje = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
-            const inicioData = new Date(data.getFullYear(), data.getMonth(), data.getDate());
-            const diffDias = Math.floor((inicioHoje.getTime() - inicioData.getTime()) / 86400000);
-
-            if (diffDias === 0) {
-                return { expirado: false, texto: 'Publicado hoje' };
-            }
-            if (diffDias === 1) {
-                return { expirado: false, texto: 'Publicado ontem' };
-            }
-            if (diffDias < 30) {
-                const dia = data.getDate();
-                const mes = data.toLocaleDateString('pt-BR', { month: 'long' });
-                return { expirado: false, texto: `${dia} de ${mes}` };
-            }
-
-            const mesesCompletos =
-                (agora.getFullYear() - data.getFullYear()) * 12 +
-                (agora.getMonth() - data.getMonth()) -
-                (agora.getDate() < data.getDate() ? 1 : 0);
-
-            const meses = Math.max(1, mesesCompletos);
-            return {
-                expirado: false,
-                texto: meses === 1 ? 'há 1 mês' : `há ${meses} meses`
-            };
+        function gerarSlug(texto, bairro = '') {
+            return `${texto} ${bairro}`
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, '-')
+                .replace(/^-+|-+$/g, '');
         }
 
-        function fotosDoAnuncio(item) {
-            if (Array.isArray(item.fotos) && item.fotos.length) return item.fotos;
-            const lista = FOTOS_GENERICAS_POR_CATEGORIA[item.categoria] || FOTOS_GENERICAS_POR_CATEGORIA['Outros'];
-            const seed = String(item.id || item.slug || item.nome || '');
-            const hash = [...seed].reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
-            const principal = lista[hash % lista.length];
-            return lista.length > 1 ? [principal, lista[(hash + 1) % lista.length]] : [principal];
-        }
+        function renderizarPresetsTech() {
+            const box = document.getElementById('presets-tech');
+            box.innerHTML = PRESETS_TECH.map((p) => `
+                <button
+                    type="button"
+                    data-label="${p.label}"
+                    data-placeholder="${p.placeholder}"
+                    class="preset-tech-btn px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-200/80 hover:border-emerald-200 transition"
+                >
+                    + ${p.label}
+                </button>
+            `).join('');
 
-        function montarInfoTecnicaPadrao(row) {
-            if (Array.isArray(row.info_tecnica) && row.info_tecnica.length) {
-                return row.info_tecnica;
-            }
-
-            const linhas = [
-                { label: 'Categoria', valor: row.categoria || 'Outros' },
-                { label: 'Bairro', valor: row.bairro || 'SFS' },
-                { label: 'Modalidade', valor: row.tipo === 'aluguel' ? 'Aluguel' : row.tipo === 'doacao' ? 'Doação' : 'Venda' }
-            ];
-
-            if (row.tipo === 'venda') {
-                linhas.push({ label: 'Estado', valor: row.estado || 'Seminovo' });
-                if (row.tempo_uso) linhas.push({ label: 'Tempo de uso', valor: row.tempo_uso });
-                linhas.push({ label: 'Troca', valor: row.aceita_troca ? 'Aceita troca' : 'Somente venda' });
-            } else if (row.tipo === 'aluguel') {
-                const diaria = row.precos_aluguel?.diaria;
-                if (diaria) linhas.push({ label: 'Diária', valor: brlCompleto(diaria) });
-                linhas.push({ label: 'Caução', valor: Number(row.caucao || 0) > 0 ? brlCompleto(row.caucao) : 'Sem caução' });
-                if (row.janela_retirada) linhas.push({ label: 'Retirada', valor: row.janela_retirada });
-            } else {
-                if (row.criterio) linhas.push({ label: 'Prioridade', valor: row.criterio });
-                if (row.janela_retirada) linhas.push({ label: 'Retirada', valor: row.janela_retirada });
-            }
-
-            const vem = Array.isArray(row.vem_com) && row.vem_com.length ? row.vem_com.join(' + ') : 'Conforme combinado';
-            linhas.push({ label: 'Acompanha', valor: vem });
-
-            return linhas;
-        }
-
-        function montarDetalhesTestePadrao(row) {
-            if (row.detalhes_teste && String(row.detalhes_teste).trim()) {
-                return String(row.detalhes_teste).trim();
-            }
-
-            if (row.tipo === 'doacao') {
-                return 'Item comunitário sem custo. Combine retirada ou entrega direta em SFS e confira o estado no momento do recebimento.';
-            }
-
-            if (row.tipo === 'aluguel') {
-                const caucaoTexto = Number(row.caucao || 0) > 0
-                    ? `Caução prevista de ${brlCompleto(row.caucao)}.`
-                    : 'Sem caução informada.';
-                return `Verifique funcionamento e acessórios na retirada em SFS. ${caucaoTexto}`;
-            }
-
-            if (row.estado === 'novo') {
-                return 'Anunciado como novo. Confirme lacre, nota fiscal (se houver) e funcionamento básico no ato da entrega.';
-            }
-
-            return 'Teste funções principais, botões, conectores e estado físico na hora da retirada ou entrega em SFS antes de concluir o pagamento.';
-        }
-
-        function normalizarAnuncio(row) {
-            const idade = calcularIdadeAnuncio(row.created_at);
-            const fotos = fotosDoAnuncio(row);
-            const whatsLimpo = String(row.whatsapp || '').replace(/\D/g, '');
-            const whatsComPais = whatsLimpo
-                ? (whatsLimpo.startsWith('55') ? whatsLimpo : `55${whatsLimpo}`)
-                : WHATSAPP_NUMERO_PADRAO;
-
-            return {
-                id: String(row.id ?? row.slug ?? ''),
-                slug: String(row.slug || ''),
-                tipo: row.tipo || 'venda',
-                expirado: idade.expirado,
-                nome: row.nome || 'Anúncio sem título',
-                categoria: row.categoria || 'Outros',
-                bairro: row.bairro || 'SFS',
-                publicado: idade.texto,
-                views_base: Number(row.views_base ?? 12),
-                tempo_uso: row.tempo_uso || '',
-                aceita_troca: typeof row.aceita_troca === 'boolean' ? row.aceita_troca : null,
-                vem_com: Array.isArray(row.vem_com) ? row.vem_com : [],
-                nao_vem: Array.isArray(row.nao_vem) ? row.nao_vem : [],
-                descricao: row.descricao || 'Sem descrição informada.',
-                fotos,
-                preco_novo: Number(row.preco_novo || 0),
-                preco_venda: Number(row.preco_venda || 0),
-                precos_aluguel: row.precos_aluguel || null,
-                caucao: Number(row.caucao || 0),
-                estado: row.estado || (row.tipo === 'aluguel' ? 'aluguel' : row.tipo === 'doacao' ? 'doacao' : 'seminovo'),
-                conservacao: Number(row.conservacao ?? 80),
-                entrega: Boolean(row.entrega),
-                retirada: row.retirada !== false,
-                pagamentos: Array.isArray(row.pagamentos) && row.pagamentos.length
-                    ? row.pagamentos
-                    : ['Pix', 'Dinheiro'],
-                info_tecnica: montarInfoTecnicaPadrao(row),
-                detalhes_teste: montarDetalhesTestePadrao(row),
-                whatsapp: whatsComPais,
-                vendedor: {
-                    id: `v_${row.autor_nome || row.id || 'sfs'}`,
-                    nome: row.autor_nome || 'Morador de SFS',
-                    foto: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80',
-                    verificado: true,
-                    info: `Anunciante em ${row.bairro || 'SFS'}`,
-                    resposta: 'Responde no WhatsApp'
-                }
-            };
-        }
-
-        async function fetchAnunciosSupabase(queryParams) {
-            const url = new URL(`${SUPABASE_URL}/rest/v1/anuncios`);
-            url.searchParams.set('select', '*');
-            url.searchParams.set('ativo', 'eq.true');
-            Object.entries(queryParams).forEach(([k, v]) => {
-                if (v) url.searchParams.set(k, v);
-            });
-
-            const res = await fetch(url.toString(), {
-                headers: { apikey: SUPABASE_PUBLISHABLE_KEY }
-            });
-            if (!res.ok) {
-                throw new Error(`HTTP ${res.status}`);
-            }
-            const data = await res.json();
-            return Array.isArray(data) ? data : [];
-        }
-
-        async function carregarDados() {
-            let rows = [];
-            try {
-                if (idParam) {
-                    rows = await fetchAnunciosSupabase({ id: `eq.${idParam}` });
-                }
-                if (!rows.length && slugParam) {
-                    rows = await fetchAnunciosSupabase({ slug: `eq.${slugParam}` });
-                }
-
-                const listaGeral = await fetchAnunciosSupabase({ order: 'created_at.desc', limit: '20' });
-                catalogo = listaGeral
-                    .map(normalizarAnuncio)
-                    .filter((item) => !item.expirado);
-
-                if (rows.length) {
-                    const candidato = normalizarAnuncio(rows[0]);
-                    if (candidato.expirado) {
-                        document.getElementById('conteudo-produto').innerHTML = `
-                            <div class="p-8 text-sm text-slate-600 col-span-full space-y-2">
-                                <p class="font-bold text-slate-900">Este anúncio expirou após 3 meses.</p>
-                                <a href="index.html" class="inline-block text-xs font-bold text-emerald-700 underline">Voltar para a vitrine</a>
-                            </div>
-                        `;
-                        renderizarParecidos();
+            box.querySelectorAll('.preset-tech-btn').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    if (infoTecnica.length >= MAX_INFO_TECNICA) {
+                        mostrarToast(`Limite de ${MAX_INFO_TECNICA} informações técnicas atingido`);
                         return;
                     }
-                    p = candidato;
-                } else if (catalogo.length) {
-                    p = catalogo[0];
-                }
-            } catch (err) {
-                document.getElementById('conteudo-produto').innerHTML = `
-                    <div class="p-8 text-sm text-rose-600 col-span-full space-y-2">
-                        <p class="font-bold">Não foi possível carregar o anúncio do Supabase.</p>
-                        <p class="text-xs text-slate-500">${err.message}</p>
+                    const inpLabel = document.getElementById('inp-tech-label');
+                    const inpValor = document.getElementById('inp-tech-valor');
+                    inpLabel.value = btn.dataset.label;
+                    inpValor.placeholder = btn.dataset.placeholder;
+                    inpValor.focus();
+                });
+            });
+        }
+
+        function renderizarListaTech() {
+            const box = document.getElementById('lista-tech');
+            const contador = document.getElementById('contador-tech');
+            contador.textContent = `${infoTecnica.length} / ${MAX_INFO_TECNICA}`;
+
+            box.innerHTML = infoTecnica.map((item, idx) => `
+                <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/80 text-xs">
+                    <div class="min-w-0 flex-1">
+                        <span class="font-bold text-slate-700">${item.label}:</span>
+                        <span class="text-slate-600 ml-1 break-words">${item.valor}</span>
                     </div>
-                `;
-                return;
-            }
-
-            if (!p) {
-                document.getElementById('conteudo-produto').innerHTML = `
-                    <div class="p-8 text-sm text-slate-500 col-span-full">Anúncio não encontrado ou expirado.</div>
-                `;
-                return;
-            }
-
-            if (!catalogo.some((x) => x.id === p.id)) {
-                catalogo.unshift(p);
-            }
-
-            renderizarPagina();
-        }
-
-        function registrarVisualizacao(produto) {
-            const key = `achados_sfs_views_${produto.id}`;
-            let extra = 0;
-            try {
-                extra = Number(localStorage.getItem(key)) || 0;
-                extra += 1;
-                localStorage.setItem(key, String(extra));
-            } catch {}
-            return (produto.views_base || 0) + extra;
-        }
-
-        const RECENTES_KEY = 'achados_sfs_recentes_v2';
-        function salvarVistoRecentemente(prodId) {
-            try {
-                let lista = JSON.parse(localStorage.getItem(RECENTES_KEY)) || [];
-                lista = lista.filter((x) => x !== prodId);
-                lista.unshift(prodId);
-                lista = lista.slice(0, 6);
-                localStorage.setItem(RECENTES_KEY, JSON.stringify(lista));
-                return lista;
-            } catch {
-                return [];
-            }
-        }
-
-        function renderizarRecentes() {
-            const ids = salvarVistoRecentemente(p.id).filter((itemId) => itemId !== p.id);
-            const itens = ids.map((itemId) => catalogo.find((x) => x.id === itemId)).filter(Boolean);
-            const secao = document.getElementById('secao-recentes');
-            const slider = document.getElementById('slider-recentes');
-
-            if (!itens.length) {
-                secao.classList.add('hidden');
-                return;
-            }
-
-            secao.classList.remove('hidden');
-            slider.innerHTML = itens.map((item) => `
-                <a
-                    href="produto.html?id=${encodeURIComponent(item.id)}&slug=${encodeURIComponent(item.slug)}"
-                    class="card-parecido group shrink-0 snap-start w-[140px] sm:w-[155px] bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-100 flex flex-col hover:border-emerald-200 hover:shadow-md"
-                >
-                    <div class="aspect-square bg-slate-100 overflow-hidden">
-                        <img src="${item.fotos[0]}" alt="${item.nome}" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105">
-                    </div>
-                    <div class="p-2.5 space-y-1">
-                        <h3 class="text-[11px] font-bold text-slate-800 line-clamp-1 group-hover:text-emerald-700">${item.nome}</h3>
-                        <p class="text-xs font-extrabold text-emerald-600 leading-none">${formatarPrecoCurto(item)}</p>
-                    </div>
-                </a>
-            `).join('');
-        }
-
-        function formatarPrecoCurto(item) {
-            if (item.tipo === 'doacao') return 'Grátis';
-            if (item.tipo === 'aluguel') return `${brlCompleto(item.precos_aluguel?.diaria || 0)}/dia`;
-            return brlCompleto(item.preco_venda);
-        }
-
-        function obterEstiloEstado(item) {
-            if (item.tipo === 'aluguel') return { texto: 'Aluguel', classe: 'text-teal-700 bg-white/90' };
-            if (item.tipo === 'doacao') return { texto: 'Doação', classe: 'text-emerald-700 bg-white/90' };
-            const mapa = {
-                novo: { texto: 'Novo', classe: 'text-emerald-700 bg-white/90' },
-                seminovo: { texto: 'Seminovo', classe: 'text-teal-700 bg-white/90' },
-                usado: { texto: 'Usado', classe: 'text-amber-700 bg-white/90' }
-            };
-            return mapa[item.estado] || { texto: 'Venda', classe: 'text-slate-700 bg-white/90' };
-        }
-
-        function gerarBarraConservacao(nivel) {
-            const clamped = Math.max(8, Math.min(100, nivel));
-            let cor = 'from-orange-400 to-orange-500';
-            let label = 'Bem desgastado';
-
-            if (clamped >= 90) {
-                cor = 'from-emerald-400 to-emerald-600';
-                label = 'Novo / Impecável';
-            } else if (clamped >= 65) {
-                cor = 'from-teal-400 to-emerald-500';
-                label = 'Seminovo';
-            } else if (clamped >= 40) {
-                cor = 'from-amber-300 to-amber-500';
-                label = 'Com marcas de uso';
-            }
-
-            return `
-                <div class="w-full h-1.5 bg-slate-100 overflow-hidden" title="Conservação: ${label}">
-                    <div
-                        class="h-full bg-gradient-to-r ${cor} rounded-r-full transition-all duration-500"
-                        style="width: ${clamped}%"
-                    ></div>
-                </div>
-            `;
-        }
-
-        function obterReferencia(item) {
-            if (item.tipo === 'doacao') return 'Comunitário';
-            if (item.tipo === 'aluguel') {
-                return item.caucao > 0 ? `Caução: ${brl(item.caucao)}` : 'Sem caução';
-            }
-            const { preco_novo: precoNovo, preco_venda: precoVenda, estado } = item;
-            if (estado === 'novo' && precoNovo && precoVenda < precoNovo) {
-                return `Loja: <span class="line-through">${brl(precoNovo)}</span>`;
-            }
-            if (estado === 'seminovo' && precoNovo && precoVenda < precoNovo * 0.8) {
-                return `Média: <span class="line-through">${brl(precoNovo * 0.8)}</span>`;
-            }
-            if (estado === 'usado' && precoNovo) {
-                return `Novo: ~${brl(precoNovo)}`;
-            }
-            return '';
-        }
-
-        function gerarOpcoesEntrega(entrega, retirada, aceitaTroca) {
-            const tags = [];
-            if (retirada) {
-                tags.push(`<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-full"><i data-lucide="package-check" class="w-3.5 h-3.5 text-emerald-600"></i>Retirar aqui</span>`);
-            }
-            if (entrega) {
-                tags.push(`<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full"><i data-lucide="truck" class="w-3.5 h-3.5 text-emerald-600"></i>Entrega em SFS</span>`);
-            }
-            if (aceitaTroca === true) {
-                tags.push(`<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full"><i data-lucide="repeat" class="w-3.5 h-3.5 text-teal-600"></i>Aceita troca</span>`);
-            } else if (aceitaTroca === false) {
-                tags.push(`<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 bg-slate-100/80 px-2.5 py-1 rounded-full"><i data-lucide="tag" class="w-3.5 h-3.5 text-slate-400"></i>Somente venda</span>`);
-            }
-            return tags.length ? `<div class="flex flex-wrap items-center gap-1.5">${tags.join('')}</div>` : '';
-        }
-
-        function gerarResumoItens(vemCom, naoVem) {
-            if (!vemCom.length && !naoVem.length) return '';
-            const listaVem = vemCom.map((item) => `<li class="flex items-start gap-1.5 text-[11px] text-slate-700"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5"></i><span>${item}</span></li>`).join('');
-            const listaNaoVem = naoVem.map((item) => `<li class="flex items-start gap-1.5 text-[11px] text-slate-500"><i data-lucide="x" class="w-3.5 h-3.5 text-rose-400 shrink-0 mt-0.5"></i><span>${item}</span></li>`).join('');
-
-            return `
-                <div class="grid grid-cols-2 gap-2">
-                    <div class="rounded-2xl bg-emerald-50/60 border border-emerald-100/80 p-2.5 space-y-1.5">
-                        <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Vem com</p>
-                        <ul class="space-y-1">${listaVem || '<li class="text-[11px] text-slate-400">—</li>'}</ul>
-                    </div>
-                    <div class="rounded-2xl bg-slate-50 border border-slate-100 p-2.5 space-y-1.5">
-                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Não vem</p>
-                        <ul class="space-y-1">${listaNaoVem || '<li class="text-[11px] text-slate-400">Nada faltando</li>'}</ul>
-                    </div>
-                </div>
-            `;
-        }
-
-        function gerarPagamentos(pagamentos) {
-            if (!pagamentos.length) return '';
-            const icones = { Pix: 'qr-code', Dinheiro: 'banknote', Cartão: 'credit-card' };
-            return `
-                <div class="flex flex-wrap items-center gap-1.5">
-                    ${pagamentos.map((forma) => `<span class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 bg-white border border-slate-200/80 px-2 py-0.5 rounded-md"><i data-lucide="${icones[forma] || 'wallet'}" class="w-3 h-3 text-emerald-500"></i>${forma}</span>`).join('')}
-                </div>
-            `;
-        }
-
-        function gerarAcordeoes(infoTecnica, detalhesTeste) {
-            const linhasTech = infoTecnica.map((item) => `
-                <div class="flex items-center justify-between gap-3 py-1.5 border-b border-slate-100 last:border-0 text-xs">
-                    <span class="text-slate-400">${item.label}</span>
-                    <span class="font-semibold text-slate-700 text-right">${item.valor}</span>
-                </div>
-            `).join('');
-
-            return `
-                <div class="space-y-2">
-                    <div class="accordion-item rounded-2xl border border-slate-100 bg-slate-50/60 overflow-hidden">
-                        <button type="button" class="accordion-trigger w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition">
-                            <span class="inline-flex items-center gap-2"><i data-lucide="list-checks" class="w-3.5 h-3.5 text-emerald-600"></i>Informações técnicas</span>
-                            <i data-lucide="chevron-down" class="accordion-chevron w-4 h-4 text-slate-400"></i>
-                        </button>
-                        <div class="accordion-content"><div class="accordion-inner"><div class="px-3.5 pb-2.5 pt-0.5">${linhasTech}</div></div></div>
-                    </div>
-                    <div class="accordion-item rounded-2xl border border-slate-100 bg-slate-50/60 overflow-hidden">
-                        <button type="button" class="accordion-trigger w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition">
-                            <span class="inline-flex items-center gap-2"><i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-600"></i>Detalhes e o que foi testado</span>
-                            <i data-lucide="chevron-down" class="accordion-chevron w-4 h-4 text-slate-400"></i>
-                        </button>
-                        <div class="accordion-content"><div class="accordion-inner"><p class="px-3.5 pb-3 pt-0.5 text-xs text-slate-500 leading-relaxed">${detalhesTeste}</p></div></div>
-                    </div>
-                </div>
-            `;
-        }
-
-        function gerarCardVendedor(vendedor) {
-            return `
-                <div class="space-y-2">
-                    <div class="flex items-center gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-100">
-                        <img src="${vendedor.foto}" alt="${vendedor.nome}" class="w-11 h-11 rounded-full object-cover ring-2 ring-white shadow-sm shrink-0">
-                        <div class="min-w-0 flex-1 space-y-1">
-                            <div class="flex items-center gap-1">
-                                <p class="text-xs sm:text-sm font-bold text-slate-800 truncate leading-none">${vendedor.nome}</p>
-                                <i data-lucide="badge-check" class="w-4 h-4 text-emerald-500 fill-emerald-50 shrink-0"></i>
-                            </div>
-                            <p class="text-[11px] text-slate-400 leading-none truncate">${vendedor.info}</p>
-                            <div class="pt-0.5">
-                                <span class="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-100/70 px-2 py-0.5 rounded-full">
-                                    <i data-lucide="clock" class="w-3 h-3"></i>${vendedor.resposta}
-                                </span>
-                            </div>
-                        </div>
-                        <button type="button" id="btn-seguir" class="shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold border transition-all active:scale-95">Seguir</button>
-                    </div>
-                    <div class="flex justify-end">
-                        <button type="button" id="btn-denunciar" class="inline-flex items-center gap-1 text-[10px] font-medium text-slate-400 hover:text-rose-500 transition">
-                            <i data-lucide="flag" class="w-3 h-3"></i>Denunciar anúncio
-                        </button>
-                    </div>
-                </div>
-            `;
-        }
-
-        function gerarGaleria(fotos, nome, badge, publicado) {
-            const temVarias = fotos.length > 1;
-            const setas = temVarias ? `
-                <button type="button" id="btn-prev" aria-label="Foto anterior" class="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/85 hover:bg-white text-slate-700 shadow-sm backdrop-blur-sm flex items-center justify-center transition active:scale-90 z-10"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
-                <button type="button" id="btn-next" aria-label="Próxima foto" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/85 hover:bg-white text-slate-700 shadow-sm backdrop-blur-sm flex items-center justify-center transition active:scale-90 z-10"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
-            ` : '';
-
-            const thumbs = temVarias ? `
-                <div class="flex items-center gap-2 mt-2.5 overflow-x-auto pb-0.5 no-scrollbar">
-                    ${fotos.map((url, idx) => `
-                        <button type="button" data-idx="${idx}" class="thumb-btn w-12 h-12 rounded-xl overflow-hidden border-2 border-transparent opacity-60 hover:opacity-100 transition shrink-0 ${idx === 0 ? 'thumb-ativa' : ''}">
-                            <img src="${url}" alt="${nome} - foto ${idx + 1}" class="w-full h-full object-cover">
-                        </button>
-                    `).join('')}
-                </div>
-            ` : '';
-
-            return `
-                <div class="p-3 sm:p-4 flex-1 flex flex-col justify-center">
-                    <div class="mb-2 flex items-center gap-1.5 text-[11px] font-medium text-slate-400 px-0.5">
-                        <i data-lucide="calendar" class="w-3.5 h-3.5 text-emerald-500"></i>
-                        <span>${publicado}</span>
-                    </div>
-                    <div class="relative w-full aspect-square rounded-2xl overflow-hidden bg-slate-100 group">
-                        <img id="foto-principal" src="${fotos[0]}" alt="${nome}" class="w-full h-full object-cover cursor-zoom-in transition-transform duration-300 group-hover:scale-[1.03]">
-                        <span class="absolute top-2.5 right-2.5 text-[10px] font-bold uppercase tracking-wide ${badge.classe} backdrop-blur-sm px-2.5 py-1 rounded-full shadow-sm pointer-events-none">${badge.texto}</span>
-                        <button type="button" id="btn-zoom" aria-label="Ampliar foto" class="absolute bottom-2.5 right-2.5 w-8 h-8 rounded-full bg-slate-900/55 hover:bg-slate-900/75 text-white backdrop-blur-sm flex items-center justify-center transition active:scale-90"><i data-lucide="maximize-2" class="w-3.5 h-3.5"></i></button>
-                        ${setas}
-                    </div>
-                    ${thumbs}
-                </div>
-            `;
-        }
-
-        const lightbox = document.getElementById('lightbox');
-        const lbImg = document.getElementById('lb-img');
-        const lbContador = document.getElementById('lb-contador');
-
-        function trocarFoto(novoIdx) {
-            if (!p) return;
-            const total = p.fotos.length;
-            fotoAtual = (novoIdx + total) % total;
-            const img = document.getElementById('foto-principal');
-            if (img) img.src = p.fotos[fotoAtual];
-            document.querySelectorAll('.thumb-btn').forEach((btn, i) => btn.classList.toggle('thumb-ativa', i === fotoAtual));
-            if (!lightbox.classList.contains('hidden')) atualizarLightbox();
-        }
-
-        function atualizarLightbox() {
-            lbImg.src = p.fotos[fotoAtual];
-            lbImg.alt = `${p.nome} - foto ${fotoAtual + 1}`;
-            lbContador.textContent = `${fotoAtual + 1} / ${p.fotos.length}`;
-            const varias = p.fotos.length > 1;
-            document.getElementById('lb-prev').classList.toggle('hidden', !varias);
-            document.getElementById('lb-next').classList.toggle('hidden', !varias);
-        }
-
-        function abrirLightbox() {
-            atualizarLightbox();
-            lightbox.classList.remove('hidden');
-            lightbox.classList.add('flex');
-            document.body.style.overflow = 'hidden';
-        }
-
-        function fecharLightbox() {
-            lightbox.classList.add('hidden');
-            lightbox.classList.remove('flex');
-            document.body.style.overflow = '';
-        }
-
-        document.getElementById('lb-close').addEventListener('click', fecharLightbox);
-        document.getElementById('lb-prev').addEventListener('click', (e) => { e.stopPropagation(); trocarFoto(fotoAtual - 1); });
-        document.getElementById('lb-next').addEventListener('click', (e) => { e.stopPropagation(); trocarFoto(fotoAtual + 1); });
-        lightbox.addEventListener('click', (e) => { if (e.target === lightbox) fecharLightbox(); });
-        document.addEventListener('keydown', (e) => {
-            if (lightbox.classList.contains('hidden')) return;
-            if (e.key === 'Escape') fecharLightbox();
-            if (e.key === 'ArrowLeft') trocarFoto(fotoAtual - 1);
-            if (e.key === 'ArrowRight') trocarFoto(fotoAtual + 1);
-        });
-
-        function renderizarParecidos() {
-            const parecidos = catalogo.filter((item) => !p || item.id !== p.id);
-            const slider = document.getElementById('slider-parecidos');
-            if (!parecidos.length) {
-                document.getElementById('secao-parecidos').classList.add('hidden');
-                return;
-            }
-            document.getElementById('secao-parecidos').classList.remove('hidden');
-
-            slider.innerHTML = parecidos.map((item) => {
-                const badgeItem = obterEstiloEstado(item);
-                return `
-                    <a
-                        href="produto.html?id=${encodeURIComponent(item.id)}&slug=${encodeURIComponent(item.slug)}"
-                        class="card-parecido group shrink-0 snap-start w-[46%] sm:w-[31%] bg-white rounded-3xl overflow-hidden shadow-md shadow-emerald-900/5 border border-slate-100 flex flex-col hover:-translate-y-1 hover:shadow-lg hover:border-emerald-200/80"
+                    <button
+                        type="button"
+                        data-idx="${idx}"
+                        aria-label="Remover informação técnica"
+                        class="w-6 h-6 rounded-full hover:bg-slate-200/80 text-slate-500 flex items-center justify-center shrink-0"
                     >
-                        <div class="relative aspect-square bg-slate-100 overflow-hidden">
-                            <img src="${item.fotos[0]}" alt="${item.nome}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105">
-                            <span class="absolute top-2 right-2 text-[9px] font-bold uppercase tracking-wide ${badgeItem.classe} backdrop-blur-sm px-2 py-0.5 rounded-full shadow-sm">${badgeItem.texto}</span>
-                        </div>
-                        ${gerarBarraConservacao(item.conservacao)}
-                        <div class="p-3 flex-1 flex flex-col justify-between gap-1.5">
-                            <div class="space-y-0.5">
-                                <p class="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400"><i data-lucide="map-pin" class="w-2.5 h-2.5 text-emerald-500"></i>${item.bairro}</p>
-                                <h3 class="text-xs sm:text-sm font-bold text-slate-800 line-clamp-2 leading-snug group-hover:text-emerald-700 transition-colors">${item.nome}</h3>
-                            </div>
-                            <p class="text-sm sm:text-base font-extrabold text-emerald-600 leading-none pt-1">${formatarPrecoCurto(item)}</p>
-                        </div>
-                    </a>
-                `;
-            }).join('');
+                        ×
+                    </button>
+                </div>
+            `).join('');
 
-            const passo = () => Math.max(220, Math.round(slider.clientWidth * 0.65));
-            document.getElementById('slide-prev').onclick = () => slider.scrollBy({ left: -passo(), behavior: 'smooth' });
-            document.getElementById('slide-next').onclick = () => slider.scrollBy({ left: passo(), behavior: 'smooth' });
+            box.querySelectorAll('button').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    infoTecnica.splice(Number(btn.dataset.idx), 1);
+                    renderizarListaTech();
+                });
+            });
         }
 
-        function renderizarPagina() {
-            fotoAtual = 0;
-            document.title = `${p.nome} — Achados SFS`;
+        function adicionarTech() {
+            if (infoTecnica.length >= MAX_INFO_TECNICA) {
+                mostrarToast(`Máximo de ${MAX_INFO_TECNICA} informações técnicas`);
+                return;
+            }
+            const inpLabel = document.getElementById('inp-tech-label');
+            const inpValor = document.getElementById('inp-tech-valor');
+            const label = inpLabel.value.trim().slice(0, 40);
+            const valor = inpValor.value.trim().slice(0, 80);
 
-            const totalViews = registrarVisualizacao(p);
-            const badge = obterEstiloEstado(p);
-            const ref = obterReferencia(p);
-            const precoTexto = formatarPrecoCurto(p);
-            const msg = encodeURIComponent(`Oi! Vi "${p.nome}" (${p.bairro}) no Achados SFS por ${precoTexto}. Ainda está disponível?`);
-
-            document.getElementById('conteudo-produto').innerHTML = `
-                <div class="flex flex-col bg-slate-50/70 sm:border-r border-slate-100">
-                    ${gerarGaleria(p.fotos, p.nome, badge, p.publicado)}
-                    ${gerarBarraConservacao(p.conservacao)}
-                </div>
-
-                <div class="p-5 sm:p-6 flex flex-col justify-between gap-4">
-                    <div class="space-y-3">
-                        <div class="space-y-1">
-                            <p class="flex items-center justify-center gap-1.5 text-[11px] font-medium text-slate-400 pb-0.5">
-                                <i data-lucide="eye" class="w-3.5 h-3.5"></i>
-                                <span>${totalViews} pessoas abriram este anúncio</span>
-                            </p>
-                            <span class="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                                <i data-lucide="map-pin" class="w-3 h-3 text-emerald-500"></i>${p.bairro}
-                            </span>
-                            <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-snug">${p.nome}</h1>
-                            ${p.tempo_uso ? `<span class="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-100 px-2 py-0.5 rounded-full"><i data-lucide="calendar-clock" class="w-3 h-3"></i>${p.tempo_uso}</span>` : ''}
-                        </div>
-
-                        <div class="pb-3 border-b border-slate-100">
-                            ${ref ? `<p class="text-[11px] text-slate-400 leading-none mb-1">${ref}</p>` : ''}
-                            <div class="flex items-center gap-2.5">
-                                <p class="text-2xl sm:text-3xl font-extrabold text-emerald-600 tracking-tight leading-none">${precoTexto}</p>
-                                <div class="flex items-center">
-                                    <button type="button" id="btn-alerta-preco" aria-label="Me avise se baixar de preço" class="w-8 h-8 rounded-full border flex items-center justify-center transition-all active:scale-90 shrink-0"><i data-lucide="bell" class="w-4 h-4"></i></button>
-                                    <span id="dica-sino" class="dica-sino ml-1.5 max-w-[190px] text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded-full">Me avise se baixar</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <p class="text-xs sm:text-sm text-slate-500 leading-relaxed">${p.descricao}</p>
-
-                        <div class="space-y-2">
-                            ${gerarOpcoesEntrega(p.entrega, p.retirada, p.aceita_troca)}
-                            ${gerarPagamentos(p.pagamentos)}
-                        </div>
-
-                        ${gerarAcordeoes(p.info_tecnica, p.detalhes_teste)}
-                        ${gerarResumoItens(p.vem_com, p.nao_vem)}
-                    </div>
-
-                    <div class="space-y-3 pt-2">
-                        <a
-                            href="https://wa.me/${p.whatsapp}?text=${msg}"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="w-full py-3 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md shadow-emerald-600/20 transition-all"
-                        >
-                            <i data-lucide="message-circle" class="w-4 h-4"></i>Enviar Mensagem
-                        </a>
-                        ${gerarCardVendedor(p.vendedor)}
-                    </div>
-                </div>
-            `;
-
-            renderizarParecidos();
-            renderizarRecentes();
-
-            document.querySelectorAll('.thumb-btn').forEach((btn) => btn.addEventListener('click', () => trocarFoto(Number(btn.dataset.idx))));
-            document.getElementById('btn-prev')?.addEventListener('click', () => trocarFoto(fotoAtual - 1));
-            document.getElementById('btn-next')?.addEventListener('click', () => trocarFoto(fotoAtual + 1));
-            document.getElementById('foto-principal')?.addEventListener('click', abrirLightbox);
-            document.getElementById('btn-zoom')?.addEventListener('click', abrirLightbox);
-
-            document.querySelectorAll('.accordion-trigger').forEach((btn) => {
-                btn.addEventListener('click', () => btn.closest('.accordion-item').classList.toggle('aberto'));
-            });
-
-            const favKey = 'achados_sfs_favoritos';
-            const alertaKey = 'achados_sfs_alertas_preco';
-            const dicaKey = 'achados_sfs_dica_sino_vista';
-            const btnFav = document.getElementById('btn-favoritar');
-            const btnAlerta = document.getElementById('btn-alerta-preco');
-            const dicaSino = document.getElementById('dica-sino');
-
-            const lerLista = (key) => { try { return JSON.parse(localStorage.getItem(key)) || []; } catch { return []; } };
-            const esconderDicaSino = () => {
-                if (!dicaSino) return;
-                dicaSino.classList.add('sumiu');
-                try { localStorage.setItem(dicaKey, '1'); } catch {}
-            };
-
-            if (dicaSino) {
-                if (localStorage.getItem(dicaKey) === '1') {
-                    dicaSino.classList.add('sumiu');
-                } else {
-                    setTimeout(esconderDicaSino, 3800);
-                }
+            if (!label || !valor) {
+                mostrarToast('Preencha o nome e o valor da informação técnica');
+                return;
             }
 
-            const atualizarIconeFav = () => {
-                const ativo = lerLista(favKey).includes(p.id);
-                btnFav.classList.toggle('text-rose-500', ativo);
-                btnFav.classList.toggle('text-slate-500', !ativo);
-                const svg = btnFav.querySelector('svg');
-                if (svg) svg.setAttribute('fill', ativo ? 'currentColor' : 'none');
-            };
-
-            const atualizarBtnAlerta = () => {
-                if (!btnAlerta) return;
-                const ativo = lerLista(alertaKey).includes(p.id);
-                btnAlerta.className = ativo
-                    ? 'w-8 h-8 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-600 flex items-center justify-center transition-all active:scale-90 shrink-0'
-                    : 'w-8 h-8 rounded-full border border-slate-200 bg-white text-slate-400 hover:border-emerald-200 hover:text-emerald-600 flex items-center justify-center transition-all active:scale-90 shrink-0';
-                const svg = btnAlerta.querySelector('svg');
-                if (svg) svg.setAttribute('fill', ativo ? 'currentColor' : 'none');
-            };
-
-            btnFav.onclick = () => {
-                const favs = lerLista(favKey);
-                const idx = favs.indexOf(p.id);
-                if (idx >= 0) { favs.splice(idx, 1); mostrarToast('Removido dos favoritos'); }
-                else { favs.push(p.id); mostrarToast('Salvo nos favoritos'); }
-                localStorage.setItem(favKey, JSON.stringify(favs));
-                atualizarIconeFav();
-            };
-
-            btnAlerta?.addEventListener('click', () => {
-                esconderDicaSino();
-                const alertas = lerLista(alertaKey);
-                const favs = lerLista(favKey);
-                const idx = alertas.indexOf(p.id);
-                if (idx >= 0) { alertas.splice(idx, 1); mostrarToast('Alerta de preço removido'); }
-                else {
-                    alertas.push(p.id);
-                    if (!favs.includes(p.id)) favs.push(p.id);
-                    localStorage.setItem(favKey, JSON.stringify(favs));
-                    mostrarToast('Você será avisado se o valor baixar');
-                }
-                localStorage.setItem(alertaKey, JSON.stringify(alertas));
-                atualizarBtnAlerta();
-                atualizarIconeFav();
-            });
-
-            const segKey = 'achados_sfs_seguindo';
-            const btnSeguir = document.getElementById('btn-seguir');
-            const atualizarBtnSeguir = () => {
-                if (!btnSeguir) return;
-                const seguindo = lerLista(segKey).includes(p.vendedor.id);
-                btnSeguir.textContent = seguindo ? 'Seguindo' : 'Seguir';
-                btnSeguir.className = seguindo
-                    ? 'shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold border border-emerald-600 bg-emerald-600 text-white transition-all active:scale-95'
-                    : 'shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold border border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50 transition-all active:scale-95';
-            };
-            btnSeguir?.addEventListener('click', () => {
-                const lista = lerLista(segKey);
-                const idx = lista.indexOf(p.vendedor.id);
-                if (idx >= 0) { lista.splice(idx, 1); mostrarToast(`Deixou de seguir ${p.vendedor.nome}`); }
-                else { lista.push(p.vendedor.id); mostrarToast(`Agora você segue ${p.vendedor.nome}`); }
-                localStorage.setItem(segKey, JSON.stringify(lista));
-                atualizarBtnSeguir();
-            });
-
-            document.getElementById('btn-divulgar').onclick = async () => {
-                const url = window.location.href;
-                const texto = `${p.nome} por ${precoTexto} no Achados SFS`;
-                if (navigator.share) {
-                    try { await navigator.share({ title: p.nome, text: texto, url }); return; } catch {}
-                }
-                try { await navigator.clipboard.writeText(url); mostrarToast('Link copiado!'); }
-                catch { mostrarToast('Copie o link pela barra do navegador'); }
-            };
-
-            document.getElementById('btn-denunciar')?.addEventListener('click', () => mostrarToast('Denúncia registrada para análise'));
-
-            renderIconsSafe();
-            atualizarIconeFav();
-            atualizarBtnAlerta();
-            atualizarBtnSeguir();
+            infoTecnica.push({ label, valor });
+            inpLabel.value = '';
+            inpValor.value = '';
+            inpValor.placeholder = 'Ex: GSB 650 RE, 13mm';
+            renderizarListaTech();
+            inpLabel.focus();
         }
 
-        document.getElementById('btn-limpar-recentes').addEventListener('click', () => {
-            if (!p) return;
-            localStorage.setItem(RECENTES_KEY, JSON.stringify([p.id]));
-            document.getElementById('secao-recentes').classList.add('hidden');
-            mostrarToast('Histórico limpo');
+        document.getElementById('btn-add-tech').addEventListener('click', adicionarTech);
+        document.getElementById('inp-tech-valor').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); adicionarTech(); }
         });
 
+        function renderizarChips(containerId, lista, corChip, onRemove) {
+            const box = document.getElementById(containerId);
+            box.innerHTML = lista.map((item, idx) => `
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${corChip}">
+                    ${item}
+                    <button type="button" data-idx="${idx}" class="w-4 h-4 rounded-full hover:bg-black/10 flex items-center justify-center leading-none">×</button>
+                </span>
+            `).join('');
+            box.querySelectorAll('button').forEach((btn) => {
+                btn.addEventListener('click', () => onRemove(Number(btn.dataset.idx)));
+            });
+        }
+
+        function renderizarListasItens() {
+            document.getElementById('contador-vem').textContent = `${itensVem.length} / ${MAX_ITENS_LISTA}`;
+            document.getElementById('contador-nao-vem').textContent = `${itensNaoVem.length} / ${MAX_ITENS_LISTA}`;
+
+            renderizarChips('lista-vem', itensVem, 'bg-emerald-50 text-emerald-800 border border-emerald-200/80', (idx) => {
+                itensVem.splice(idx, 1);
+                renderizarListasItens();
+            });
+            renderizarChips('lista-nao-vem', itensNaoVem, 'bg-slate-100 text-slate-700 border border-slate-200', (idx) => {
+                itensNaoVem.splice(idx, 1);
+                renderizarListasItens();
+            });
+        }
+
+        function adicionarVem() {
+            if (itensVem.length >= MAX_ITENS_LISTA) {
+                mostrarToast(`Limite de ${MAX_ITENS_LISTA} itens em "Vem com"`);
+                return;
+            }
+            const inp = document.getElementById('inp-vem');
+            const val = inp.value.trim().slice(0, MAX_ITEM_CHARS);
+            if (!val) return;
+            itensVem.push(val);
+            inp.value = '';
+            renderizarListasItens();
+            inp.focus();
+        }
+
+        function adicionarNaoVem() {
+            if (itensNaoVem.length >= MAX_ITENS_LISTA) {
+                mostrarToast(`Limite de ${MAX_ITENS_LISTA} itens em "Não vem"`);
+                return;
+            }
+            const inp = document.getElementById('inp-nao-vem');
+            const val = inp.value.trim().slice(0, MAX_ITEM_CHARS);
+            if (!val) return;
+            itensNaoVem.push(val);
+            inp.value = '';
+            renderizarListasItens();
+            inp.focus();
+        }
+
+        document.getElementById('btn-add-vem').addEventListener('click', adicionarVem);
+        document.getElementById('inp-vem').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); adicionarVem(); }
+        });
+
+        document.getElementById('btn-add-nao-vem').addEventListener('click', adicionarNaoVem);
+        document.getElementById('inp-nao-vem').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); adicionarNaoVem(); }
+        });
+
+        function formatarKb(bytes) {
+            return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+        }
+
+        function comprimirImagem(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onerror = () => reject(new Error('Falha ao ler imagem'));
+                reader.onload = () => {
+                    const img = new Image();
+                    img.onerror = () => reject(new Error('Imagem inválida'));
+                    img.onload = () => {
+                        let { width, height } = img;
+                        if (width > LARGURA_MAX_COMPRESSAO) {
+                            height = Math.round((height * LARGURA_MAX_COMPRESSAO) / width);
+                            width = LARGURA_MAX_COMPRESSAO;
+                        }
+
+                        const canvas = document.createElement('canvas');
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+
+                        const dataUrl = canvas.toDataURL('image/jpeg', QUALIDADE_COMPRESSAO);
+                        const base64 = dataUrl.split(',')[1] || '';
+                        const bytesComprimidos = Math.round((base64.length * 3) / 4);
+
+                        resolve({
+                            name: file.name,
+                            dataUrl,
+                            bytesOriginal: file.size,
+                            bytesComprimidos
+                        });
+                    };
+                    img.src = reader.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function renderizarPreviewFotos() {
+            const box = document.getElementById('preview-fotos');
+            const contador = document.getElementById('contador-fotos');
+            contador.textContent = `${fotosUpload.length} / ${MAX_FOTOS}`;
+
+            box.innerHTML = fotosUpload.map((foto, idx) => `
+                <div class="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-50 shadow-xs">
+                    <img src="${foto.dataUrl}" alt="${foto.name}" class="w-full h-24 object-cover">
+                    <button type="button" data-idx="${idx}" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-slate-900/80 text-white text-[11px] flex items-center justify-center leading-none">×</button>
+                    <div class="px-2 py-1 text-[10px] font-semibold text-slate-600 truncate">
+                        ${formatarKb(foto.bytesComprimidos)}
+                    </div>
+                </div>
+            `).join('');
+
+            box.querySelectorAll('button').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    fotosUpload.splice(Number(btn.dataset.idx), 1);
+                    renderizarPreviewFotos();
+                });
+            });
+        }
+
+        document.getElementById('f-fotos-upload').addEventListener('change', async (e) => {
+            const arquivos = Array.from(e.target.files || []);
+            e.target.value = '';
+            if (!arquivos.length) return;
+
+            const vagasRestantes = MAX_FOTOS - fotosUpload.length;
+            if (vagasRestantes <= 0) {
+                mostrarToast(`Limite de ${MAX_FOTOS} fotos atingido`);
+                return;
+            }
+
+            if (arquivos.length > vagasRestantes) {
+                mostrarToast(`Só cabem mais ${vagasRestantes} foto(s). Excedentes ignorados.`);
+            }
+
+            const selecionados = arquivos.slice(0, vagasRestantes);
+
+            for (const file of selecionados) {
+                if (!file.type.startsWith('image/')) {
+                    mostrarToast(`"${file.name}" não é imagem`);
+                    continue;
+                }
+                if (file.size > MAX_ARQUIVO_ORIGINAL_BYTES) {
+                    mostrarToast(`"${file.name}" passa de 8 MB antes de comprimir`);
+                    continue;
+                }
+                try {
+                    const comprimida = await comprimirImagem(file);
+                    fotosUpload.push(comprimida);
+                    renderizarPreviewFotos();
+                } catch (_) {
+                    mostrarToast(`Erro ao comprimir "${file.name}"`);
+                }
+            }
+        });
+
+        function renderizarCamposEspecificos(tipo) {
+            const box = document.getElementById('campos-especificos');
+
+            if (tipo === 'venda') {
+                box.innerHTML = `
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Preço de venda (R$) *</label>
+                            <input id="f-preco" type="text" inputmode="numeric" maxlength="9" required placeholder="0,00" class="input-moeda w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Estado</label>
+                            <select id="f-estado" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-500">
+                                <option value="novo">Novo</option>
+                                <option value="seminovo" selected>Seminovo</option>
+                                <option value="usado">Usado</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Tempo de uso (máx. 2 dígitos)</label>
+                            <div class="flex gap-2">
+                                <input id="f-tempo-num" type="text" inputmode="numeric" maxlength="2" placeholder="Ex: 6" class="w-24 px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
+                                <select id="f-tempo-unid" class="flex-1 px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-500">
+                                    <option value="dias">Dia(s)</option>
+                                    <option value="semanas">Semana(s)</option>
+                                    <option value="meses" selected>Mês(es)</option>
+                                    <option value="anos">Ano(s)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <label class="inline-flex items-center gap-2 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 self-end cursor-pointer">
+                            <input id="f-troca" type="checkbox" class="accent-emerald-600">
+                            Aceita troca
+                        </label>
+                    </div>
+                `;
+
+                const inpTempo = document.getElementById('f-tempo-num');
+                inpTempo.addEventListener('input', () => {
+                    inpTempo.value = inpTempo.value.replace(/\D/g, '').slice(0, 2);
+                });
+            } else if (tipo === 'aluguel') {
+                box.innerHTML = `
+                    <div class="grid grid-cols-3 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Diária (R$) *</label>
+                            <input id="f-diaria" type="text" inputmode="numeric" maxlength="9" required placeholder="0,00" class="input-moeda w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Fds (R$)</label>
+                            <input id="f-fds" type="text" inputmode="numeric" maxlength="9" placeholder="0,00" class="input-moeda w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Semana (R$)</label>
+                            <input id="f-semanal" type="text" inputmode="numeric" maxlength="9" placeholder="0,00" class="input-moeda w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Caução (R$)</label>
+                            <input id="f-caucao" type="text" inputmode="numeric" maxlength="9" value="100,00" placeholder="0,00" class="input-moeda w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Horário de retirada</label>
+                            <input id="f-janela" type="text" maxlength="60" placeholder="Ex: Seg a sex após 18h" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Regras de locação e devolução</label>
+                        <textarea id="f-regras-locacao" rows="2" maxlength="300" placeholder="Ex: Devolver limpo, no mesmo horário combinado e sem avarias." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500"></textarea>
+                    </div>
+                `;
+            } else {
+                box.innerHTML = `
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Como funciona a retirada</label>
+                            <select id="f-como-retirada" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-500">
+                                <option value="Retirada no local com agendamento" selected>Retirada no local com agendamento</option>
+                                <option value="Busca por ordem de chegada">Busca por ordem de chegada</option>
+                                <option value="Retirada em ponto de referência em SFS">Retirada em ponto de referência em SFS</option>
+                                <option value="Entrega combinada em SFS">Entrega combinada em SFS</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Horário de retirada</label>
+                            <input id="f-janela" type="text" maxlength="60" placeholder="Ex: Todos os dias, 14h às 19h" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Prioridade</label>
+                        <input id="f-criterio" type="text" maxlength="80" placeholder="Ex: Famílias / quem buscar primeiro" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
+                    </div>
+                `;
+            }
+
+            aplicarMascarasMoeda();
+        }
+
+        function abrirFormulario(tipo) {
+            tipoAtual = tipo;
+            const m = META[tipo];
+            const iconeBox = document.getElementById('form-icone');
+            iconeBox.className = `w-9 h-9 rounded-xl ${m.cor} flex items-center justify-center shrink-0`;
+            iconeBox.innerHTML = `<i data-lucide="${m.icone}" class="w-4 h-4"></i>`;
+
+            document.getElementById('form-titulo').textContent = m.titulo;
+            document.getElementById('form-sub').textContent = m.sub;
+
+            renderizarCamposEspecificos(tipo);
+
+            document.getElementById('tela-escolha').classList.add('hidden');
+            document.getElementById('tela-form').classList.remove('hidden');
+            atualizarSliderQualidade();
+            renderIconsSafe();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function voltarParaCards() {
+            document.getElementById('tela-form').classList.add('hidden');
+            document.getElementById('tela-escolha').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        document.querySelectorAll('.tipo-card').forEach((card) => {
+            card.addEventListener('click', () => abrirFormulario(card.dataset.tipo));
+        });
+
+        document.getElementById('btn-trocar-tipo').addEventListener('click', voltarParaCards);
+
+        async function publicarNoSupabase(payload) {
+            const res = await fetch(`${SUPABASE_URL}/rest/v1/anuncios`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    apikey: SUPABASE_PUBLISHABLE_KEY,
+                    Prefer: 'return=representation'
+                },
+                body: JSON.stringify(payload)
+            });
+
+            if (!res.ok) {
+                const txt = await res.text();
+                throw new Error(txt || `Erro ${res.status} ao salvar no Supabase`);
+            }
+
+            const data = await res.json();
+            return Array.isArray(data) ? data[0] : data;
+        }
+
+        document.getElementById('form-anuncio').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('btn-publicar');
+            btn.disabled = true;
+            btn.textContent = 'Publicando...';
+
+            try {
+                const nome = document.getElementById('f-nome').value.trim().slice(0, MAX_TITULO).toUpperCase();
+                const bairro = document.getElementById('f-bairro').value;
+                const slug = gerarSlug(nome, bairro);
+                const techLimitada = infoTecnica.slice(0, MAX_INFO_TECNICA);
+                const qualidade = Math.max(0, Math.min(100, Number(document.getElementById('f-qualidade').value) || 0));
+                const catInfo = obterCategoriaSelecionada();
+
+                const payload = {
+                    tipo: tipoAtual,
+                    nome,
+                    slug,
+                    categoria: catInfo.categoria,
+                    subcategoria: catInfo.subcategoria,
+                    categoria_id: catInfo.categoria_id,
+                    bairro,
+                    descricao: document.getElementById('f-descricao').value.trim().slice(0, MAX_DESCRICAO),
+                    info_tecnica: techLimitada,
+                    vem_com: itensVem.slice(0, MAX_ITENS_LISTA),
+                    nao_vem: itensNaoVem.slice(0, MAX_ITENS_LISTA),
+                    retirada: document.getElementById('f-retirada').checked,
+                    entrega: document.getElementById('f-entrega').checked,
+                    conservacao: qualidade,
+                    ativo: true
+                };
+
+                if (tipoAtual === 'venda') {
+                    const num = document.getElementById('f-tempo-num').value.replace(/\D/g, '').slice(0, 2);
+                    const unid = document.getElementById('f-tempo-unid').value;
+                    payload.preco_venda = moedaParaNumero(document.getElementById('f-preco').value);
+                    payload.estado = document.getElementById('f-estado').value;
+                    payload.tempo_uso = num ? `${num} ${unid}` : null;
+                    payload.aceita_troca = document.getElementById('f-troca').checked;
+                } else if (tipoAtual === 'aluguel') {
+                    payload.precos_aluguel = {
+                        diaria: moedaParaNumero(document.getElementById('f-diaria').value),
+                        fds: moedaParaNumero(document.getElementById('f-fds').value),
+                        semanal: moedaParaNumero(document.getElementById('f-semanal').value)
+                    };
+                    payload.caucao = moedaParaNumero(document.getElementById('f-caucao').value);
+                    payload.janela_retirada = document.getElementById('f-janela').value.trim().slice(0, 60) || null;
+                    payload.regras_locacao = document.getElementById('f-regras-locacao').value.trim().slice(0, 300) || null;
+                } else {
+                    payload.como_retirada = document.getElementById('f-como-retirada').value;
+                    payload.criterio = document.getElementById('f-criterio').value.trim().slice(0, 80) || null;
+                    payload.janela_retirada = document.getElementById('f-janela').value.trim().slice(0, 60) || null;
+                }
+
+                const criado = await publicarNoSupabase(payload);
+                mostrarToast('Publicado no Supabase!');
+                const destino = META[tipoAtual].arquivo;
+                const idParam = criado?.id ? `id=${encodeURIComponent(criado.id)}&` : '';
+                setTimeout(() => {
+                    window.location.href = `${destino}?${idParam}slug=${encodeURIComponent(slug)}`;
+                }, 600);
+            } catch (err) {
+                mostrarToast(err.message || 'Erro ao publicar');
+                btn.disabled = false;
+                btn.innerHTML = `<i data-lucide="send" class="w-4 h-4"></i> Publicar anúncio`;
+                renderIconsSafe();
+            }
+        });
+
+        atualizarSliderQualidade();
+        renderizarPresetsTech();
+        renderizarListaTech();
+        renderizarListasItens();
+        renderizarPreviewFotos();
+        carregarCategoriasSupabase();
         renderIconsSafe();
-        carregarDados();
     </script>
 </body>
 </html>
