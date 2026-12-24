@@ -38,6 +38,40 @@
 </head>
 <body class="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-teal-50 text-slate-800 antialiased">
 
+    <div id="header-slot" class="min-h-[65px] bg-white border-b border-slate-100"></div>
+    <script>
+        (async () => {
+            const slot = document.getElementById('header-slot');
+            if (!slot) return;
+            const CACHE_KEY = 'sfs_header_html_v1';
+
+            function montar(html) {
+                const tpl = document.createElement('template');
+                tpl.innerHTML = html;
+                const scripts = [...tpl.content.querySelectorAll('script')];
+                slot.replaceWith(tpl.content);
+                scripts.forEach((oldScript) => {
+                    const s = document.createElement('script');
+                    s.textContent = oldScript.textContent;
+                    document.body.appendChild(s);
+                });
+            }
+
+            try {
+                const cached = sessionStorage.getItem(CACHE_KEY);
+                if (cached) montar(cached);
+            } catch (_) {}
+
+            try {
+                const res = await fetch('header.html', { cache: 'no-cache' });
+                if (!res.ok) return;
+                const html = await res.text();
+                try { sessionStorage.setItem(CACHE_KEY, html); } catch (_) {}
+                if (!document.querySelector('.sfs-header')) montar(html);
+            } catch (_) {}
+        })();
+    </script>
+
     <main class="w-full max-w-none px-3 sm:px-4 lg:px-4 pt-2 sm:pt-2.5 pb-10 space-y-2.5">
         <div id="filtros-tipo" class="flex items-center gap-1.5 flex-wrap">
             <button type="button" data-tipo="" class="filtro-btn px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-600 text-white transition">Todos</button>
@@ -79,80 +113,19 @@
         const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_wx-CwiU_Fjt0_cui7ovtKw_mOOHn52m';
         const LIMITE_MESES_ANUNCIO = 3;
         const CACHE_TTL_MS = 60 * 1000;
+        const CAT_CACHE_TTL_MS = 5 * 60 * 1000;
         const LOTE_INFINITO_HOJE = 8;
 
-        const ARVORE_CATEGORIAS = {
-            'Eletrônicos': {
-                aliases: ['eletrônicos', 'eletronicos', 'celulares', 'celular'],
-                sub: {
-                    'Informática': {
-                        aliases: ['informática', 'informatica', 'notebook', 'pc', 'monitor'],
-                        sub: {
-                            'Notebooks': { aliases: ['notebook', 'notebooks', 'laptop'] },
-                            'PC & Monitores': { aliases: ['pc', 'computador', 'monitor', 'monitores', 'gamer'] }
-                        }
-                    },
-                    'Áudio & Som': {
-                        aliases: ['áudio', 'audio', 'som', 'fone', 'caixa de som'],
-                        sub: {
-                            'Fones': { aliases: ['fone', 'fones', 'headset', 'airpods'] },
-                            'Caixas de Som': { aliases: ['caixa de som', 'jbl', 'speaker'] }
-                        }
-                    },
-                    'TV & Vídeo': {
-                        aliases: ['tv', 'televisão', 'televisao', 'projetor', 'console']
-                    },
-                    'Celulares': {
-                        aliases: ['celular', 'celulares', 'iphone', 'smartphone', 'android']
-                    }
-                }
-            },
-            'Bebês': {
-                aliases: ['bebês', 'bebes', 'infantil'],
-                sub: {
-                    'Carrinhos & Cadeirinhas': { aliases: ['carrinho', 'cadeirinha', 'bebe conforto'] },
-                    'Quartinho & Higiene': { aliases: ['berço', 'berco', 'mamadeira', 'fralda'] },
-                    'Brinquedos': { aliases: ['brinquedo', 'brinquedos'] }
-                }
-            },
-            'Esporte': {
-                aliases: ['esporte', 'esportes', 'praia e esporte', 'praia'],
-                sub: {
-                    'Bicicletas & Mobilidade': { aliases: ['bicicleta', 'bike', 'patinete'] },
-                    'Praia & Camping': { aliases: ['praia', 'prancha', 'guarda-sol', 'camping'] },
-                    'Fitness & Jogos': { aliases: ['academia', 'bola', 'futebol', 'surf'] }
-                }
-            },
-            'Móveis': {
-                aliases: ['móveis', 'moveis'],
-                sub: {
-                    'Sala': { aliases: ['sofá', 'sofa', 'rack', 'painel'] },
-                    'Quarto': { aliases: ['cama', 'guarda-roupa', 'colchão', 'colchao'] },
-                    'Escritório & Mesa': { aliases: ['mesa', 'cadeira', 'escrivaninha'] }
-                }
-            },
-            'Ferramentas': {
-                aliases: ['ferramentas', 'ferramenta'],
-                sub: {
-                    'Elétricas': { aliases: ['furadeira', 'parafusadeira', 'serra', 'makita'] },
-                    'Jardim & Construção': { aliases: ['escada', 'lavadora', 'jardinagem', 'obra'] }
-                }
-            },
-            'Roupas': {
-                aliases: ['roupas', 'roupa', 'moda'],
-                sub: {
-                    'Masculino': { aliases: ['masculino', 'homem'] },
-                    'Feminino': { aliases: ['feminino', 'mulher'] },
-                    'Calçados': { aliases: ['tênis', 'tenis', 'sapato', 'bota'] }
-                }
-            },
-            'Livros': {
-                aliases: ['livros', 'livro', 'hq', 'mangá', 'manga']
-            },
-            'Outros': {
-                aliases: ['outros', 'outro']
-            }
-        };
+        const CATEGORIAS_FALLBACK = [
+            { id: 'fb-elet', nome: 'Eletrônicos', slug: 'eletronicos', parent_id: null, aliases: ['eletronicos', 'celulares'], ordem: 1 },
+            { id: 'fb-bebe', nome: 'Bebês', slug: 'bebes', parent_id: null, aliases: ['bebes'], ordem: 2 },
+            { id: 'fb-espo', nome: 'Esporte', slug: 'esporte', parent_id: null, aliases: ['praia e esporte'], ordem: 3 },
+            { id: 'fb-mov', nome: 'Móveis', slug: 'moveis', parent_id: null, aliases: ['moveis'], ordem: 4 },
+            { id: 'fb-ferr', nome: 'Ferramentas', slug: 'ferramentas', parent_id: null, aliases: [], ordem: 5 },
+            { id: 'fb-roup', nome: 'Roupas', slug: 'roupas', parent_id: null, aliases: [], ordem: 6 },
+            { id: 'fb-livr', nome: 'Livros', slug: 'livros', parent_id: null, aliases: [], ordem: 7 },
+            { id: 'fb-out', nome: 'Outros', slug: 'outros', parent_id: null, aliases: [], ordem: 8 }
+        ];
 
         const FOTOS_GENERICAS_POR_CATEGORIA = {
             'Eletrônicos': [
@@ -199,25 +172,102 @@
 
         const cacheMemoria = new Map();
         let reqSeq = 0;
+        let ultimoItensBase = [];
         let observerInfinito = null;
         let itensHojeOrdenados = [];
         let renderizadosHojeCount = 0;
+
+        let categoriasRows = [];
+        let arvoreCategorias = {};
+        let nosPorId = new Map();
 
         function normalizar(val) {
             return String(val || '').trim().toLowerCase();
         }
 
-        function buscarNoNo(nomeAlvo, mapa = ARVORE_CATEGORIAS, caminhoAtual = []) {
+        function construirArvoreCategorias(rows) {
+            const lista = Array.isArray(rows) ? rows : [];
+            const porId = new Map();
+            const raiz = {};
+
+            for (const row of lista) {
+                if (!row || !row.nome) continue;
+                porId.set(String(row.id), {
+                    id: String(row.id),
+                    nome: String(row.nome).trim(),
+                    slug: String(row.slug || '').trim(),
+                    parent_id: row.parent_id ? String(row.parent_id) : null,
+                    aliases: Array.isArray(row.aliases) ? row.aliases : [],
+                    ordem: Number(row.ordem ?? 0),
+                    sub: {}
+                });
+            }
+
+            const ordenados = [...porId.values()].sort(
+                (a, b) => (a.ordem - b.ordem) || a.nome.localeCompare(b.nome, 'pt-BR')
+            );
+
+            for (const no of ordenados) {
+                if (no.parent_id && porId.has(no.parent_id)) {
+                    porId.get(no.parent_id).sub[no.nome] = no;
+                } else {
+                    raiz[no.nome] = no;
+                }
+            }
+
+            nosPorId = porId;
+            arvoreCategorias = raiz;
+        }
+
+        function lerCacheCategorias() {
+            const chave = 'achados_sfs_categorias_v1';
+            try {
+                const raw = sessionStorage.getItem(chave);
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                if (!parsed || Date.now() - parsed.ts > CAT_CACHE_TTL_MS) return null;
+                return Array.isArray(parsed.itens) ? parsed.itens : null;
+            } catch {
+                return null;
+            }
+        }
+
+        function salvarCacheCategorias(itens) {
+            try {
+                sessionStorage.setItem(
+                    'achados_sfs_categorias_v1',
+                    JSON.stringify({ ts: Date.now(), itens })
+                );
+            } catch {}
+        }
+
+        async function buscarCategoriasReais() {
+            const url = new URL(`${SUPABASE_URL}/rest/v1/categorias`);
+            url.searchParams.set('select', 'id,nome,slug,parent_id,aliases,ordem,ativa');
+            url.searchParams.set('ativa', 'eq.true');
+            url.searchParams.set('order', 'ordem.asc,nome.asc');
+
+            const res = await fetch(url.toString(), {
+                headers: { apikey: SUPABASE_PUBLISHABLE_KEY }
+            });
+            if (!res.ok) {
+                throw new Error(`Erro ao carregar categorias (${res.status})`);
+            }
+            const rows = await res.json();
+            return Array.isArray(rows) ? rows : [];
+        }
+
+        function buscarNoNo(nomeAlvo, mapa = arvoreCategorias, caminhoAtual = []) {
             const alvo = normalizar(nomeAlvo);
             if (!alvo) return null;
 
             for (const [chave, no] of Object.entries(mapa)) {
                 const novoCaminho = [...caminhoAtual, chave];
-                const aliases = [chave, ...(no.aliases || [])].map(normalizar);
+                const aliases = [chave, no.slug, ...(no.aliases || [])].map(normalizar).filter(Boolean);
                 if (aliases.includes(alvo)) {
                     return { nome: chave, no, caminho: novoCaminho };
                 }
-                if (no.sub) {
+                if (no.sub && Object.keys(no.sub).length > 0) {
                     const achado = buscarNoNo(nomeAlvo, no.sub, novoCaminho);
                     if (achado) return achado;
                 }
@@ -226,7 +276,7 @@
         }
 
         function coletarTermosNo(no, nome) {
-            const termos = [nome, ...(no?.aliases || [])].map(normalizar);
+            const termos = [nome, no?.slug, ...(no?.aliases || [])].map(normalizar).filter(Boolean);
             if (no?.sub) {
                 for (const [subNome, subNo] of Object.entries(no.sub)) {
                     termos.push(...coletarTermosNo(subNo, subNome));
@@ -246,6 +296,12 @@
 
             const termos = coletarTermosNo(info.no, info.nome);
             return termos.some((t) => t && textoItem.includes(t));
+        }
+
+        function bateBusca(item, termo) {
+            if (!termo) return true;
+            const alvo = `${item.nome || ''} ${item.categoria || ''} ${item.subcategoria || ''} ${item.bairro || ''} ${item.descricao || ''}`.toLowerCase();
+            return alvo.includes(termo);
         }
 
         function chaveDiaHoje() {
@@ -287,8 +343,12 @@
                 viewsBancoHoje = Number(item.views_hoje) || 0;
             } else if (item.visualizacoes_hoje_data === hoje) {
                 viewsBancoHoje = Number(item.visualizacoes_hoje) || 0;
-            } else if (item.views_hoje !== undefined && !item.views_hoje_data) {
+            } else if (item.views_hoje !== undefined && item.views_hoje !== null && !item.views_hoje_data) {
                 viewsBancoHoje = Number(item.views_hoje) || 0;
+            } else {
+                viewsBancoHoje = Number(
+                    item.visualizacoes ?? item.views ?? item.views_base ?? item.total_views ?? 0
+                ) || 0;
             }
 
             let localHoje = 0;
@@ -300,7 +360,16 @@
                 }
             } catch (_) {}
 
-            return viewsBancoHoje + localHoje;
+            return Math.max(0, viewsBancoHoje + localHoje);
+        }
+
+        function formatarViewsBonito(qtd) {
+            const n = Math.max(0, Number(qtd) || 0);
+            if (n >= 1000) {
+                const k = (n / 1000).toFixed(n % 1000 === 0 ? 0 : 1).replace('.', ',');
+                return `${k} mil vistos`;
+            }
+            return n === 1 ? '1 visto' : `${n.toLocaleString('pt-BR')} vistos`;
         }
 
         function chaveCache(tipo) {
@@ -341,6 +410,9 @@
             if (categoriaAtiva) url.searchParams.set('categoria', categoriaAtiva);
             else url.searchParams.delete('categoria');
 
+            if (buscaAtiva) url.searchParams.set('q', buscaAtiva);
+            else url.searchParams.delete('q');
+
             window.history.replaceState({}, '', url.toString());
         }
 
@@ -366,6 +438,7 @@
         const params = new URLSearchParams(window.location.search);
         let tipoAtivo = params.get('tipo') || '';
         let categoriaAtiva = params.get('categoria') || '';
+        let buscaAtiva = (params.get('q') || '').trim().toLowerCase();
         let caminhoNavegacao = [];
 
         const brl = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
@@ -395,7 +468,7 @@
         }
 
         function obterMapaNivelAtual() {
-            let mapa = ARVORE_CATEGORIAS;
+            let mapa = arvoreCategorias;
             for (const passo of caminhoNavegacao) {
                 if (mapa?.[passo]?.sub) mapa = mapa[passo].sub;
                 else return {};
@@ -536,10 +609,20 @@
             `;
         }
 
-        function renderizarCard(item, extraClasses = '') {
+        function renderizarCard(item, extraClasses = '', mostrarViews = false) {
             const foto = fotoGenericaPorCategoria(item.categoria, item.id || item.slug);
             const destino = `${paginaPorTipo(item.tipo)}?id=${encodeURIComponent(item.id)}&slug=${encodeURIComponent(item.slug || '')}`;
             const descricao = String(item.descricao || '').trim();
+            const viewsHoje = mostrarViews ? getViewsHoje(item) : 0;
+            const badgeViewsHtml = mostrarViews
+                ? `
+                    <span class="absolute top-2.5 left-2.5 inline-flex items-center gap-1 text-[10px] font-bold text-white bg-slate-900/75 backdrop-blur-sm px-2.5 py-1 rounded-full shadow-sm">
+                        <i data-lucide="eye" class="w-3 h-3 text-emerald-300"></i>
+                        ${formatarViewsBonito(viewsHoje)}
+                    </span>
+                `
+                : '';
+
             return `
                 <a
                     href="${destino}"
@@ -547,6 +630,7 @@
                 >
                     <div class="relative aspect-square bg-slate-100 overflow-hidden">
                         <img src="${foto}" alt="${item.nome}" loading="lazy" decoding="async" class="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105">
+                        ${badgeViewsHtml}
                         ${gerarBadge(item)}
                     </div>
                     ${gerarBarraConservacao(item.conservacao)}
@@ -583,13 +667,17 @@
             const partes = [];
             if (categoriaAtiva) partes.push(categoriaAtiva);
             if (tipoAtivo) partes.push(NOMES_TIPO[tipoAtivo] || tipoAtivo);
+            if (buscaAtiva) partes.push(`"${buscaAtiva}"`);
             return partes.join(' • ');
         }
 
         function voltarAoIndexPuro() {
             tipoAtivo = '';
             categoriaAtiva = '';
+            buscaAtiva = '';
             caminhoNavegacao = [];
+            const input = document.getElementById('sfs-busca-input');
+            if (input) input.value = '';
             sincronizarUrl();
             carregar();
         }
@@ -620,7 +708,7 @@
 
             gridHoje.insertAdjacentHTML(
                 'beforeend',
-                proximoLote.map((item) => renderizarCard(item)).join('')
+                proximoLote.map((item) => renderizarCard(item, '', true)).join('')
             );
             renderIconsSafe();
 
@@ -662,8 +750,10 @@
             atualizarBotoesFiltro();
 
             const container = document.getElementById('secoes-anuncios');
-            const itens = itensBase.filter((item) => bateCategoria(item, categoriaAtiva));
-            const modoFiltrado = Boolean(tipoAtivo || categoriaAtiva);
+            const itens = itensBase
+                .filter((item) => bateCategoria(item, categoriaAtiva))
+                .filter((item) => bateBusca(item, buscaAtiva));
+            const modoFiltrado = Boolean(tipoAtivo || categoriaAtiva || buscaAtiva);
 
             if (!itens.length) {
                 container.innerHTML = '';
@@ -701,9 +791,11 @@
                 return;
             }
 
-            itensHojeOrdenados = itens
+            const comViewsHoje = itens
                 .filter((item) => getViewsHoje(item) > 0)
                 .sort((a, b) => getViewsHoje(b) - getViewsHoje(a));
+
+            itensHojeOrdenados = comViewsHoje.length ? comViewsHoje : [...porData];
             renderizadosHojeCount = 0;
 
             const inicialHoje = itensHojeOrdenados.slice(0, LOTE_INFINITO_HOJE);
@@ -740,7 +832,7 @@
                         titulo: 'Mais vistos hoje'
                     })}
                     <div id="grid-vistos-hoje" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-5 items-stretch">
-                        ${inicialHoje.map((item) => renderizarCard(item)).join('')}
+                        ${inicialHoje.map((item) => renderizarCard(item, '', true)).join('')}
                     </div>
                     ${renderizadosHojeCount < itensHojeOrdenados.length ? `
                         <div id="sentinela-hoje" class="h-8 flex items-center justify-center">
@@ -755,12 +847,68 @@
             renderIconsSafe();
         }
 
+        function ligarBuscaHeader() {
+            const form = document.querySelector('.sfs-search-bar');
+            const input = document.getElementById('sfs-busca-input');
+            if (!form || !input || form.dataset.ligado) return;
+            form.dataset.ligado = '1';
+
+            if (buscaAtiva) input.value = buscaAtiva;
+
+            input.addEventListener('input', () => {
+                buscaAtiva = input.value.trim().toLowerCase();
+                sincronizarUrl();
+                renderizarGrid(ultimoItensBase);
+            });
+
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                buscaAtiva = input.value.trim().toLowerCase();
+                sincronizarUrl();
+                renderizarGrid(ultimoItensBase);
+            });
+        }
+
+        document.addEventListener('sfs:header-ready', ligarBuscaHeader);
+
+        async function carregarCategorias() {
+            const cachedCats = lerCacheCategorias();
+            if (cachedCats && cachedCats.length) {
+                categoriasRows = cachedCats;
+                construirArvoreCategorias(cachedCats);
+                if (categoriaAtiva) {
+                    const info = buscarNoNo(categoriaAtiva);
+                    if (info) caminhoNavegacao = info.caminho;
+                }
+                renderizarPainelCategorias();
+            } else {
+                construirArvoreCategorias(CATEGORIAS_FALLBACK);
+                renderizarPainelCategorias();
+            }
+
+            try {
+                const rows = await buscarCategoriasReais();
+                const finalRows = rows.length ? rows : CATEGORIAS_FALLBACK;
+                categoriasRows = finalRows;
+                salvarCacheCategorias(finalRows);
+                construirArvoreCategorias(finalRows);
+                if (categoriaAtiva) {
+                    const info = buscarNoNo(categoriaAtiva);
+                    if (info) caminhoNavegacao = info.caminho;
+                }
+                renderizarPainelCategorias();
+                if (ultimoItensBase.length) renderizarGrid(ultimoItensBase);
+            } catch (_) {}
+        }
+
         async function carregar() {
             const seq = ++reqSeq;
             atualizarBotoesFiltro();
+            ligarBuscaHeader();
 
             const cached = lerCache(tipoAtivo);
             if (cached) {
+                ultimoItensBase = cached;
                 renderizarGrid(cached);
                 setStatus('', true);
             } else {
@@ -773,6 +921,7 @@
                 });
                 if (seq !== reqSeq) return;
 
+                ultimoItensBase = itens;
                 salvarCache(tipoAtivo, itens);
                 renderizarGrid(itens);
             } catch (err) {
@@ -811,6 +960,7 @@
             sincronizarUrl();
             const cached = lerCache(tipoAtivo);
             if (cached) {
+                ultimoItensBase = cached;
                 renderizarGrid(cached);
             } else {
                 carregar();
@@ -822,7 +972,10 @@
             categoriaAtiva = caminhoNavegacao[caminhoNavegacao.length - 1] || '';
             sincronizarUrl();
             const cached = lerCache(tipoAtivo);
-            if (cached) renderizarGrid(cached);
+            if (cached) {
+                ultimoItensBase = cached;
+                renderizarGrid(cached);
+            }
         });
 
         document.getElementById('btn-limpar-cat')?.addEventListener('click', () => {
@@ -830,7 +983,10 @@
             caminhoNavegacao = [];
             sincronizarUrl();
             const cached = lerCache(tipoAtivo);
-            if (cached) renderizarGrid(cached);
+            if (cached) {
+                ultimoItensBase = cached;
+                renderizarGrid(cached);
+            }
         });
 
         if (categoriaAtiva) {
@@ -839,7 +995,7 @@
         }
 
         renderIconsSafe();
-        carregar();
+        carregarCategorias().then(() => carregar());
     </script>
 </body>
 </html>
