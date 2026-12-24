@@ -65,23 +65,58 @@
 </head>
 <body class="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-teal-50 text-slate-800 antialiased flex flex-col">
 
-    <div class="w-full max-w-2xl mx-auto px-4 sm:px-6 py-6 sm:py-10 flex-1 flex flex-col">
-        <!-- Topo -->
-        <header class="flex items-center justify-between gap-2 mb-8">
+    <!-- Header compartilhado -->
+    <div id="header-slot" class="min-h-[65px] bg-white border-b border-slate-100"></div>
+    <script>
+        (async () => {
+            const slot = document.getElementById('header-slot');
+            if (!slot) return;
+            const CACHE_KEY = 'sfs_header_html_v1';
+
+            function montar(html) {
+                const tpl = document.createElement('template');
+                tpl.innerHTML = html;
+                const scripts = [...tpl.content.querySelectorAll('script')];
+                slot.replaceWith(tpl.content);
+                scripts.forEach((oldScript) => {
+                    const s = document.createElement('script');
+                    s.textContent = oldScript.textContent;
+                    document.body.appendChild(s);
+                });
+            }
+
+            try {
+                const cached = sessionStorage.getItem(CACHE_KEY);
+                if (cached) montar(cached);
+            } catch (_) {}
+
+            try {
+                const res = await fetch('header.html', { cache: 'no-cache' });
+                if (!res.ok) return;
+                const html = await res.text();
+                try { sessionStorage.setItem(CACHE_KEY, html); } catch (_) {}
+                if (!document.querySelector('.sfs-header')) montar(html);
+            } catch (_) {}
+        })();
+    </script>
+
+    <div class="w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 flex-1 flex flex-col">
+        <!-- Barra de retorno rápida -->
+        <div class="flex items-center justify-between gap-2 mb-6">
             <a
                 href="index.html"
                 class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-600 hover:text-emerald-700 bg-white/90 hover:bg-white border border-slate-200/70 px-3.5 py-2 rounded-full shadow-sm transition active:scale-95"
             >
                 <i data-lucide="arrow-left" class="w-4 h-4"></i>
-                Voltar
+                Voltar ao catálogo
             </a>
-            <span class="text-xs font-extrabold tracking-tight text-emerald-700">Achados SFS</span>
-        </header>
+            <span class="text-xs font-extrabold tracking-tight text-emerald-700 hidden sm:inline">Publicar anúncio</span>
+        </div>
 
-        <!-- TELA 1: Apenas os 3 cards pequenos -->
-        <main id="tela-escolha" class="my-auto pb-10 space-y-7 fade-up">
+        <!-- TELA 1: Escolha do tipo -->
+        <main id="tela-escolha" class="my-auto pb-12 max-w-3xl w-full mx-auto space-y-7 fade-up">
             <div class="text-center space-y-1.5">
-                <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+                <h1 class="text-xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
                     O que você quer fazer?
                 </h1>
                 <p class="text-xs sm:text-sm text-slate-500">
@@ -89,11 +124,11 @@
                 </p>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <button
                     type="button"
                     data-tipo="venda"
-                    class="tipo-card text-center p-5 rounded-3xl bg-white border border-slate-200/80 hover:border-emerald-300 shadow-sm hover:shadow-md shadow-emerald-900/5 flex sm:flex-col items-center sm:justify-center gap-4 sm:gap-3"
+                    class="tipo-card text-center p-6 rounded-3xl bg-white border border-slate-200/80 hover:border-emerald-300 shadow-sm hover:shadow-md shadow-emerald-900/5 flex sm:flex-col items-center sm:justify-center gap-4 sm:gap-3"
                 >
                     <span class="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
                         <i data-lucide="tag" class="w-5 h-5"></i>
@@ -107,7 +142,7 @@
                 <button
                     type="button"
                     data-tipo="aluguel"
-                    class="tipo-card text-center p-5 rounded-3xl bg-white border border-slate-200/80 hover:border-teal-300 shadow-sm hover:shadow-md shadow-emerald-900/5 flex sm:flex-col items-center sm:justify-center gap-4 sm:gap-3"
+                    class="tipo-card text-center p-6 rounded-3xl bg-white border border-slate-200/80 hover:border-teal-300 shadow-sm hover:shadow-md shadow-emerald-900/5 flex sm:flex-col items-center sm:justify-center gap-4 sm:gap-3"
                 >
                     <span class="w-12 h-12 rounded-2xl bg-teal-600 text-white flex items-center justify-center shrink-0 shadow-sm">
                         <i data-lucide="calendar-range" class="w-5 h-5"></i>
@@ -121,7 +156,7 @@
                 <button
                     type="button"
                     data-tipo="doacao"
-                    class="tipo-card text-center p-5 rounded-3xl bg-white border border-slate-200/80 hover:border-emerald-300 shadow-sm hover:shadow-md shadow-emerald-900/5 flex sm:flex-col items-center sm:justify-center gap-4 sm:gap-3"
+                    class="tipo-card text-center p-6 rounded-3xl bg-white border border-slate-200/80 hover:border-emerald-300 shadow-sm hover:shadow-md shadow-emerald-900/5 flex sm:flex-col items-center sm:justify-center gap-4 sm:gap-3"
                 >
                     <span class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
                         <i data-lucide="gift" class="w-5 h-5"></i>
@@ -134,7 +169,7 @@
             </div>
         </main>
 
-        <!-- TELA 2: Formulário limpo -->
+        <!-- TELA 2: Formulário responsivo (1 coluna mobile / 2 colunas PC) -->
         <section id="tela-form" class="hidden space-y-5 fade-up">
             <div class="flex items-center justify-between gap-3 bg-white rounded-2xl border border-slate-100 shadow-sm px-4 py-3">
                 <div class="flex items-center gap-3 min-w-0">
@@ -155,173 +190,220 @@
                 </button>
             </div>
 
-            <form id="form-anuncio" class="bg-white rounded-3xl border border-slate-100 shadow-md shadow-emerald-900/5 p-5 sm:p-6 space-y-5">
-                <!-- Título, Categoria em cascata e Bairro -->
-                <div class="space-y-3">
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Título do anúncio *</label>
-                        <input id="f-nome" type="text" required placeholder="EX: FURADEIRA BOSCH 650W" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm uppercase focus:outline-none focus:border-emerald-500">
-                    </div>
+            <form id="form-anuncio" class="bg-white rounded-3xl border border-slate-100 shadow-md shadow-emerald-900/5 p-5 sm:p-6 lg:p-7 space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-start">
+                    <!-- COLUNA ESQUERDA -->
+                    <div class="space-y-5">
+                        <!-- Título, Categoria em cascata e Bairro -->
+                        <div class="space-y-3">
+                            <div>
+                                <div class="flex items-center justify-between mb-1">
+                                    <label class="block text-xs font-bold text-slate-700">Título do anúncio *</label>
+                                    <span id="contador-nome" class="text-[11px] font-semibold text-slate-400">0 / 60</span>
+                                </div>
+                                <input id="f-nome" type="text" required maxlength="60" placeholder="EX: FURADEIRA BOSCH 650W" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm uppercase focus:outline-none focus:border-emerald-500">
+                            </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div class="space-y-2">
-                            <label class="block text-xs font-bold text-slate-700">Categoria *</label>
-                            <div id="cascata-categorias" class="space-y-2">
-                                <select id="f-categoria-raiz" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-500">
-                                    <option value="">Carregando categorias...</option>
-                                </select>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div class="space-y-2">
+                                    <label class="block text-xs font-bold text-slate-700">Categoria *</label>
+                                    <div id="cascata-categorias" class="space-y-2">
+                                        <select id="f-categoria-raiz" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-500">
+                                            <option value="">Carregando categorias...</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1">Bairro em SFS</label>
+                                    <select id="f-bairro" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-500">
+                                        <option value="Acaraí">Acaraí</option>
+                                        <option value="Água Branca">Água Branca</option>
+                                        <option value="Capri">Capri</option>
+                                        <option value="Centro">Centro</option>
+                                        <option value="Centro Histórico">Centro Histórico</option>
+                                        <option value="Enseada">Enseada</option>
+                                        <option value="Ervino">Ervino</option>
+                                        <option value="Forte">Forte</option>
+                                        <option value="Iperoba">Iperoba</option>
+                                        <option value="Itaguaçu">Itaguaçu</option>
+                                        <option value="Laranjeiras">Laranjeiras</option>
+                                        <option value="Majorca">Majorca</option>
+                                        <option value="Miranda">Miranda</option>
+                                        <option value="Morro Grande">Morro Grande</option>
+                                        <option value="Paulas">Paulas</option>
+                                        <option value="Praia Grande">Praia Grande</option>
+                                        <option value="Prainha">Prainha</option>
+                                        <option value="Reta" selected>Reta</option>
+                                        <option value="Ribeira">Ribeira</option>
+                                        <option value="Rocio Grande">Rocio Grande</option>
+                                        <option value="Rocio Pequeno">Rocio Pequeno</option>
+                                        <option value="Sandra Regina">Sandra Regina</option>
+                                        <option value="Tapera">Tapera</option>
+                                        <option value="Ubatuba">Ubatuba</option>
+                                        <option value="Vila da Glória">Vila da Glória</option>
+                                    </select>
+                                </div>
                             </div>
                         </div>
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">Bairro em SFS</label>
-                            <select id="f-bairro" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-500">
-                                <option selected>Reta</option>
-                                <option>Centro</option>
-                                <option>Enseada</option>
-                                <option>Ubatuba</option>
-                                <option>Paulás</option>
-                                <option>Vila da Glória</option>
-                                <option>Laranjeiras</option>
-                            </select>
+
+                        <!-- Campos dinâmicos da modalidade -->
+                        <div id="campos-especificos" class="space-y-3 pt-4 border-t border-slate-100"></div>
+
+                        <!-- Informações técnicas -->
+                        <div class="space-y-3 pt-4 border-t border-slate-100">
+                            <div class="flex items-center justify-between gap-2">
+                                <label class="block text-xs font-bold text-slate-700">Informações técnicas</label>
+                                <span id="contador-tech" class="text-[11px] font-semibold text-slate-400">0 / 15</span>
+                            </div>
+
+                            <div class="space-y-1.5">
+                                <p class="text-[11px] text-slate-400">Toque para adicionar um campo pronto:</p>
+                                <div id="presets-tech" class="flex flex-wrap gap-1.5"></div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2">
+                                <input
+                                    id="inp-tech-label"
+                                    type="text"
+                                    maxlength="40"
+                                    placeholder="Ex: Modelo, Mandril..."
+                                    class="px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:border-emerald-500"
+                                >
+                                <input
+                                    id="inp-tech-valor"
+                                    type="text"
+                                    maxlength="80"
+                                    placeholder="Ex: GSB 650 RE, 13mm"
+                                    class="px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:border-emerald-500"
+                                >
+                                <button
+                                    type="button"
+                                    id="btn-add-tech"
+                                    class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0 transition active:scale-95"
+                                >
+                                    Adicionar
+                                </button>
+                            </div>
+
+                            <div id="lista-tech" class="space-y-1.5"></div>
+                        </div>
+                    </div>
+
+                    <!-- COLUNA DIREITA -->
+                    <div class="space-y-5 lg:border-l lg:border-slate-100 lg:pl-8">
+                        <!-- Qualidade do item (slider 0% vermelho -> 100% verde + descrição automática) -->
+                        <div class="space-y-2.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <label for="f-qualidade" class="block text-xs font-bold text-slate-700">Qualidade / conservação do item</label>
+                                <span id="qualidade-valor" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                                    85%
+                                </span>
+                            </div>
+
+                            <input
+                                id="f-qualidade"
+                                type="range"
+                                min="0"
+                                max="100"
+                                step="1"
+                                value="85"
+                                class="slider-qualidade"
+                            >
+
+                            <!-- Cartão explicativo da faixa atual -->
+                            <div id="qualidade-descricao-box" class="rounded-2xl border p-3 transition-colors duration-200">
+                                <p id="qualidade-titulo" class="text-xs font-extrabold tracking-tight"></p>
+                                <p id="qualidade-texto" class="text-[11px] mt-0.5 leading-snug"></p>
+                            </div>
+
+                            <div class="flex items-center justify-between text-[10px] font-semibold text-slate-400">
+                                <span class="text-red-600">0% · Peças</span>
+                                <span class="text-amber-600">50% · Usado</span>
+                            </div>
+                        </div>
+
+                        <!-- Descrição -->
+                        <div class="space-y-4 pt-4 border-t border-slate-100">
+                            <div>
+                                <div class="flex items-center justify-between mb-1">
+                                    <label class="block text-xs font-bold text-slate-700">Descrição *</label>
+                                    <span id="contador-desc" class="text-[11px] font-semibold text-slate-400">0 / 1200</span>
+                                </div>
+                                <textarea id="f-descricao" rows="4" required maxlength="1200" placeholder="Conte o estado real, se funciona tudo certinho e como combinar a retirada." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500"></textarea>
+                            </div>
+
+                            <!-- Vem com -->
+                            <div class="space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <label class="block text-xs font-bold text-emerald-700">Vem com</label>
+                                    <span id="contador-vem" class="text-[11px] font-semibold text-slate-400">0 / 12</span>
+                                </div>
+                                <div class="flex gap-2">
+                                    <input id="inp-vem" type="text" maxlength="50" placeholder="Ex: Cabo USB-C" class="flex-1 px-3 py-2 rounded-xl border border-emerald-200/80 bg-emerald-50/30 text-xs sm:text-sm focus:outline-none focus:border-emerald-500">
+                                    <button type="button" id="btn-add-vem" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0 transition active:scale-95">
+                                        Adicionar
+                                    </button>
+                                </div>
+                                <div id="lista-vem" class="flex flex-wrap gap-1.5"></div>
+                            </div>
+
+                            <!-- Não vem -->
+                            <div class="space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <label class="block text-xs font-bold text-slate-500">Não vem</label>
+                                    <span id="contador-nao-vem" class="text-[11px] font-semibold text-slate-400">0 / 12</span>
+                                </div>
+                                <div class="flex gap-2">
+                                    <input id="inp-nao-vem" type="text" maxlength="50" placeholder="Ex: Nota fiscal" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/60 text-xs sm:text-sm focus:outline-none focus:border-emerald-500">
+                                    <button type="button" id="btn-add-nao-vem" class="px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold shrink-0 transition active:scale-95">
+                                        Adicionar
+                                    </button>
+                                </div>
+                                <div id="lista-nao-vem" class="flex flex-wrap gap-1.5"></div>
+                            </div>
+                        </div>
+
+                        <!-- Upload de fotos -->
+                        <div class="space-y-2.5 pt-4 border-t border-slate-100">
+                            <div class="flex items-center justify-between gap-2">
+                                <label class="block text-xs font-bold text-slate-700">Fotos do item (prévia comprimida)</label>
+                                <span id="contador-fotos" class="text-[11px] font-semibold text-slate-400">0 / 4</span>
+                            </div>
+                            <label for="f-fotos-upload" class="flex flex-col items-center justify-center gap-1.5 p-5 rounded-2xl border-2 border-dashed border-slate-200 hover:border-emerald-400 bg-slate-50/70 hover:bg-emerald-50/40 cursor-pointer transition text-center">
+                                <span class="w-10 h-10 rounded-full bg-white shadow-sm border border-slate-200/80 text-emerald-600 flex items-center justify-center">
+                                    <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+                                </span>
+                                <span class="text-xs font-bold text-slate-700">Toque para enviar fotos</span>
+                                <span class="text-[11px] text-slate-400">Máx. 4 fotos · até 8 MB cada antes de comprimir</span>
+                            </label>
+                            <input id="f-fotos-upload" type="file" accept="image/*" multiple class="hidden">
+                            <div id="preview-fotos" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Campos dinâmicos da modalidade -->
-                <div id="campos-especificos" class="space-y-3 pt-4 border-t border-slate-100"></div>
-
-                <!-- Qualidade do item (slider 0% vermelho -> 100% verde) -->
-                <div class="space-y-2.5 pt-4 border-t border-slate-100">
-                    <div class="flex items-center justify-between gap-2">
-                        <label for="f-qualidade" class="block text-xs font-bold text-slate-700">Qualidade / conservação do item</label>
-                        <span id="qualidade-valor" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                            85%
-                        </span>
+                <!-- Rodapé do formulário: logística + botão -->
+                <div class="pt-5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div class="flex flex-wrap gap-2 text-xs font-semibold text-slate-600">
+                        <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+                            <input id="f-retirada" type="checkbox" checked class="accent-emerald-600">
+                            Retirada no local
+                        </label>
+                        <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+                            <input id="f-entrega" type="checkbox" class="accent-emerald-600">
+                            Entrega em SFS
+                        </label>
                     </div>
-                    <input
-                        id="f-qualidade"
-                        type="range"
-                        min="0"
-                        max="100"
-                        step="1"
-                        value="85"
-                        class="slider-qualidade"
+
+                    <button
+                        id="btn-publicar"
+                        type="submit"
+                        class="w-full sm:w-auto sm:min-w-[240px] py-3.5 px-6 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] disabled:opacity-60 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md shadow-emerald-600/20 transition"
                     >
-                    <div class="flex items-center justify-between text-[11px] font-semibold">
-                        <span class="text-red-600">0% · Muito desgastado</span>
-                        <span class="text-amber-600">50% · Regular</span>
-                        <span class="text-emerald-600">100% · Perfeito</span>
-                    </div>
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                        Publicar anúncio
+                    </button>
                 </div>
-
-                <!-- Informações técnicas (em todos os tipos, máx. 15) -->
-                <div class="space-y-3 pt-4 border-t border-slate-100">
-                    <div class="flex items-center justify-between gap-2">
-                        <label class="block text-xs font-bold text-slate-700">Informações técnicas</label>
-                        <span id="contador-tech" class="text-[11px] font-semibold text-slate-400">0 / 15</span>
-                    </div>
-
-                    <div class="space-y-1.5">
-                        <p class="text-[11px] text-slate-400">Toque para adicionar um campo pronto:</p>
-                        <div id="presets-tech" class="flex flex-wrap gap-1.5"></div>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2">
-                        <input
-                            id="inp-tech-label"
-                            type="text"
-                            maxlength="40"
-                            placeholder="Ex: Modelo, Mandril, Tamanho..."
-                            class="px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:border-emerald-500"
-                        >
-                        <input
-                            id="inp-tech-valor"
-                            type="text"
-                            maxlength="80"
-                            placeholder="Ex: GSB 650 RE, 13mm, M, 2 un."
-                            class="px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:border-emerald-500"
-                        >
-                        <button
-                            type="button"
-                            id="btn-add-tech"
-                            class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0 transition active:scale-95"
-                        >
-                            Adicionar
-                        </button>
-                    </div>
-
-                    <div id="lista-tech" class="space-y-1.5"></div>
-                </div>
-
-                <!-- Descrição -->
-                <div class="space-y-4 pt-4 border-t border-slate-100">
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Descrição *</label>
-                        <textarea id="f-descricao" rows="3" required placeholder="Conte o estado real, se funciona tudo certinho e como combinar a retirada." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500"></textarea>
-                    </div>
-
-                    <!-- Vem com -->
-                    <div class="space-y-2">
-                        <label class="block text-xs font-bold text-emerald-700">Vem com</label>
-                        <div class="flex gap-2">
-                            <input id="inp-vem" type="text" placeholder="Ex: Cabo USB-C" class="flex-1 px-3 py-2 rounded-xl border border-emerald-200/80 bg-emerald-50/30 text-xs sm:text-sm focus:outline-none focus:border-emerald-500">
-                            <button type="button" id="btn-add-vem" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0 transition active:scale-95">
-                                Adicionar
-                            </button>
-                        </div>
-                        <div id="lista-vem" class="flex flex-wrap gap-1.5"></div>
-                    </div>
-
-                    <!-- Não vem -->
-                    <div class="space-y-2">
-                        <label class="block text-xs font-bold text-slate-500">Não vem</label>
-                        <div class="flex gap-2">
-                            <input id="inp-nao-vem" type="text" placeholder="Ex: Nota fiscal" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/60 text-xs sm:text-sm focus:outline-none focus:border-emerald-500">
-                            <button type="button" id="btn-add-nao-vem" class="px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold shrink-0 transition active:scale-95">
-                                Adicionar
-                            </button>
-                        </div>
-                        <div id="lista-nao-vem" class="flex flex-wrap gap-1.5"></div>
-                    </div>
-                </div>
-
-                <!-- Upload de fotos (limite antes de processar + compressão agressiva) -->
-                <div class="space-y-2.5 pt-4 border-t border-slate-100">
-                    <div class="flex items-center justify-between gap-2">
-                        <label class="block text-xs font-bold text-slate-700">Fotos do item (prévia comprimida)</label>
-                        <span id="contador-fotos" class="text-[11px] font-semibold text-slate-400">0 / 4</span>
-                    </div>
-                    <label for="f-fotos-upload" class="flex flex-col items-center justify-center gap-1.5 p-5 rounded-2xl border-2 border-dashed border-slate-200 hover:border-emerald-400 bg-slate-50/70 hover:bg-emerald-50/40 cursor-pointer transition text-center">
-                        <span class="w-10 h-10 rounded-full bg-white shadow-sm border border-slate-200/80 text-emerald-600 flex items-center justify-center">
-                            <i data-lucide="upload-cloud" class="w-5 h-5"></i>
-                        </span>
-                        <span class="text-xs font-bold text-slate-700">Toque para enviar fotos</span>
-                        <span class="text-[11px] text-slate-400">Máx. 4 fotos · até 8 MB cada antes de comprimir</span>
-                    </label>
-                    <input id="f-fotos-upload" type="file" accept="image/*" multiple class="hidden">
-                    <div id="preview-fotos" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
-                </div>
-
-                <!-- Logística -->
-                <div class="flex flex-wrap gap-2 text-xs font-semibold text-slate-600 pt-4 border-t border-slate-100">
-                    <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
-                        <input id="f-retirada" type="checkbox" checked class="accent-emerald-600">
-                        Retirada no local
-                    </label>
-                    <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
-                        <input id="f-entrega" type="checkbox" class="accent-emerald-600">
-                        Entrega em SFS
-                    </label>
-                </div>
-
-                <button
-                    id="btn-publicar"
-                    type="submit"
-                    class="w-full py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] disabled:opacity-60 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md shadow-emerald-600/20 transition"
-                >
-                    <i data-lucide="send" class="w-4 h-4"></i>
-                    Publicar anúncio
-                </button>
             </form>
         </section>
     </div>
@@ -331,7 +413,13 @@
     <script>
         const SUPABASE_URL = 'https://mxwitquvienajhenbalu.supabase.co';
         const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_wx-CwiU_Fjt0_cui7ovtKw_mOOHn52m';
+
+        const MAX_TITULO = 60;
+        const MAX_DESCRICAO = 1200;
+        const MAX_MOEDA_DIGITOS = 7; // xx.xxx,xx
         const MAX_INFO_TECNICA = 15;
+        const MAX_ITENS_LISTA = 12;
+        const MAX_ITEM_CHARS = 50;
         const MAX_FOTOS = 4;
         const MAX_ARQUIVO_ORIGINAL_BYTES = 8 * 1024 * 1024;
         const LARGURA_MAX_COMPRESSAO = 960;
@@ -359,6 +447,49 @@
             { id: 'fb-8', nome: 'Praia e Esporte', parent_id: null, ordem: 8 },
             { id: 'fb-9', nome: 'Outros', parent_id: null, ordem: 9 }
         ];
+
+        function descricaoPorQualidade(val) {
+            if (val === 100) {
+                return {
+                    titulo: '100% — NOVO NA CAIXA (nunca aberto)',
+                    texto: 'Produto lacrado de fábrica, embalagem original intacta e zero sinais de manuseio.'
+                };
+            }
+            if (val >= 90) {
+                return {
+                    titulo: `${val}% — NOVO (nunca usado)`,
+                    texto: 'Aberto apenas para conferir ou sem uso efetivo. Aparência impecável, sem marcas.'
+                };
+            }
+            if (val >= 80) {
+                return {
+                    titulo: `${val}% — SEMINOVO (excelente estado)`,
+                    texto: 'Pouquíssimo uso, funciona 100% e no máximo micro-marcas quase invisíveis.'
+                };
+            }
+            if (val >= 65) {
+                return {
+                    titulo: `${val}% — MUITO BOM (pouco uso)`,
+                    texto: 'Totalmente funcional, bem cuidado, com sinais leves e normais de uso.'
+                };
+            }
+            if (val >= 45) {
+                return {
+                    titulo: `${val}% — USADO (estado regular)`,
+                    texto: 'Funciona bem, mas apresenta desgastes visíveis, riscos ou marcas de uso.'
+                };
+            }
+            if (val >= 25) {
+                return {
+                    titulo: `${val}% — BASTANTE USADO (com avarias)`,
+                    texto: 'Possui detalhes estéticos ou pequenos defeitos que vale explicar na descrição.'
+                };
+            }
+            return {
+                titulo: `${val}% — NO ESTADO / PARA PEÇAS`,
+                texto: 'Desgaste severo ou sem funcionamento completo. Indicado para conserto ou retirada de peças.'
+            };
+        }
 
         function renderIconsSafe() {
             try {
@@ -400,20 +531,34 @@
             }
         };
 
-        // Caixa alta automática no título
+        // Título em caixa alta + contador
         const inputNome = document.getElementById('f-nome');
+        const contadorNome = document.getElementById('contador-nome');
         inputNome.addEventListener('input', () => {
             const pos = inputNome.selectionStart;
-            inputNome.value = inputNome.value.toUpperCase();
+            inputNome.value = inputNome.value.slice(0, MAX_TITULO).toUpperCase();
+            contadorNome.textContent = `${inputNome.value.length} / ${MAX_TITULO}`;
             try { inputNome.setSelectionRange(pos, pos); } catch (_) {}
+        });
+
+        // Contador descrição
+        const inputDesc = document.getElementById('f-descricao');
+        const contadorDesc = document.getElementById('contador-desc');
+        inputDesc.addEventListener('input', () => {
+            if (inputDesc.value.length > MAX_DESCRICAO) {
+                inputDesc.value = inputDesc.value.slice(0, MAX_DESCRICAO);
+            }
+            contadorDesc.textContent = `${inputDesc.value.length} / ${MAX_DESCRICAO}`;
         });
 
         function atualizarSliderQualidade() {
             const slider = document.getElementById('f-qualidade');
             const badge = document.getElementById('qualidade-valor');
+            const box = document.getElementById('qualidade-descricao-box');
+            const tituloEl = document.getElementById('qualidade-titulo');
+            const textoEl = document.getElementById('qualidade-texto');
             const val = Math.max(0, Math.min(100, Number(slider.value) || 0));
 
-            // Interpola cor RGB de vermelho (0) -> amarelo (50) -> verde (100)
             let r, g, b;
             if (val <= 50) {
                 const t = val / 50;
@@ -427,11 +572,19 @@
                 b = Math.round(6 + (105 - 6) * t);
             }
             const corAtual = `rgb(${r}, ${g}, ${b})`;
+            const info = descricaoPorQualidade(val);
 
             slider.style.background = `linear-gradient(90deg, rgb(220,38,38) 0%, rgb(234,179,8) 50%, rgb(16,185,129) 100%)`;
             badge.textContent = `${val}%`;
             badge.style.backgroundColor = `rgba(${r}, ${g}, ${b}, 0.14)`;
             badge.style.color = corAtual;
+
+            box.style.backgroundColor = `rgba(${r}, ${g}, ${b}, 0.08)`;
+            box.style.borderColor = `rgba(${r}, ${g}, ${b}, 0.28)`;
+            tituloEl.style.color = corAtual;
+            tituloEl.textContent = info.titulo;
+            textoEl.style.color = '#475569';
+            textoEl.textContent = info.texto;
         }
 
         document.getElementById('f-qualidade').addEventListener('input', atualizarSliderQualidade);
@@ -448,14 +601,12 @@
             const niveis = [];
             let parentAtual = null;
 
-            // Garante nível raiz
             const raizes = filhosDe(null);
             if (!raizes.length) {
                 box.innerHTML = `<p class="text-xs text-slate-400">Nenhuma categoria cadastrada.</p>`;
                 return;
             }
 
-            // Se não há seleção ainda, pré-seleciona a primeira raiz
             if (!selecionadasCascata.length) {
                 selecionadasCascata = [String(raizes[0].id)];
             }
@@ -550,7 +701,7 @@
         }
 
         function formatarMoeda(valor) {
-            const digitos = String(valor || '').replace(/\D/g, '');
+            const digitos = String(valor || '').replace(/\D/g, '').slice(0, MAX_MOEDA_DIGITOS);
             if (!digitos) return '';
             const num = Number(digitos) / 100;
             return num.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -652,8 +803,8 @@
             }
             const inpLabel = document.getElementById('inp-tech-label');
             const inpValor = document.getElementById('inp-tech-valor');
-            const label = inpLabel.value.trim();
-            const valor = inpValor.value.trim();
+            const label = inpLabel.value.trim().slice(0, 40);
+            const valor = inpValor.value.trim().slice(0, 80);
 
             if (!label || !valor) {
                 mostrarToast('Preencha o nome e o valor da informação técnica');
@@ -663,7 +814,7 @@
             infoTecnica.push({ label, valor });
             inpLabel.value = '';
             inpValor.value = '';
-            inpValor.placeholder = 'Ex: GSB 650 RE, 13mm, M, 2 un.';
+            inpValor.placeholder = 'Ex: GSB 650 RE, 13mm';
             renderizarListaTech();
             inpLabel.focus();
         }
@@ -687,6 +838,9 @@
         }
 
         function renderizarListasItens() {
+            document.getElementById('contador-vem').textContent = `${itensVem.length} / ${MAX_ITENS_LISTA}`;
+            document.getElementById('contador-nao-vem').textContent = `${itensNaoVem.length} / ${MAX_ITENS_LISTA}`;
+
             renderizarChips('lista-vem', itensVem, 'bg-emerald-50 text-emerald-800 border border-emerald-200/80', (idx) => {
                 itensVem.splice(idx, 1);
                 renderizarListasItens();
@@ -698,8 +852,12 @@
         }
 
         function adicionarVem() {
+            if (itensVem.length >= MAX_ITENS_LISTA) {
+                mostrarToast(`Limite de ${MAX_ITENS_LISTA} itens em "Vem com"`);
+                return;
+            }
             const inp = document.getElementById('inp-vem');
-            const val = inp.value.trim();
+            const val = inp.value.trim().slice(0, MAX_ITEM_CHARS);
             if (!val) return;
             itensVem.push(val);
             inp.value = '';
@@ -708,8 +866,12 @@
         }
 
         function adicionarNaoVem() {
+            if (itensNaoVem.length >= MAX_ITENS_LISTA) {
+                mostrarToast(`Limite de ${MAX_ITENS_LISTA} itens em "Não vem"`);
+                return;
+            }
             const inp = document.getElementById('inp-nao-vem');
-            const val = inp.value.trim();
+            const val = inp.value.trim().slice(0, MAX_ITEM_CHARS);
             if (!val) return;
             itensNaoVem.push(val);
             inp.value = '';
@@ -796,7 +958,6 @@
             e.target.value = '';
             if (!arquivos.length) return;
 
-            // Checa limite de quantidade ANTES de processar
             const vagasRestantes = MAX_FOTOS - fotosUpload.length;
             if (vagasRestantes <= 0) {
                 mostrarToast(`Limite de ${MAX_FOTOS} fotos atingido`);
@@ -836,7 +997,7 @@
                     <div class="grid grid-cols-2 gap-3">
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">Preço de venda (R$) *</label>
-                            <input id="f-preco" type="text" inputmode="numeric" required placeholder="0,00" class="input-moeda w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
+                            <input id="f-preco" type="text" inputmode="numeric" maxlength="9" required placeholder="0,00" class="input-moeda w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">Estado</label>
@@ -877,30 +1038,30 @@
                     <div class="grid grid-cols-3 gap-2.5">
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">Diária (R$) *</label>
-                            <input id="f-diaria" type="text" inputmode="numeric" required placeholder="0,00" class="input-moeda w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
+                            <input id="f-diaria" type="text" inputmode="numeric" maxlength="9" required placeholder="0,00" class="input-moeda w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">Fds (R$)</label>
-                            <input id="f-fds" type="text" inputmode="numeric" placeholder="0,00" class="input-moeda w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
+                            <input id="f-fds" type="text" inputmode="numeric" maxlength="9" placeholder="0,00" class="input-moeda w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">Semana (R$)</label>
-                            <input id="f-semanal" type="text" inputmode="numeric" placeholder="0,00" class="input-moeda w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
+                            <input id="f-semanal" type="text" inputmode="numeric" maxlength="9" placeholder="0,00" class="input-moeda w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
                         </div>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">Caução (R$) — deixe 0,00 sem caução</label>
-                            <input id="f-caucao" type="text" inputmode="numeric" value="100,00" placeholder="0,00" class="input-moeda w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Caução (R$)</label>
+                            <input id="f-caucao" type="text" inputmode="numeric" maxlength="9" value="100,00" placeholder="0,00" class="input-moeda w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">Horário de retirada</label>
-                            <input id="f-janela" type="text" placeholder="Ex: Seg a sex após 18h" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
+                            <input id="f-janela" type="text" maxlength="60" placeholder="Ex: Seg a sex após 18h" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
                         </div>
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Regras de locação e devolução</label>
-                        <textarea id="f-regras-locacao" rows="2" placeholder="Ex: Devolver limpo, no mesmo horário combinado e sem avarias. Atraso gera cobrança de nova diária." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500"></textarea>
+                        <textarea id="f-regras-locacao" rows="2" maxlength="300" placeholder="Ex: Devolver limpo, no mesmo horário combinado e sem avarias." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500"></textarea>
                     </div>
                 `;
             } else {
@@ -917,12 +1078,12 @@
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">Horário de retirada</label>
-                            <input id="f-janela" type="text" placeholder="Ex: Todos os dias, 14h às 19h" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
+                            <input id="f-janela" type="text" maxlength="60" placeholder="Ex: Todos os dias, 14h às 19h" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
                         </div>
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Prioridade</label>
-                        <input id="f-criterio" type="text" placeholder="Ex: Famílias / quem buscar primeiro" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
+                        <input id="f-criterio" type="text" maxlength="80" placeholder="Ex: Famílias / quem buscar primeiro" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
                     </div>
                 `;
             }
@@ -987,7 +1148,7 @@
             btn.textContent = 'Publicando...';
 
             try {
-                const nome = document.getElementById('f-nome').value.trim().toUpperCase();
+                const nome = document.getElementById('f-nome').value.trim().slice(0, MAX_TITULO).toUpperCase();
                 const bairro = document.getElementById('f-bairro').value;
                 const slug = gerarSlug(nome, bairro);
                 const techLimitada = infoTecnica.slice(0, MAX_INFO_TECNICA);
@@ -1002,10 +1163,10 @@
                     subcategoria: catInfo.subcategoria,
                     categoria_id: catInfo.categoria_id,
                     bairro,
-                    descricao: document.getElementById('f-descricao').value.trim(),
+                    descricao: document.getElementById('f-descricao').value.trim().slice(0, MAX_DESCRICAO),
                     info_tecnica: techLimitada,
-                    vem_com: [...itensVem],
-                    nao_vem: [...itensNaoVem],
+                    vem_com: itensVem.slice(0, MAX_ITENS_LISTA),
+                    nao_vem: itensNaoVem.slice(0, MAX_ITENS_LISTA),
                     retirada: document.getElementById('f-retirada').checked,
                     entrega: document.getElementById('f-entrega').checked,
                     conservacao: qualidade,
@@ -1026,12 +1187,12 @@
                         semanal: moedaParaNumero(document.getElementById('f-semanal').value)
                     };
                     payload.caucao = moedaParaNumero(document.getElementById('f-caucao').value);
-                    payload.janela_retirada = document.getElementById('f-janela').value.trim() || null;
-                    payload.regras_locacao = document.getElementById('f-regras-locacao').value.trim() || null;
+                    payload.janela_retirada = document.getElementById('f-janela').value.trim().slice(0, 60) || null;
+                    payload.regras_locacao = document.getElementById('f-regras-locacao').value.trim().slice(0, 300) || null;
                 } else {
                     payload.como_retirada = document.getElementById('f-como-retirada').value;
-                    payload.criterio = document.getElementById('f-criterio').value.trim() || null;
-                    payload.janela_retirada = document.getElementById('f-janela').value.trim() || null;
+                    payload.criterio = document.getElementById('f-criterio').value.trim().slice(0, 80) || null;
+                    payload.janela_retirada = document.getElementById('f-janela').value.trim().slice(0, 60) || null;
                 }
 
                 const criado = await publicarNoSupabase(payload);
@@ -1052,6 +1213,7 @@
         atualizarSliderQualidade();
         renderizarPresetsTech();
         renderizarListaTech();
+        renderizarListasItens();
         renderizarPreviewFotos();
         carregarCategoriasSupabase();
         renderIconsSafe();
