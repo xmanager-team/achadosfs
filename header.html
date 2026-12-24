@@ -1,0 +1,321 @@
+<!-- Achados SFS Header -->
+<style>
+    .sfs-header {
+        background: rgba(255, 255, 255, 0.96);
+        backdrop-filter: blur(10px);
+        border-bottom: 1px solid #e2e8f0;
+        position: sticky;
+        top: 0;
+        z-index: 40;
+    }
+    .sfs-header-inner {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 12px 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+    }
+    .sfs-logo a {
+        font-size: 18px;
+        font-weight: 800;
+        color: #048f5a;
+        text-decoration: none;
+        letter-spacing: -0.02em;
+        white-space: nowrap;
+    }
+    .sfs-search-bar {
+        flex: 1;
+        max-width: 460px;
+        display: flex;
+        align-items: center;
+        background: #f1f5f9;
+        border: 1px solid transparent;
+        border-radius: 999px;
+        padding: 0 14px;
+        height: 40px;
+        transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .sfs-search-bar:focus-within {
+        background: #ffffff;
+        border-color: #048f5a;
+        box-shadow: 0 0 0 3px rgba(4, 143, 90, 0.12);
+    }
+    .sfs-search-bar svg {
+        width: 18px;
+        height: 18px;
+        color: #64748b;
+        flex-shrink: 0;
+    }
+    .sfs-search-bar input {
+        flex: 1;
+        border: none;
+        background: transparent;
+        outline: none;
+        padding: 0 10px;
+        font-size: 14px;
+        color: #0f172a;
+        width: 100%;
+    }
+    .sfs-search-bar input::placeholder {
+        color: #64748b;
+    }
+    .sfs-header-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+        position: relative;
+    }
+    .sfs-btn-icon {
+        position: relative;
+        width: 40px;
+        height: 40px;
+        border-radius: 999px;
+        border: 1px solid #e2e8f0;
+        background: #ffffff;
+        color: #334155;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
+        cursor: pointer;
+        padding: 0;
+        transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .sfs-btn-icon:hover,
+    .sfs-btn-icon[aria-expanded="true"] {
+        background: #f1f5f9;
+        border-color: #cbd5e1;
+        color: #0f172a;
+    }
+    .sfs-btn-icon svg {
+        width: 20px;
+        height: 20px;
+    }
+    .sfs-badge {
+        position: absolute;
+        top: 2px;
+        right: 2px;
+        min-width: 16px;
+        height: 16px;
+        padding: 0 4px;
+        border-radius: 999px;
+        background: #e11d48;
+        color: #ffffff;
+        font-size: 10px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 2px solid #ffffff;
+        line-height: 1;
+    }
+    .sfs-badge.hidden {
+        display: none;
+    }
+    .sfs-btn-anunciar {
+        text-decoration: none;
+        background: #048f5a;
+        color: #ffffff;
+        font-size: 15px;
+        font-weight: 700;
+        padding: 10px 20px;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        line-height: 1;
+        transition: background 0.15s ease, transform 0.1s ease;
+        white-space: nowrap;
+    }
+    .sfs-btn-anunciar:hover {
+        background: #037a4c;
+    }
+    .sfs-btn-anunciar:active {
+        transform: scale(0.97);
+    }
+    .sfs-btn-anunciar .sfs-plus {
+        font-size: 18px;
+        font-weight: 600;
+        line-height: 1;
+        margin-top: -1px;
+    }
+    .sfs-menu-dropdown {
+        position: absolute;
+        top: calc(100% + 10px);
+        right: 0;
+        min-width: 210px;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
+        padding: 6px;
+        display: none;
+        flex-direction: column;
+        gap: 2px;
+    }
+    .sfs-menu-dropdown.aberto {
+        display: flex;
+    }
+    .sfs-menu-dropdown a {
+        text-decoration: none;
+        color: #334155;
+        font-size: 14px;
+        font-weight: 600;
+        padding: 10px 12px;
+        border-radius: 10px;
+        transition: background 0.12s ease, color 0.12s ease;
+    }
+    .sfs-menu-dropdown a:hover {
+        background: #ecfdf5;
+        color: #047857;
+    }
+    .sfs-menu-sep {
+        height: 1px;
+        background: #f1f5f9;
+        margin: 4px 6px;
+    }
+    .sfs-menu-destaque {
+        color: #048f5a !important;
+        font-weight: 700 !important;
+    }
+    @media (max-width: 640px) {
+        .sfs-header-inner {
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .sfs-search-bar {
+            order: 3;
+            max-width: 100%;
+            width: 100%;
+            flex-basis: 100%;
+        }
+        .sfs-btn-anunciar {
+            padding: 10px 14px;
+            font-size: 14px;
+        }
+    }
+</style>
+
+<header class="sfs-header">
+    <div class="sfs-header-inner">
+        <div class="sfs-logo">
+            <a href="index.html">Achados</a>
+        </div>
+
+        <form class="sfs-search-bar" action="index.html" method="GET" role="search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input id="sfs-busca-input" type="search" name="q" placeholder="Buscar em Achados..." aria-label="Buscar anúncios">
+        </form>
+
+        <div class="sfs-header-actions">
+            <a href="mensagens.html" class="sfs-btn-icon" aria-label="Mensagens" title="Mensagens">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                </svg>
+                <span id="sfs-badge-msg" class="sfs-badge hidden">0</span>
+            </a>
+
+            <a href="notificacoes.html" class="sfs-btn-icon" aria-label="Notificações" title="Notificações">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                </svg>
+                <span id="sfs-badge-notif" class="sfs-badge hidden">0</span>
+            </a>
+
+            <a href="login.html" class="sfs-btn-icon" aria-label="Entrar na conta" title="Entrar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+            </a>
+
+            <a href="anunciar.html" class="sfs-btn-anunciar">
+                <span class="sfs-plus">+</span>
+                <span>Anunciar</span>
+            </a>
+
+            <button
+                type="button"
+                id="sfs-btn-menu"
+                class="sfs-btn-icon"
+                aria-label="Mais opções"
+                aria-expanded="false"
+                aria-controls="sfs-menu-opcoes"
+                title="Mais opções"
+            >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="4" y1="6" x2="20" y2="6"></line>
+                    <line x1="4" y1="12" x2="20" y2="12"></line>
+                    <line x1="4" y1="18" x2="20" y2="18"></line>
+                </svg>
+            </button>
+
+            <nav id="sfs-menu-opcoes" class="sfs-menu-dropdown" aria-label="Mais opções">
+                <a href="index.html">Início</a>
+                <a href="index.html?tipo=venda">Venda</a>
+                <a href="index.html?tipo=aluguel">Aluguel</a>
+                <a href="index.html?tipo=doacao">Doação</a>
+                <div class="sfs-menu-sep"></div>
+                <a href="gerenciar.html" class="sfs-menu-destaque">Gerenciar anúncios</a>
+                <a href="login.html">Entrar / Conta</a>
+            </nav>
+        </div>
+    </div>
+</header>
+
+<script>
+    (() => {
+        const btnMenu = document.getElementById('sfs-btn-menu');
+        const menuOpcoes = document.getElementById('sfs-menu-opcoes');
+        const buscaInput = document.getElementById('sfs-busca-input');
+
+        if (buscaInput) {
+            const q = new URLSearchParams(window.location.search).get('q');
+            if (q) buscaInput.value = q;
+        }
+
+        function fecharMenu() {
+            menuOpcoes?.classList.remove('aberto');
+            btnMenu?.setAttribute('aria-expanded', 'false');
+        }
+
+        btnMenu?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const vaiAbrir = !menuOpcoes.classList.contains('aberto');
+            menuOpcoes.classList.toggle('aberto', vaiAbrir);
+            btnMenu.setAttribute('aria-expanded', String(vaiAbrir));
+        });
+
+        document.addEventListener('click', (e) => {
+            if (menuOpcoes && btnMenu && !menuOpcoes.contains(e.target) && e.target !== btnMenu) {
+                fecharMenu();
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') fecharMenu();
+        });
+
+        window.setSfsHeaderBadges = function ({ mensagens = 0, notificacoes = 0 } = {}) {
+            const bMsg = document.getElementById('sfs-badge-msg');
+            const bNotif = document.getElementById('sfs-badge-notif');
+            if (bMsg) {
+                bMsg.textContent = String(mensagens);
+                bMsg.classList.toggle('hidden', mensagens <= 0);
+            }
+            if (bNotif) {
+                bNotif.textContent = String(notificacoes);
+                bNotif.classList.toggle('hidden', notificacoes <= 0);
+            }
+        };
+
+        document.dispatchEvent(new CustomEvent('sfs:header-ready'));
+    })();
+</script>
