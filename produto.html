@@ -225,6 +225,7 @@
         const SUPABASE_URL = 'https://mxwitquvienajhenbalu.supabase.co';
         const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_wx-CwiU_Fjt0_cui7ovtKw_mOOHn52m';
         const WHATSAPP_NUMERO_PADRAO = '5547999999999';
+        const LIMITE_MESES_ANUNCIO = 3;
 
         const FOTOS_GENERICAS_POR_CATEGORIA = {
             'Celulares': [
@@ -286,6 +287,70 @@
             }, 2200);
         }
 
+        function calcularIdadeAnuncio(createdAt) {
+            if (!createdAt) {
+                return { expirado: false, texto: 'há alguns segundos' };
+            }
+
+            const data = new Date(createdAt);
+            if (Number.isNaN(data.getTime())) {
+                return { expirado: false, texto: 'Publicado hoje' };
+            }
+
+            const agora = new Date();
+            const limiteExpiracao = new Date(data);
+            limiteExpiracao.setMonth(limiteExpiracao.getMonth() + LIMITE_MESES_ANUNCIO);
+
+            if (agora >= limiteExpiracao) {
+                return { expirado: true, texto: 'Anúncio expirado' };
+            }
+
+            const diffMs = Math.max(0, agora.getTime() - data.getTime());
+            const diffSeg = Math.floor(diffMs / 1000);
+            const diffMin = Math.floor(diffSeg / 60);
+            const diffHoras = Math.floor(diffMin / 60);
+
+            if (diffSeg < 60) {
+                return { expirado: false, texto: 'há alguns segundos' };
+            }
+            if (diffMin < 60) {
+                return { expirado: false, texto: 'há alguns minutos' };
+            }
+            if (diffHoras === 1) {
+                return { expirado: false, texto: 'há 1 hora' };
+            }
+            if (diffHoras === 2 || diffHoras === 3) {
+                return { expirado: false, texto: `há ${diffHoras} horas` };
+            }
+
+            const inicioHoje = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
+            const inicioData = new Date(data.getFullYear(), data.getMonth(), data.getDate());
+            const diffDias = Math.floor((inicioHoje.getTime() - inicioData.getTime()) / 86400000);
+
+            if (diffDias === 0) {
+                return { expirado: false, texto: 'Publicado hoje' };
+            }
+            if (diffDias === 1) {
+                return { expirado: false, texto: 'Publicado ontem' };
+            }
+            if (diffDias < 30) {
+                const dia = data.getDate();
+                const mes = data.toLocaleDateString('pt-BR', { month: 'long' });
+                return { expirado: false, texto: `${dia} de ${mes}` };
+            }
+
+            const mesesCompletos =
+                (agora.getFullYear() - data.getFullYear()) * 12 +
+                (agora.getMonth() - data.getMonth()) -
+                (agora.getDate() < data.getDate() ? 1 : 0);
+
+            const meses = Math.max(1, mesesCompletos);
+            return {
+                expirado: false,
+                texto: meses === 1 ? 'há 1 mês' : `há ${meses} meses`
+            };
+        }
+
         function fotosDoAnuncio(item) {
             if (Array.isArray(item.fotos) && item.fotos.length) return item.fotos;
             const lista = FOTOS_GENERICAS_POR_CATEGORIA[item.categoria] || FOTOS_GENERICAS_POR_CATEGORIA['Outros'];
@@ -295,7 +360,62 @@
             return lista.length > 1 ? [principal, lista[(hash + 1) % lista.length]] : [principal];
         }
 
+        function montarInfoTecnicaPadrao(row) {
+            if (Array.isArray(row.info_tecnica) && row.info_tecnica.length) {
+                return row.info_tecnica;
+            }
+
+            const linhas = [
+                { label: 'Categoria', valor: row.categoria || 'Outros' },
+                { label: 'Bairro', valor: row.bairro || 'SFS' },
+                { label: 'Modalidade', valor: row.tipo === 'aluguel' ? 'Aluguel' : row.tipo === 'doacao' ? 'Doação' : 'Venda' }
+            ];
+
+            if (row.tipo === 'venda') {
+                linhas.push({ label: 'Estado', valor: row.estado || 'Seminovo' });
+                if (row.tempo_uso) linhas.push({ label: 'Tempo de uso', valor: row.tempo_uso });
+                linhas.push({ label: 'Troca', valor: row.aceita_troca ? 'Aceita troca' : 'Somente venda' });
+            } else if (row.tipo === 'aluguel') {
+                const diaria = row.precos_aluguel?.diaria;
+                if (diaria) linhas.push({ label: 'Diária', valor: brlCompleto(diaria) });
+                linhas.push({ label: 'Caução', valor: Number(row.caucao || 0) > 0 ? brlCompleto(row.caucao) : 'Sem caução' });
+                if (row.janela_retirada) linhas.push({ label: 'Retirada', valor: row.janela_retirada });
+            } else {
+                if (row.criterio) linhas.push({ label: 'Prioridade', valor: row.criterio });
+                if (row.janela_retirada) linhas.push({ label: 'Retirada', valor: row.janela_retirada });
+            }
+
+            const vem = Array.isArray(row.vem_com) && row.vem_com.length ? row.vem_com.join(' + ') : 'Conforme combinado';
+            linhas.push({ label: 'Acompanha', valor: vem });
+
+            return linhas;
+        }
+
+        function montarDetalhesTestePadrao(row) {
+            if (row.detalhes_teste && String(row.detalhes_teste).trim()) {
+                return String(row.detalhes_teste).trim();
+            }
+
+            if (row.tipo === 'doacao') {
+                return 'Item comunitário sem custo. Combine retirada ou entrega direta em SFS e confira o estado no momento do recebimento.';
+            }
+
+            if (row.tipo === 'aluguel') {
+                const caucaoTexto = Number(row.caucao || 0) > 0
+                    ? `Caução prevista de ${brlCompleto(row.caucao)}.`
+                    : 'Sem caução informada.';
+                return `Verifique funcionamento e acessórios na retirada em SFS. ${caucaoTexto}`;
+            }
+
+            if (row.estado === 'novo') {
+                return 'Anunciado como novo. Confirme lacre, nota fiscal (se houver) e funcionamento básico no ato da entrega.';
+            }
+
+            return 'Teste funções principais, botões, conectores e estado físico na hora da retirada ou entrega em SFS antes de concluir o pagamento.';
+        }
+
         function normalizarAnuncio(row) {
+            const idade = calcularIdadeAnuncio(row.created_at);
             const fotos = fotosDoAnuncio(row);
             const whatsLimpo = String(row.whatsapp || '').replace(/\D/g, '');
             const whatsComPais = whatsLimpo
@@ -306,12 +426,11 @@
                 id: String(row.id ?? row.slug ?? ''),
                 slug: String(row.slug || ''),
                 tipo: row.tipo || 'venda',
+                expirado: idade.expirado,
                 nome: row.nome || 'Anúncio sem título',
                 categoria: row.categoria || 'Outros',
                 bairro: row.bairro || 'SFS',
-                publicado: row.created_at
-                    ? `Publicado em ${new Date(row.created_at).toLocaleDateString('pt-BR')}`
-                    : 'Publicado recentemente',
+                publicado: idade.texto,
                 views_base: Number(row.views_base ?? 12),
                 tempo_uso: row.tempo_uso || '',
                 aceita_troca: typeof row.aceita_troca === 'boolean' ? row.aceita_troca : null,
@@ -330,8 +449,8 @@
                 pagamentos: Array.isArray(row.pagamentos) && row.pagamentos.length
                     ? row.pagamentos
                     : ['Pix', 'Dinheiro'],
-                info_tecnica: Array.isArray(row.info_tecnica) ? row.info_tecnica : [],
-                detalhes_teste: row.detalhes_teste || '',
+                info_tecnica: montarInfoTecnicaPadrao(row),
+                detalhes_teste: montarDetalhesTestePadrao(row),
                 whatsapp: whatsComPais,
                 vendedor: {
                     id: `v_${row.autor_nome || row.id || 'sfs'}`,
@@ -371,10 +490,27 @@
                 if (!rows.length && slugParam) {
                     rows = await fetchAnunciosSupabase({ slug: `eq.${slugParam}` });
                 }
-                const listaGeral = await fetchAnunciosSupabase({ order: 'created_at.desc', limit: '12' });
-                catalogo = listaGeral.map(normalizarAnuncio);
-                if (!rows.length && listaGeral.length) {
-                    rows = [listaGeral[0]];
+
+                const listaGeral = await fetchAnunciosSupabase({ order: 'created_at.desc', limit: '20' });
+                catalogo = listaGeral
+                    .map(normalizarAnuncio)
+                    .filter((item) => !item.expirado);
+
+                if (rows.length) {
+                    const candidato = normalizarAnuncio(rows[0]);
+                    if (candidato.expirado) {
+                        document.getElementById('conteudo-produto').innerHTML = `
+                            <div class="p-8 text-sm text-slate-600 col-span-full space-y-2">
+                                <p class="font-bold text-slate-900">Este anúncio expirou após 3 meses.</p>
+                                <a href="index.html" class="inline-block text-xs font-bold text-emerald-700 underline">Voltar para a vitrine</a>
+                            </div>
+                        `;
+                        renderizarParecidos();
+                        return;
+                    }
+                    p = candidato;
+                } else if (catalogo.length) {
+                    p = catalogo[0];
                 }
             } catch (err) {
                 document.getElementById('conteudo-produto').innerHTML = `
@@ -386,14 +522,13 @@
                 return;
             }
 
-            if (!rows.length) {
+            if (!p) {
                 document.getElementById('conteudo-produto').innerHTML = `
-                    <div class="p-8 text-sm text-slate-500 col-span-full">Anúncio não encontrado.</div>
+                    <div class="p-8 text-sm text-slate-500 col-span-full">Anúncio não encontrado ou expirado.</div>
                 `;
                 return;
             }
 
-            p = normalizarAnuncio(rows[0]);
             if (!catalogo.some((x) => x.id === p.id)) {
                 catalogo.unshift(p);
             }
@@ -570,24 +705,20 @@
 
             return `
                 <div class="space-y-2">
-                    ${linhasTech ? `
-                        <div class="accordion-item rounded-2xl border border-slate-100 bg-slate-50/60 overflow-hidden">
-                            <button type="button" class="accordion-trigger w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition">
-                                <span class="inline-flex items-center gap-2"><i data-lucide="list-checks" class="w-3.5 h-3.5 text-emerald-600"></i>Informações técnicas</span>
-                                <i data-lucide="chevron-down" class="accordion-chevron w-4 h-4 text-slate-400"></i>
-                            </button>
-                            <div class="accordion-content"><div class="accordion-inner"><div class="px-3.5 pb-2.5 pt-0.5">${linhasTech}</div></div></div>
-                        </div>
-                    ` : ''}
-                    ${detalhesTeste ? `
-                        <div class="accordion-item rounded-2xl border border-slate-100 bg-slate-50/60 overflow-hidden">
-                            <button type="button" class="accordion-trigger w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition">
-                                <span class="inline-flex items-center gap-2"><i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-600"></i>Detalhes e o que foi testado</span>
-                                <i data-lucide="chevron-down" class="accordion-chevron w-4 h-4 text-slate-400"></i>
-                            </button>
-                            <div class="accordion-content"><div class="accordion-inner"><p class="px-3.5 pb-3 pt-0.5 text-xs text-slate-500 leading-relaxed">${detalhesTeste}</p></div></div>
-                        </div>
-                    ` : ''}
+                    <div class="accordion-item rounded-2xl border border-slate-100 bg-slate-50/60 overflow-hidden">
+                        <button type="button" class="accordion-trigger w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition">
+                            <span class="inline-flex items-center gap-2"><i data-lucide="list-checks" class="w-3.5 h-3.5 text-emerald-600"></i>Informações técnicas</span>
+                            <i data-lucide="chevron-down" class="accordion-chevron w-4 h-4 text-slate-400"></i>
+                        </button>
+                        <div class="accordion-content"><div class="accordion-inner"><div class="px-3.5 pb-2.5 pt-0.5">${linhasTech}</div></div></div>
+                    </div>
+                    <div class="accordion-item rounded-2xl border border-slate-100 bg-slate-50/60 overflow-hidden">
+                        <button type="button" class="accordion-trigger w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition">
+                            <span class="inline-flex items-center gap-2"><i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-600"></i>Detalhes e o que foi testado</span>
+                            <i data-lucide="chevron-down" class="accordion-chevron w-4 h-4 text-slate-400"></i>
+                        </button>
+                        <div class="accordion-content"><div class="accordion-inner"><p class="px-3.5 pb-3 pt-0.5 text-xs text-slate-500 leading-relaxed">${detalhesTeste}</p></div></div>
+                    </div>
                 </div>
             `;
         }
@@ -702,7 +833,7 @@
         });
 
         function renderizarParecidos() {
-            const parecidos = catalogo.filter((item) => item.id !== p.id);
+            const parecidos = catalogo.filter((item) => !p || item.id !== p.id);
             const slider = document.getElementById('slider-parecidos');
             if (!parecidos.length) {
                 document.getElementById('secao-parecidos').classList.add('hidden');
@@ -832,7 +963,7 @@
             };
 
             if (dicaSino) {
-                if (lerLista(dicaKey).length || localStorage.getItem(dicaKey) === '1') {
+                if (localStorage.getItem(dicaKey) === '1') {
                     dicaSino.classList.add('sumiu');
                 } else {
                     setTimeout(esconderDicaSino, 3800);
