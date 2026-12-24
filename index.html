@@ -31,6 +31,40 @@
 </head>
 <body class="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-teal-50 text-slate-800 antialiased">
 
+    <div id="header-slot" class="min-h-[65px] bg-white border-b border-slate-100"></div>
+    <script>
+        (async () => {
+            const slot = document.getElementById('header-slot');
+            if (!slot) return;
+            const CACHE_KEY = 'sfs_header_html_v1';
+
+            function montar(html) {
+                const tpl = document.createElement('template');
+                tpl.innerHTML = html;
+                const scripts = [...tpl.content.querySelectorAll('script')];
+                slot.replaceWith(tpl.content);
+                scripts.forEach((oldScript) => {
+                    const s = document.createElement('script');
+                    s.textContent = oldScript.textContent;
+                    document.body.appendChild(s);
+                });
+            }
+
+            try {
+                const cached = sessionStorage.getItem(CACHE_KEY);
+                if (cached) montar(cached);
+            } catch (_) {}
+
+            try {
+                const res = await fetch('header.html', { cache: 'no-cache' });
+                if (!res.ok) return;
+                const html = await res.text();
+                try { sessionStorage.setItem(CACHE_KEY, html); } catch (_) {}
+                if (!document.querySelector('.sfs-header')) montar(html);
+            } catch (_) {}
+        })();
+    </script>
+
     <main class="max-w-6xl mx-auto px-3.5 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-2">
             <div id="filtros-tipo" class="flex items-center gap-1.5">
@@ -104,6 +138,7 @@
 
         const cacheMemoria = new Map();
         let reqSeq = 0;
+        let ultimoItensBase = [];
 
         function fotoGenericaPorCategoria(categoria, seed = '') {
             const lista = FOTOS_GENERICAS_POR_CATEGORIA[categoria] || FOTOS_GENERICAS_POR_CATEGORIA['Outros'];
@@ -179,6 +214,7 @@
         const params = new URLSearchParams(window.location.search);
         let tipoAtivo = params.get('tipo') || '';
         const categoriaAtiva = params.get('categoria') || '';
+        let buscaAtiva = (params.get('q') || '').trim().toLowerCase();
 
         const brl = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
         const brlCompleto = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -197,6 +233,14 @@
                 ? `<i data-lucide="loader-2" class="w-3.5 h-3.5 text-emerald-600 animate-spin"></i><span>${texto}</span>`
                 : `<span>${texto}</span>`;
             renderIconsSafe();
+        }
+
+        function aplicarBusca(itens) {
+            if (!buscaAtiva) return itens;
+            return itens.filter((item) => {
+                const alvo = `${item.nome || ''} ${item.categoria || ''} ${item.bairro || ''} ${item.descricao || ''}`.toLowerCase();
+                return alvo.includes(buscaAtiva);
+            });
         }
 
         function gerarBadge(item) {
@@ -276,13 +320,15 @@
 
         function renderizarGrid(itens) {
             const grid = document.getElementById('grid-produtos');
-            if (!itens.length) {
+            const filtrados = aplicarBusca(itens);
+
+            if (!filtrados.length) {
                 grid.innerHTML = '';
-                setStatus('Nenhum anúncio encontrado para esse filtro.');
+                setStatus(buscaAtiva ? `Nenhum anúncio encontrado para "${buscaAtiva}".` : 'Nenhum anúncio encontrado para esse filtro.');
                 return;
             }
 
-            grid.innerHTML = itens.map((item) => {
+            grid.innerHTML = filtrados.map((item) => {
                 const foto = fotoGenericaPorCategoria(item.categoria, item.id || item.slug);
                 const destino = `${paginaPorTipo(item.tipo)}?id=${encodeURIComponent(item.id)}&slug=${encodeURIComponent(item.slug || '')}`;
                 return `
@@ -312,14 +358,36 @@
             renderIconsSafe();
         }
 
+        function ligarBuscaHeader() {
+            const form = document.querySelector('.sfs-search-bar');
+            const input = document.getElementById('sfs-busca-input');
+            if (!form || !input || form.dataset.ligado) return;
+            form.dataset.ligado = '1';
+
+            input.addEventListener('input', () => {
+                buscaAtiva = input.value.trim().toLowerCase();
+                renderizarGrid(ultimoItensBase);
+            });
+
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                buscaAtiva = input.value.trim().toLowerCase();
+                renderizarGrid(ultimoItensBase);
+            });
+        }
+
+        document.addEventListener('sfs:header-ready', ligarBuscaHeader);
+
         async function carregar() {
             const seq = ++reqSeq;
             atualizarBotoesFiltro();
+            ligarBuscaHeader();
 
             const cached = lerCache(tipoAtivo, categoriaAtiva);
             if (cached) {
+                ultimoItensBase = cached;
                 renderizarGrid(cached);
-                setStatus(`${cached.length} anúncio(s) • atualizando`, true);
+                setStatus(`${aplicarBusca(cached).length} anúncio(s) • atualizando`, true);
             } else {
                 setStatus('Carregando anúncios...', true);
             }
@@ -331,15 +399,16 @@
                 });
                 if (seq !== reqSeq) return;
 
+                ultimoItensBase = itens;
                 salvarCache(tipoAtivo, categoriaAtiva, itens);
                 renderizarGrid(itens);
-                setStatus(`${itens.length} anúncio(s) disponível(is).`);
+                setStatus(`${aplicarBusca(itens).length} anúncio(s) disponível(is).`);
             } catch (err) {
                 if (seq !== reqSeq) return;
                 if (!cached) {
                     setStatus(`Não foi possível carregar os itens: ${err.message}`);
                 } else {
-                    setStatus(`${cached.length} anúncio(s) em cache.`);
+                    setStatus(`${aplicarBusca(cached).length} anúncio(s) em cache.`);
                 }
             }
         }
