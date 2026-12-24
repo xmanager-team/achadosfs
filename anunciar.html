@@ -166,6 +166,47 @@
                 <!-- Campos dinâmicos da modalidade -->
                 <div id="campos-especificos" class="space-y-3 pt-4 border-t border-slate-100"></div>
 
+                <!-- Informações técnicas (em todos os tipos, máx. 15) -->
+                <div class="space-y-3 pt-4 border-t border-slate-100">
+                    <div class="flex items-center justify-between gap-2">
+                        <label class="block text-xs font-bold text-slate-700">Informações técnicas</label>
+                        <span id="contador-tech" class="text-[11px] font-semibold text-slate-400">0 / 15</span>
+                    </div>
+
+                    <!-- Atalhos prontos -->
+                    <div class="space-y-1.5">
+                        <p class="text-[11px] text-slate-400">Toque para adicionar um campo pronto:</p>
+                        <div id="presets-tech" class="flex flex-wrap gap-1.5"></div>
+                    </div>
+
+                    <!-- Adicionar campo livre ou completar o selecionado -->
+                    <div class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2">
+                        <input
+                            id="inp-tech-label"
+                            type="text"
+                            maxlength="40"
+                            placeholder="Ex: Modelo, Mandril, Tamanho..."
+                            class="px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:border-emerald-500"
+                        >
+                        <input
+                            id="inp-tech-valor"
+                            type="text"
+                            maxlength="80"
+                            placeholder="Ex: GSB 650 RE, 13mm, M, 2 un."
+                            class="px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:border-emerald-500"
+                        >
+                        <button
+                            type="button"
+                            id="btn-add-tech"
+                            class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0 transition active:scale-95"
+                        >
+                            Adicionar
+                        </button>
+                    </div>
+
+                    <div id="lista-tech" class="space-y-1.5"></div>
+                </div>
+
                 <!-- Descrição -->
                 <div class="space-y-4 pt-4 border-t border-slate-100">
                     <div>
@@ -253,6 +294,18 @@
     <script>
         const SUPABASE_URL = 'https://mxwitquvienajhenbalu.supabase.co';
         const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_wx-CwiU_Fjt0_cui7ovtKw_mOOHn52m';
+        const MAX_INFO_TECNICA = 15;
+
+        const PRESETS_TECH = [
+            { label: 'Modelo', placeholder: 'Ex: GSB 650 RE' },
+            { label: 'Bateria', placeholder: 'Ex: 5.000 mAh / 18V' },
+            { label: 'Mandril', placeholder: 'Ex: 13mm aperto rápido' },
+            { label: 'Tamanho', placeholder: 'Ex: M / 2,10m x 0,90m' },
+            { label: 'Quantidade', placeholder: 'Ex: 1 unidade / 4 cadeiras' },
+            { label: 'Voltagem', placeholder: 'Ex: 220V / Bivolt' },
+            { label: 'Material', placeholder: 'Ex: Alumínio / Madeira' },
+            { label: 'Peso', placeholder: 'Ex: 2,4 kg' }
+        ];
 
         function renderIconsSafe() {
             try {
@@ -265,6 +318,7 @@
         let tipoAtual = 'venda';
         let itensVem = [];
         let itensNaoVem = [];
+        let infoTecnica = [];
         let fotosUpload = [];
 
         const META = {
@@ -277,7 +331,7 @@
             },
             aluguel: {
                 titulo: 'Alugar Item',
-                sub: 'Defina os períodos e a caução',
+                sub: 'Defina os períodos, caução e regras',
                 icone: 'calendar-range',
                 cor: 'bg-teal-600 text-white',
                 arquivo: 'aluguel.html'
@@ -340,6 +394,92 @@
                 .replace(/[^a-z0-9]+/g, '-')
                 .replace(/^-+|-+$/g, '');
         }
+
+        function renderizarPresetsTech() {
+            const box = document.getElementById('presets-tech');
+            box.innerHTML = PRESETS_TECH.map((p) => `
+                <button
+                    type="button"
+                    data-label="${p.label}"
+                    data-placeholder="${p.placeholder}"
+                    class="preset-tech-btn px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-200/80 hover:border-emerald-200 transition"
+                >
+                    + ${p.label}
+                </button>
+            `).join('');
+
+            box.querySelectorAll('.preset-tech-btn').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    if (infoTecnica.length >= MAX_INFO_TECNICA) {
+                        mostrarToast(`Limite de ${MAX_INFO_TECNICA} informações técnicas atingido`);
+                        return;
+                    }
+                    const inpLabel = document.getElementById('inp-tech-label');
+                    const inpValor = document.getElementById('inp-tech-valor');
+                    inpLabel.value = btn.dataset.label;
+                    inpValor.placeholder = btn.dataset.placeholder;
+                    inpValor.focus();
+                });
+            });
+        }
+
+        function renderizarListaTech() {
+            const box = document.getElementById('lista-tech');
+            const contador = document.getElementById('contador-tech');
+            contador.textContent = `${infoTecnica.length} / ${MAX_INFO_TECNICA}`;
+
+            box.innerHTML = infoTecnica.map((item, idx) => `
+                <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/80 text-xs">
+                    <div class="min-w-0 flex-1">
+                        <span class="font-bold text-slate-700">${item.label}:</span>
+                        <span class="text-slate-600 ml-1 break-words">${item.valor}</span>
+                    </div>
+                    <button
+                        type="button"
+                        data-idx="${idx}"
+                        aria-label="Remover informação técnica"
+                        class="w-6 h-6 rounded-full hover:bg-slate-200/80 text-slate-500 flex items-center justify-center shrink-0"
+                    >
+                        ×
+                    </button>
+                </div>
+            `).join('');
+
+            box.querySelectorAll('button').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    infoTecnica.splice(Number(btn.dataset.idx), 1);
+                    renderizarListaTech();
+                });
+            });
+        }
+
+        function adicionarTech() {
+            if (infoTecnica.length >= MAX_INFO_TECNICA) {
+                mostrarToast(`Máximo de ${MAX_INFO_TECNICA} informações técnicas`);
+                return;
+            }
+            const inpLabel = document.getElementById('inp-tech-label');
+            const inpValor = document.getElementById('inp-tech-valor');
+            const label = inpLabel.value.trim();
+            const valor = inpValor.value.trim();
+
+            if (!label || !valor) {
+                mostrarToast('Preencha o nome e o valor da informação técnica');
+                return;
+            }
+
+            infoTecnica.push({ label, valor });
+            inpLabel.value = '';
+            inpValor.value = '';
+            inpValor.placeholder = 'Ex: GSB 650 RE, 13mm, M, 2 un.';
+            renderizarListaTech();
+            inpLabel.focus();
+        }
+
+        document.getElementById('btn-add-tech').addEventListener('click', adicionarTech);
+        document.getElementById('inp-tech-valor').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); adicionarTech(); }
+        });
 
         function renderizarChips(containerId, lista, corChip, onRemove) {
             const box = document.getElementById(containerId);
@@ -489,18 +629,31 @@
                             <input id="f-janela" type="text" placeholder="Ex: Seg a sex após 18h" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
                         </div>
                     </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Regras de locação e devolução</label>
+                        <textarea id="f-regras-locacao" rows="2" placeholder="Ex: Devolver limpo, no mesmo horário combinado e sem avarias. Atraso gera cobrança de nova diária." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500"></textarea>
+                    </div>
                 `;
             } else {
                 box.innerHTML = `
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">Prioridade</label>
-                            <input id="f-criterio" type="text" placeholder="Ex: Famílias / quem buscar primeiro" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Como funciona a retirada</label>
+                            <select id="f-como-retirada" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-500">
+                                <option value="Retirada no local com agendamento" selected>Retirada no local com agendamento</option>
+                                <option value="Busca por ordem de chegada">Busca por ordem de chegada</option>
+                                <option value="Retirada em ponto de referência em SFS">Retirada em ponto de referência em SFS</option>
+                                <option value="Entrega combinada em SFS">Entrega combinada em SFS</option>
+                            </select>
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">Horário de retirada</label>
                             <input id="f-janela" type="text" placeholder="Ex: Todos os dias, 14h às 19h" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
                         </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Prioridade</label>
+                        <input id="f-criterio" type="text" placeholder="Ex: Famílias / quem buscar primeiro" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
                     </div>
                 `;
             }
@@ -569,6 +722,7 @@
                 const bairro = document.getElementById('f-bairro').value;
                 const slug = gerarSlug(nome, bairro);
                 const whatsappDigits = document.getElementById('f-whats').value.replace(/\D/g, '');
+                const techLimitada = infoTecnica.slice(0, MAX_INFO_TECNICA);
 
                 const payload = {
                     tipo: tipoAtual,
@@ -577,6 +731,7 @@
                     categoria: document.getElementById('f-categoria').value,
                     bairro,
                     descricao: document.getElementById('f-descricao').value.trim(),
+                    info_tecnica: techLimitada,
                     vem_com: [...itensVem],
                     nao_vem: [...itensNaoVem],
                     retirada: document.getElementById('f-retirada').checked,
@@ -602,8 +757,10 @@
                     };
                     payload.caucao = moedaParaNumero(document.getElementById('f-caucao').value);
                     payload.janela_retirada = document.getElementById('f-janela').value.trim() || null;
+                    payload.regras_locacao = document.getElementById('f-regras-locacao').value.trim() || null;
                     payload.conservacao = 88;
                 } else {
+                    payload.como_retirada = document.getElementById('f-como-retirada').value;
                     payload.criterio = document.getElementById('f-criterio').value.trim() || null;
                     payload.janela_retirada = document.getElementById('f-janela').value.trim() || null;
                     payload.conservacao = 85;
@@ -624,6 +781,8 @@
             }
         });
 
+        renderizarPresetsTech();
+        renderizarListaTech();
         renderIconsSafe();
     </script>
 </body>
