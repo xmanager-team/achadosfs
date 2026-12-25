@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minha Conta — Achados SFS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .card-hover {
+            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+                        box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+                        border-color 0.22s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-2px);
+        }
+        .card-hover:active {
+            transform: scale(0.985);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-teal-50 text-slate-800 antialiased flex flex-col">
+
+    <!-- Header compartilhado via fetch -->
+    <div id="header-slot" class="min-h-[65px] bg-white border-b border-slate-100"></div>
+    <script>
+        (async () => {
+            const slot = document.getElementById('header-slot');
+            if (!slot) return;
+            const CACHE_KEY = 'sfs_header_html_v1';
+
+            function montar(html) {
+                const tpl = document.createElement('template');
+                tpl.innerHTML = html;
+                const scripts = [...tpl.content.querySelectorAll('script')];
+                slot.replaceWith(tpl.content);
+                scripts.forEach((oldScript) => {
+                    const s = document.createElement('script');
+                    s.textContent = oldScript.textContent;
+                    document.body.appendChild(s);
+                });
+            }
+
+            try {
+                const cached = sessionStorage.getItem(CACHE_KEY);
+                if (cached) montar(cached);
+            } catch (_) {}
+
+            try {
+                const res = await fetch('header.html', { cache: 'no-cache' });
+                if (!res.ok) return;
+                const html = await res.text();
+                try { sessionStorage.setItem(CACHE_KEY, html); } catch (_) {}
+                if (!document.querySelector('.sfs-header')) montar(html);
+            } catch (_) {}
+        })();
+    </script>
+
+    <main class="w-full max-w-[1180px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 flex-1">
+
+        <!-- Loading -->
+        <div id="estado-loading" class="flex flex-col items-center justify-center py-20 gap-3 text-slate-500">
+            <i data-lucide="loader-2" class="w-7 h-7 text-emerald-600 animate-spin"></i>
+            <p class="text-sm font-semibold">Carregando seu painel...</p>
+        </div>
+
+        <!-- Painel do Vendedor -->
+        <section id="tela-perfil" class="hidden w-full space-y-5">
+
+            <!-- Hero Card do Perfil -->
+            <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 p-5 sm:p-7 text-white shadow-xl shadow-emerald-900/10">
+                <div class="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5">
+                    <div class="flex items-center gap-4 min-w-0">
+                        <div id="perfil-avatar" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white/20 ring-2 ring-white/40 flex items-center justify-center text-2xl font-extrabold overflow-hidden shrink-0">
+                            ?
+                        </div>
+                        <div class="min-w-0 space-y-1">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <h1 id="perfil-nome" class="text-xl sm:text-2xl font-extrabold tracking-tight truncate">
+                                    Vendedor
+                                </h1>
+                                <span class="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider bg-white/20 border border-white/25 px-2.5 py-0.5 rounded-full">
+                                    <i data-lucide="badge-check" class="w-3 h-3"></i>
+                                    Verificado
+                                </span>
+                            </div>
+                            <p id="perfil-email" class="text-xs sm:text-sm text-emerald-50/90 truncate"></p>
+                            <p id="perfil-nivel-texto" class="text-[11px] font-bold text-amber-200 flex items-center gap-1.5">
+                                <i data-lucide="trophy" class="w-3.5 h-3.5"></i>
+                                Nível Iniciante · Rumo a Vendedor Destaque
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2.5 flex-wrap">
+                        <a
+                            href="anunciar.html"
+                            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white text-emerald-700 hover:bg-emerald-50 text-xs sm:text-sm font-extrabold shadow-md transition active:scale-95"
+                        >
+                            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                            Novo anúncio
+                        </a>
+                        <button
+                            type="button"
+                            id="btn-sair"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs sm:text-sm font-bold transition active:scale-95"
+                        >
+                            <i data-lucide="log-out" class="w-4 h-4"></i>
+                            Sair
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Barra de progresso -->
+                <div class="relative z-10 mt-5 pt-4 border-t border-white/15 space-y-1.5">
+                    <div class="flex items-center justify-between text-[11px] font-bold text-emerald-50">
+                        <span id="progresso-label">Progresso para o selo Vendedor Destaque</span>
+                        <span id="progresso-pct">0%</span>
+                    </div>
+                    <div class="w-full h-2 rounded-full bg-white/20 overflow-hidden">
+                        <div id="progresso-barra" class="h-full rounded-full bg-amber-300 transition-all duration-500" style="width: 10%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- KPIs / Estatísticas -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                <div class="bg-white rounded-3xl border border-slate-100 shadow-sm p-4 sm:p-5 space-y-2">
+                    <div class="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                        <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <p id="stat-vendas" class="text-2xl sm:text-3xl font-extrabold text-slate-900 leading-none">0</p>
+                        <p class="text-xs font-semibold text-slate-500 mt-1">Vendas concluídas</p>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-3xl border border-slate-100 shadow-sm p-4 sm:p-5 space-y-2">
+                    <div class="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                        <i data-lucide="tag" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <p id="stat-ativos" class="text-2xl sm:text-3xl font-extrabold text-slate-900 leading-none">0</p>
+                        <p class="text-xs font-semibold text-slate-500 mt-1">Anúncios ativos</p>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-3xl border border-slate-100 shadow-sm p-4 sm:p-5 space-y-2">
+                    <div class="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                        <i data-lucide="eye" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <p id="stat-views" class="text-2xl sm:text-3xl font-extrabold text-slate-900 leading-none">0</p>
+                        <p class="text-xs font-semibold text-slate-500 mt-1">Visualizações</p>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-3xl border border-slate-100 shadow-sm p-4 sm:p-5 space-y-2">
+                    <div class="w-10 h-10 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center">
+                        <i data-lucide="wallet" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <p id="stat-valor" class="text-xl sm:text-2xl font-extrabold text-emerald-600 leading-none">R$ 0</p>
+                        <p class="text-xs font-semibold text-slate-500 mt-1">Volume anunciado</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Atalhos Rápidos -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
+                <a
+                    href="meus-anuncios.html"
+                    class="card-hover group bg-white rounded-3xl border border-slate-100 hover:border-emerald-200 shadow-sm hover:shadow-lg p-5 flex items-center gap-4"
+                >
+                    <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                        <i data-lucide="layout-list" class="w-6 h-6"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <h2 class="text-sm sm:text-base font-extrabold text-slate-800 group-hover:text-emerald-700 transition">Meus anúncios</h2>
+                        <p class="text-xs text-slate-500">Editar preços, pausar ou marcar como vendido.</p>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-5 h-5 text-slate-300 group-hover:text-emerald-600 transition shrink-0"></i>
+                </a>
+
+                <a
+                    href="anunciar.html"
+                    class="card-hover group bg-white rounded-3xl border border-slate-100 hover:border-blue-200 shadow-sm hover:shadow-lg p-5 flex items-center gap-4"
+                >
+                    <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                        <i data-lucide="rocket" class="w-6 h-6"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <h2 class="text-sm sm:text-base font-extrabold text-slate-800 group-hover:text-blue-700 transition">Publicar novo</h2>
+                        <p class="text-xs text-slate-500">Venda mais rápido alcançando toda a cidade.</p>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-5 h-5 text-slate-300 group-hover:text-blue-600 transition shrink-0"></i>
+                </a>
+
+                <a
+                    href="index.html"
+                    class="card-hover group bg-white rounded-3xl border border-slate-100 hover:border-teal-200 shadow-sm hover:shadow-lg p-5 flex items-center gap-4"
+                >
+                    <div class="w-12 h-12 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
+                        <i data-lucide="store" class="w-6 h-6"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <h2 class="text-sm sm:text-base font-extrabold text-slate-800 group-hover:text-teal-700 transition">Ver vitrine SFS</h2>
+                        <p class="text-xs text-slate-500">Explore os achados mais vistos hoje na cidade.</p>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-5 h-5 text-slate-300 group-hover:text-teal-600 transition shrink-0"></i>
+                </a>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const SUPABASE_URL = 'https://mxwitquvienajhenbalu.supabase.co';
+        const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_wx-CwiU_Fjt0_cui7ovtKw_mOOHn52m';
+        const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+        const elLoading = document.getElementById('estado-loading');
+        const elTelaPerfil = document.getElementById('tela-perfil');
+        const brl = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+
+        function renderIconsSafe() {
+            try {
+                if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                    window.lucide.createIcons();
+                }
+            } catch (_) {}
+        }
+
+        async function carregarEstatisticas(user) {
+            let ativos = 0;
+            let vendas = 0;
+            let views = 0;
+            let volume = 0;
+
+            try {
+                const { data, error } = await sb
+                    .from('anuncios')
+                    .select('id,ativo,status,preco_venda,visualizacoes,views,views_hoje')
+                    .eq('user_id', user.id);
+
+                if (!error && Array.isArray(data)) {
+                    for (const item of data) {
+                        const ehVendido = String(item.status || '').toLowerCase() === 'vendido' || item.ativo === false;
+                        if (ehVendido) vendas += 1;
+                        else ativos += 1;
+
+                        views += Number(item.visualizacoes ?? item.views ?? item.views_hoje ?? 0) || 0;
+                        volume += Number(item.preco_venda || 0) || 0;
+                    }
+                }
+            } catch (_) {}
+
+            document.getElementById('stat-vendas').textContent = String(vendas);
+            document.getElementById('stat-ativos').textContent = String(ativos);
+            document.getElementById('stat-views').textContent = views.toLocaleString('pt-BR');
+            document.getElementById('stat-valor').textContent = brl(volume);
+
+            const meta = 5;
+            const total = vendas + ativos;
+            const pct = Math.min(100, Math.round((total / meta) * 100));
+            document.getElementById('progresso-barra').style.width = `${Math.max(8, pct)}%`;
+            document.getElementById('progresso-pct').textContent = `${pct}%`;
+
+            const nivelEl = document.getElementById('perfil-nivel-texto');
+            const labelEl = document.getElementById('progresso-label');
+            if (vendas >= 5) {
+                nivelEl.innerHTML = `<i data-lucide="crown" class="w-3.5 h-3.5"></i> Vendedor Top SFS · Destaque máximo`;
+                labelEl.textContent = 'Você atingiu o nível máximo de confiança na cidade!';
+            } else if (total >= 2) {
+                nivelEl.innerHTML = `<i data-lucide="star" class="w-3.5 h-3.5"></i> Vendedor em Ascensão · Quase lá`;
+                labelEl.textContent = `Faltam ${Math.max(0, meta - total)} anúncios/vendas para o selo Vendedor Destaque`;
+            } else {
+                nivelEl.innerHTML = `<i data-lucide="trophy" class="w-3.5 h-3.5"></i> Nível Iniciante · Publique para ganhar destaque`;
+                labelEl.textContent = `Publique mais ${Math.max(1, meta - total)} itens para desbloquear o selo Vendedor Destaque`;
+            }
+            renderIconsSafe();
+        }
+
+        function mostrarPerfil(user) {
+            elLoading.classList.add('hidden');
+            elTelaPerfil.classList.remove('hidden');
+
+            const nome = user.user_metadata?.full_name
+                || user.user_metadata?.name
+                || (user.email ? user.email.split('@')[0] : 'Vendedor');
+            const foto = user.user_metadata?.avatar_url || user.user_metadata?.picture || '';
+
+            document.getElementById('perfil-nome').textContent = nome;
+            document.getElementById('perfil-email').textContent = user.email || '';
+
+            const avatarEl = document.getElementById('perfil-avatar');
+            if (foto) {
+                avatarEl.innerHTML = `<img src="${foto}" alt="${nome}" class="w-full h-full object-cover">`;
+            } else {
+                avatarEl.textContent = nome.slice(0, 2).toUpperCase();
+            }
+
+            carregarEstatisticas(user);
+            renderIconsSafe();
+        }
+
+        document.getElementById('btn-sair').addEventListener('click', async () => {
+            await sb.auth.signOut();
+            window.location.href = 'login.html';
+        });
+
+        (async () => {
+            const { data: { session } } = await sb.auth.getSession();
+            if (!session?.user) {
+                window.location.href = 'login.html?next=conta.html';
+                return;
+            }
+            mostrarPerfil(session.user);
+        })();
+
+        renderIconsSafe();
+    </script>
+</body>
+</html>
