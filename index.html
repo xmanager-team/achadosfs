@@ -77,6 +77,30 @@
         .seta-cat {
             transition: transform 0.2s ease;
         }
+
+        /* Spinner elegante combinando com o tema esmeralda/teal */
+        .sfs-spinner-ring {
+            width: 52px;
+            height: 52px;
+            border-radius: 9999px;
+            background: conic-gradient(from 0deg, transparent 0deg 75deg, #10b981 170deg, #0d9488 300deg, #047857 360deg);
+            -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+            mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+            animation: sfsSpin 0.95s linear infinite;
+            box-shadow: 0 0 24px rgba(16, 185, 129, 0.22);
+        }
+        .sfs-spinner-mini {
+            width: 22px;
+            height: 22px;
+            border-radius: 9999px;
+            background: conic-gradient(from 0deg, transparent 0deg 80deg, #0d9488 240deg, #047857 360deg);
+            -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+            mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+            animation: sfsSpin 0.85s linear infinite;
+        }
+        @keyframes sfsSpin {
+            to { transform: rotate(360deg); }
+        }
     </style>
 </head>
 <body class="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-teal-50 text-slate-800 antialiased">
@@ -136,7 +160,7 @@
             </button>
         </div>
 
-        <div id="estado-lista" class="hidden items-center gap-2 text-xs text-slate-500"></div>
+        <div id="estado-lista" class="hidden"></div>
 
         <!-- Seções de anúncios em 100% da largura do container -->
         <div id="secoes-anuncios" class="space-y-6 min-w-0"></div>
@@ -195,6 +219,7 @@
         const CACHE_TTL_MS = 60 * 1000;
         const CAT_CACHE_TTL_MS = 5 * 60 * 1000;
         const LOTE_INFINITO_HOJE = 10;
+        const LOTTIE_SEM_RESULTADO_URL = 'https://lottie.host/embed/f35154fe-a07b-418d-b2a9-95cef2e48db3/WjiC99zSUU.lottie';
 
         // Cliente Supabase compartilhado para persistir a sessão do OAuth no localStorage
         const sb = window.supabase?.createClient
@@ -296,6 +321,7 @@
         let observerInfinito = null;
         let itensHojeOrdenados = [];
         let renderizadosHojeCount = 0;
+        let carregandoLoteHoje = false;
 
         let arvoreCategorias = {};
 
@@ -577,19 +603,54 @@
             } catch (_) {}
         }
 
-        function setStatus(texto, carregando = false) {
+        function setLoadingPrincipal(ativo) {
             const status = document.getElementById('estado-lista');
-            if (carregando) {
-                status.className = 'inline-flex items-center gap-2 text-xs text-slate-500';
-                status.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 text-emerald-600 animate-spin"></i>`;
-                renderIconsSafe();
-            } else if (texto) {
-                status.className = 'inline-flex items-center gap-2 text-xs text-slate-500';
-                status.innerHTML = `<span>${texto}</span>`;
+            if (!status) return;
+            if (ativo) {
+                status.className = 'flex flex-col items-center justify-center py-14 gap-3';
+                status.innerHTML = `
+                    <div class="relative flex items-center justify-center">
+                        <div class="sfs-spinner-ring"></div>
+                        <span class="absolute w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
+                    </div>
+                    <p class="text-xs font-bold tracking-wide text-emerald-900/75">Carregando achados...</p>
+                `;
             } else {
-                status.className = 'hidden items-center gap-2 text-xs text-slate-500';
+                status.className = 'hidden';
                 status.innerHTML = '';
             }
+        }
+
+        function renderizarSemCorrespondencia(mensagem = 'Nenhum anúncio encontrado para esse filtro.') {
+            const container = document.getElementById('secoes-anuncios');
+            container.innerHTML = `
+                <div class="bg-white/90 border border-emerald-100 rounded-3xl shadow-sm px-6 py-10 flex flex-col items-center justify-center text-center gap-3">
+                    <div class="w-full max-w-[230px] h-[170px] rounded-2xl overflow-hidden bg-slate-50/80 border border-slate-100">
+                        <iframe
+                            src="${LOTTIE_SEM_RESULTADO_URL}"
+                            title="Nenhum anúncio encontrado"
+                            class="w-full h-full border-0 pointer-events-none"
+                            loading="lazy"
+                        ></iframe>
+                    </div>
+                    <div class="space-y-1">
+                        <h2 class="text-base sm:text-lg font-extrabold text-slate-800">${mensagem}</h2>
+                        <p class="text-xs sm:text-sm text-slate-500 max-w-sm">
+                            Tente outra palavra-chave, mude o bairro ou limpe os filtros ativos.
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        id="btn-limpar-sem-resultado"
+                        class="mt-1 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition"
+                    >
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                        Ver todos os anúncios
+                    </button>
+                </div>
+            `;
+            document.getElementById('btn-limpar-sem-resultado')?.addEventListener('click', voltarAoIndexPuro);
+            renderIconsSafe();
         }
 
         function aplicarCategoriaFiltro(nome, temSub = false) {
@@ -857,9 +918,11 @@
                 observerInfinito.disconnect();
                 observerInfinito = null;
             }
+            carregandoLoteHoje = false;
         }
 
         function carregarMaisHoje() {
+            if (carregandoLoteHoje) return;
             const gridHoje = document.getElementById('grid-vistos-hoje');
             const sentinela = document.getElementById('sentinela-hoje');
             if (!gridHoje || !sentinela) return;
@@ -870,6 +933,7 @@
                 return;
             }
 
+            carregandoLoteHoje = true;
             const proximoLote = itensHojeOrdenados.slice(
                 renderizadosHojeCount,
                 renderizadosHojeCount + LOTE_INFINITO_HOJE
@@ -881,6 +945,7 @@
                 proximoLote.map((item) => renderizarCard(item, '', true)).join('')
             );
             renderIconsSafe();
+            carregandoLoteHoje = false;
 
             if (renderizadosHojeCount >= itensHojeOrdenados.length) {
                 sentinela.remove();
@@ -899,7 +964,7 @@
                         carregarMaisHoje();
                     }
                 },
-                { rootMargin: '320px 0px' }
+                { rootMargin: '420px 0px' }
             );
             observerInfinito.observe(sentinela);
         }
@@ -955,12 +1020,12 @@
             const modoFiltrado = Boolean(tipoAtivo || categoriaAtiva || buscaAtiva);
 
             if (!itens.length) {
-                container.innerHTML = '';
-                setStatus('Nenhum anúncio encontrado para esse filtro.');
+                setLoadingPrincipal(false);
+                renderizarSemCorrespondencia();
                 return;
             }
 
-            setStatus('');
+            setLoadingPrincipal(false);
 
             const porData = [...itens].sort(
                 (a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)
@@ -990,11 +1055,15 @@
                 return;
             }
 
-            const comViewsHoje = itens
+            // Praticamente todos os itens em "Mais vistos hoje":
+            // primeiro os que têm views hoje (do maior pro menor), depois os demais por data.
+            const comViews = itens
                 .filter((item) => getViewsHoje(item) > 0)
                 .sort((a, b) => getViewsHoje(b) - getViewsHoje(a));
+            const idsComViews = new Set(comViews.map((i) => String(i.id)));
+            const restantes = porData.filter((item) => !idsComViews.has(String(item.id)));
 
-            itensHojeOrdenados = comViewsHoje.length ? comViewsHoje : [...porData];
+            itensHojeOrdenados = [...comViews, ...restantes];
             renderizadosHojeCount = 0;
 
             const inicialHoje = itensHojeOrdenados.slice(0, LOTE_INFINITO_HOJE);
@@ -1045,8 +1114,9 @@
                         ${inicialHoje.map((item) => renderizarCard(item, '', true)).join('')}
                     </div>
                     ${renderizadosHojeCount < itensHojeOrdenados.length ? `
-                        <div id="sentinela-hoje" class="h-8 flex items-center justify-center">
-                            <i data-lucide="loader-2" class="w-4 h-4 text-teal-600 animate-spin"></i>
+                        <div id="sentinela-hoje" class="py-6 flex items-center justify-center gap-2.5">
+                            <div class="sfs-spinner-mini"></div>
+                            <span class="text-xs font-bold text-teal-900/70">Carregando mais anúncios...</span>
                         </div>
                     ` : ''}
                 </section>
@@ -1118,9 +1188,9 @@
             if (cached) {
                 ultimoItensBase = cached;
                 renderizarGrid(cached);
-                setStatus('', true);
+                setLoadingPrincipal(false);
             } else {
-                setStatus('', true);
+                setLoadingPrincipal(true);
             }
 
             try {
@@ -1134,10 +1204,13 @@
                 renderizarGrid(itens);
             } catch (err) {
                 if (seq !== reqSeq) return;
+                setLoadingPrincipal(false);
                 if (!cached) {
-                    setStatus(`Não foi possível carregar os itens: ${err.message}`);
-                } else {
-                    setStatus('');
+                    document.getElementById('secoes-anuncios').innerHTML = `
+                        <div class="bg-white border border-rose-100 rounded-3xl p-6 text-center text-xs sm:text-sm text-rose-700 font-semibold">
+                            Não foi possível carregar os itens: ${err.message}
+                        </div>
+                    `;
                 }
             }
         }
