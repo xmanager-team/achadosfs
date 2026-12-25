@@ -23,23 +23,27 @@
     }
     .sfs-logo a {
         display: inline-flex;
-        align-items: baseline;
-        font-size: 20px;
-        font-weight: 600;
+        align-items: center;
+        gap: 8px;
+        font-size: 21px;
+        font-weight: 800;
         color: #0f172a;
         text-decoration: none;
-        letter-spacing: -0.02em;
+        letter-spacing: -0.025em;
         white-space: nowrap;
         line-height: 1;
     }
-    .sfs-logo-s {
-        font-family: 'Georgia', 'Times New Roman', serif !important;
-        font-style: italic;
-        font-weight: 900;
-        font-size: 24px;
+    .sfs-logo-icon {
+        width: 30px;
+        height: 30px;
+        flex-shrink: 0;
+        display: block;
+    }
+    .sfs-logo-text-achados {
+        color: #0f172a;
+    }
+    .sfs-logo-text-sfs {
         color: #048f5a;
-        margin: 0 1px;
-        line-height: 1;
     }
 
     /* Busca + Dropdown Inteligente */
@@ -220,6 +224,7 @@
         text-decoration: none;
         cursor: pointer;
         padding: 0;
+        overflow: hidden;
         transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     }
     .sfs-btn-icon:hover,
@@ -231,6 +236,24 @@
     .sfs-btn-icon svg {
         width: 20px;
         height: 20px;
+    }
+    .sfs-btn-icon.sfs-conta-logado {
+        border: 2px solid #048f5a;
+        background: #048f5a;
+        color: #ffffff;
+        font-size: 15px;
+        font-weight: 800;
+    }
+    .sfs-btn-icon.sfs-conta-logado:hover {
+        border-color: #037a4c;
+        background: #037a4c;
+        color: #ffffff;
+    }
+    .sfs-conta-foto {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
     }
     .sfs-badge {
         position: absolute;
@@ -356,7 +379,21 @@
 <header class="sfs-header">
     <div class="sfs-header-inner">
         <div class="sfs-logo">
-            <a href="index.html" aria-label="AchadoSfs Início">Achado<span class="sfs-logo-s">S</span>fs</a>
+            <a href="index.html" aria-label="AchadosSfs Início">
+                <svg class="sfs-logo-icon" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="sfsPinGrad" x1="6" y1="2" x2="34" y2="42" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#34d399"/>
+                            <stop offset="55%" stop-color="#10b981"/>
+                            <stop offset="100%" stop-color="#047857"/>
+                        </linearGradient>
+                    </defs>
+                    <path d="M20 2C11.163 2 4 9.163 4 18C4 28.25 17.6 40.35 19.22 41.74C19.67 42.12 20.33 42.12 20.78 41.74C22.4 40.35 36 28.25 36 18C36 9.163 28.837 2 20 2Z" fill="url(#sfsPinGrad)"/>
+                    <circle cx="19" cy="17.5" r="7" stroke="#ffffff" stroke-width="2.8" fill="none"/>
+                    <path d="M24.2 22.7L28.5 27" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/>
+                </svg>
+                <span><span class="sfs-logo-text-achados">Achados</span><span class="sfs-logo-text-sfs">Sfs</span></span>
+            </a>
         </div>
 
         <div class="sfs-search-wrap" id="sfs-search-wrap">
@@ -371,7 +408,7 @@
                     name="q"
                     maxlength="60"
                     autocomplete="off"
-                    placeholder="Buscar em AchadoSfs..."
+                    placeholder="O que você está buscando?"
                     aria-label="Buscar anúncios"
                 >
             </form>
@@ -462,13 +499,38 @@
         const menuAuthLink = document.getElementById('sfs-menu-auth-link');
         const menuBtnSair = document.getElementById('sfs-menu-btn-sair');
 
-        // Estado de Login (Entrar vs Sair em vermelho)
+        const ICONE_PERFIL_PADRAO = `
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+        `;
+
+        // Estado de Login (Foto real / Inicial do nome / Entrar vs Sair em vermelho)
         function aplicarEstadoAuth(user) {
             if (user) {
+                const meta = user.user_metadata || {};
+                const foto = meta.avatar_url || meta.picture || '';
+                const nome = String(meta.full_name || meta.name || user.email || 'U').trim();
+                const inicial = nome.charAt(0).toUpperCase() || 'U';
+
                 if (linkConta) {
                     linkConta.href = 'minha-conta.html';
-                    linkConta.title = 'Minha conta';
+                    linkConta.title = nome || 'Minha conta';
                     linkConta.setAttribute('aria-label', 'Minha conta');
+                    linkConta.classList.add('sfs-conta-logado');
+
+                    if (foto) {
+                        linkConta.innerHTML = `<img src="${escapar(foto)}" alt="${escapar(nome)}" class="sfs-conta-foto" referrerpolicy="no-referrer">`;
+                        const img = linkConta.querySelector('img');
+                        if (img) {
+                            img.onerror = () => {
+                                linkConta.textContent = inicial;
+                            };
+                        }
+                    } else {
+                        linkConta.textContent = inicial;
+                    }
                 }
                 if (linkAnunciar) linkAnunciar.href = 'anunciar.html';
                 if (menuAuthLink) menuAuthLink.style.display = 'none';
@@ -478,6 +540,8 @@
                     linkConta.href = 'entrar.html?next=minha-conta.html';
                     linkConta.title = 'Entrar / Conta';
                     linkConta.setAttribute('aria-label', 'Entrar na conta');
+                    linkConta.classList.remove('sfs-conta-logado');
+                    linkConta.innerHTML = ICONE_PERFIL_PADRAO;
                 }
                 if (linkAnunciar) linkAnunciar.href = 'entrar.html?next=anunciar.html';
                 if (menuAuthLink) menuAuthLink.style.display = 'block';
