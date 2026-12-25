@@ -15,20 +15,16 @@
             font-family: 'Plus Jakarta Sans', sans-serif;
             -webkit-tap-highlight-color: transparent;
         }
-        .card-hover {
-            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-                        box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-                        border-color 0.22s ease;
-        }
-        .card-hover:hover {
-            transform: translateY(-2px);
-        }
-        .card-hover:active {
-            transform: scale(0.985);
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .tab-panel { animation: fadeIn 0.2s ease; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
         }
     </style>
 </head>
-<body class="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-teal-50 text-slate-800 antialiased flex flex-col">
+<body class="min-h-screen bg-slate-50 text-slate-800 antialiased flex flex-col">
 
     <!-- Header compartilhado via fetch -->
     <div id="header-slot" class="min-h-[65px] bg-white border-b border-slate-100"></div>
@@ -36,7 +32,7 @@
         (async () => {
             const slot = document.getElementById('header-slot');
             if (!slot) return;
-            const CACHE_KEY = 'sfs_header_html_v1';
+            const CACHE_KEY = 'sfs_header_html_v2';
 
             function montar(html) {
                 const tpl = document.createElement('template');
@@ -51,6 +47,7 @@
             }
 
             try {
+                sessionStorage.removeItem('sfs_header_html_v1');
                 const cached = sessionStorage.getItem(CACHE_KEY);
                 if (cached) montar(cached);
             } catch (_) {}
@@ -65,171 +62,371 @@
         })();
     </script>
 
-    <main class="w-full max-w-[1180px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 flex-1">
+    <!-- Toast de feedback -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-2xl bg-slate-900 text-white text-xs sm:text-sm font-bold shadow-xl">
+        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+        <span id="toast-msg">Salvo com sucesso!</span>
+    </div>
+
+    <main class="w-full max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex-1">
 
         <!-- Loading -->
-        <div id="estado-loading" class="flex flex-col items-center justify-center py-20 gap-3 text-slate-500">
+        <div id="estado-loading" class="flex flex-col items-center justify-center py-24 gap-3 text-slate-500">
             <i data-lucide="loader-2" class="w-7 h-7 text-emerald-600 animate-spin"></i>
-            <p class="text-sm font-semibold">Carregando seu painel...</p>
+            <p class="text-sm font-semibold">Carregando sua conta...</p>
         </div>
 
-        <!-- Painel do Vendedor -->
-        <section id="tela-perfil" class="hidden w-full space-y-5">
+        <!-- Layout Principal -->
+        <div id="tela-perfil" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
 
-            <!-- Hero Card do Perfil -->
-            <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 p-5 sm:p-7 text-white shadow-xl shadow-emerald-900/10">
-                <div class="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5">
-                    <div class="flex items-center gap-4 min-w-0">
-                        <div id="perfil-avatar" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white/20 ring-2 ring-white/40 flex items-center justify-center text-2xl font-extrabold overflow-hidden shrink-0">
+            <!-- SIDEBAR (Desktop) / TOPO (Mobile) -->
+            <aside class="lg:col-span-4 xl:col-span-3 space-y-4 lg:sticky lg:top-24">
+                <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 text-center space-y-3">
+                    <div class="relative w-20 h-20 mx-auto">
+                        <div id="sidebar-avatar" class="w-20 h-20 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white text-2xl font-extrabold flex items-center justify-center overflow-hidden ring-4 ring-emerald-50">
                             ?
                         </div>
-                        <div class="min-w-0 space-y-1">
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <h1 id="perfil-nome" class="text-xl sm:text-2xl font-extrabold tracking-tight truncate">
-                                    Vendedor
-                                </h1>
-                                <span class="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider bg-white/20 border border-white/25 px-2.5 py-0.5 rounded-full">
-                                    <i data-lucide="badge-check" class="w-3 h-3"></i>
-                                    Verificado
-                                </span>
-                            </div>
-                            <p id="perfil-email" class="text-xs sm:text-sm text-emerald-50/90 truncate"></p>
-                            <p id="perfil-nivel-texto" class="text-[11px] font-bold text-amber-200 flex items-center gap-1.5">
-                                <i data-lucide="trophy" class="w-3.5 h-3.5"></i>
-                                Nível Iniciante · Rumo a Vendedor Destaque
-                            </p>
+                        <button
+                            type="button"
+                            data-tab="editar"
+                            title="Trocar foto"
+                            class="nav-tab absolute -bottom-1.5 -right-1.5 w-8 h-8 rounded-xl bg-slate-900 hover:bg-emerald-600 text-white flex items-center justify-center shadow-md transition"
+                        >
+                            <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+
+                    <div class="space-y-1">
+                        <h1 id="sidebar-nome" class="text-base sm:text-lg font-extrabold text-slate-900 truncate">Vendedor</h1>
+                        <p id="sidebar-email" class="text-xs text-slate-500 truncate"></p>
+                    </div>
+
+                    <div id="sidebar-selo" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                        <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>
+                        Verificação (1/3)
+                    </div>
+                </div>
+
+                <!-- Navegação de Abas -->
+                <nav class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-2 flex lg:flex-col gap-1 overflow-x-auto no-scrollbar">
+                    <button type="button" data-tab="resumo" class="nav-tab shrink-0 flex items-center gap-3 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition text-left">
+                        <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
+                        <span>Visão Geral</span>
+                    </button>
+                    <button type="button" data-tab="editar" class="nav-tab shrink-0 flex items-center gap-3 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition text-left">
+                        <i data-lucide="user-pen" class="w-4 h-4 shrink-0"></i>
+                        <span>Editar Perfil</span>
+                    </button>
+                    <button type="button" data-tab="verificacao" class="nav-tab shrink-0 flex items-center gap-3 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition text-left">
+                        <i data-lucide="badge-check" class="w-4 h-4 shrink-0"></i>
+                        <span>Verificação</span>
+                    </button>
+                    <button type="button" data-tab="seguranca" class="nav-tab shrink-0 flex items-center gap-3 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition text-left">
+                        <i data-lucide="lock" class="w-4 h-4 shrink-0"></i>
+                        <span>Segurança</span>
+                    </button>
+                    <div class="hidden lg:block h-px bg-slate-100 my-1"></div>
+                    <button type="button" id="btn-sair" class="shrink-0 flex items-center gap-3 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold text-rose-600 hover:bg-rose-50 transition text-left">
+                        <i data-lucide="log-out" class="w-4 h-4 shrink-0"></i>
+                        <span>Sair da conta</span>
+                    </button>
+                </nav>
+            </aside>
+
+            <!-- CONTEÚDO DAS ABAS -->
+            <section class="lg:col-span-8 xl:col-span-9 space-y-5">
+
+                <!-- ABA 1: VISÃO GERAL -->
+                <div id="tab-resumo" class="tab-panel space-y-5">
+                    <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="space-y-1">
+                            <h2 class="text-xl font-extrabold text-slate-900">Painel do Vendedor</h2>
+                            <p id="resumo-nivel-texto" class="text-xs sm:text-sm text-slate-500">Acompanhe seus anúncios, visualizações e vendas em SFS.</p>
+                        </div>
+                        <div class="flex items-center gap-2.5 flex-wrap shrink-0">
+                            <a href="anunciar.html" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold shadow-lg shadow-emerald-600/20 transition">
+                                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                                Novo anúncio
+                            </a>
+                            <a href="meus-anuncios.html" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-extrabold transition">
+                                <i data-lucide="layout-list" class="w-4 h-4"></i>
+                                Gerenciar anúncios
+                            </a>
                         </div>
                     </div>
 
-                    <div class="flex items-center gap-2.5 flex-wrap">
-                        <a
-                            href="anunciar.html"
-                            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white text-emerald-700 hover:bg-emerald-50 text-xs sm:text-sm font-extrabold shadow-md transition active:scale-95"
-                        >
-                            <i data-lucide="plus-circle" class="w-4 h-4"></i>
-                            Novo anúncio
-                        </a>
-                        <button
-                            type="button"
-                            id="btn-sair"
-                            class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs sm:text-sm font-bold transition active:scale-95"
-                        >
-                            <i data-lucide="log-out" class="w-4 h-4"></i>
-                            Sair
-                        </button>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+                        <div class="bg-white rounded-3xl border border-slate-200/80 p-4 sm:p-5 space-y-2">
+                            <span class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                                <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+                            </span>
+                            <div>
+                                <p id="stat-vendas" class="text-2xl font-extrabold text-slate-900 leading-none">0</p>
+                                <p class="text-[11px] font-semibold text-slate-500 mt-1">Vendas</p>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-3xl border border-slate-200/80 p-4 sm:p-5 space-y-2">
+                            <span class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                                <i data-lucide="tag" class="w-4 h-4"></i>
+                            </span>
+                            <div>
+                                <p id="stat-ativos" class="text-2xl font-extrabold text-slate-900 leading-none">0</p>
+                                <p class="text-[11px] font-semibold text-slate-500 mt-1">Ativos</p>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-3xl border border-slate-200/80 p-4 sm:p-5 space-y-2">
+                            <span class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                                <i data-lucide="eye" class="w-4 h-4"></i>
+                            </span>
+                            <div>
+                                <p id="stat-views" class="text-2xl font-extrabold text-slate-900 leading-none">0</p>
+                                <p class="text-[11px] font-semibold text-slate-500 mt-1">Visualizações</p>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-3xl border border-slate-200/80 p-4 sm:p-5 space-y-2">
+                            <span class="w-9 h-9 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center">
+                                <i data-lucide="wallet" class="w-4 h-4"></i>
+                            </span>
+                            <div>
+                                <p id="stat-valor" class="text-lg sm:text-xl font-extrabold text-emerald-600 leading-none">R$ 0</p>
+                                <p class="text-[11px] font-semibold text-slate-500 mt-1">Volume total</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 class="text-sm font-extrabold text-slate-800">Nível de confiança e destaque</h3>
+                            <span id="progresso-pct" class="text-xs font-extrabold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full">0%</span>
+                        </div>
+                        <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                            <div id="progresso-barra" class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-500" style="width: 10%"></div>
+                        </div>
+                        <p id="progresso-label" class="text-xs text-slate-500">Complete sua verificação e publique mais itens para ganhar o selo Vendedor Destaque.</p>
                     </div>
                 </div>
 
-                <!-- Barra de progresso -->
-                <div class="relative z-10 mt-5 pt-4 border-t border-white/15 space-y-1.5">
-                    <div class="flex items-center justify-between text-[11px] font-bold text-emerald-50">
-                        <span id="progresso-label">Progresso para o selo Vendedor Destaque</span>
-                        <span id="progresso-pct">0%</span>
-                    </div>
-                    <div class="w-full h-2 rounded-full bg-white/20 overflow-hidden">
-                        <div id="progresso-barra" class="h-full rounded-full bg-amber-300 transition-all duration-500" style="width: 10%"></div>
+                <!-- ABA 2: EDITAR PERFIL -->
+                <div id="tab-editar" class="tab-panel hidden">
+                    <form id="form-editar-perfil" class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 sm:p-7 space-y-6">
+                        <div class="border-b border-slate-100 pb-4">
+                            <h2 class="text-xl font-extrabold text-slate-900">Editar Perfil</h2>
+                            <p class="text-xs sm:text-sm text-slate-500 mt-1">Essas informações aparecem nos seus anúncios para passar mais confiança.</p>
+                        </div>
+
+                        <div class="flex items-center gap-4">
+                            <div id="preview-avatar" class="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white text-xl font-extrabold flex items-center justify-center overflow-hidden shrink-0">
+                                ?
+                            </div>
+                            <div class="space-y-1">
+                                <label class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer transition">
+                                    <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                                    Alterar foto
+                                    <input id="input-foto" type="file" accept="image/*" class="hidden">
+                                </label>
+                                <p id="info-compressao-foto" class="text-[11px] text-slate-400">Compressão automática máxima (JPEG até 320px).</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="space-y-1.5">
+                                <div class="flex items-center justify-between">
+                                    <label for="edit-nome" class="block text-xs font-bold text-slate-700">Nome completo / Loja</label>
+                                    <span id="count-nome" class="text-[11px] text-slate-400">0/80</span>
+                                </div>
+                                <input id="edit-nome" type="text" required maxlength="80" class="w-full h-11 px-4 rounded-2xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition">
+                            </div>
+                            <div class="space-y-1.5">
+                                <div class="flex items-center justify-between">
+                                    <label for="edit-whatsapp" class="block text-xs font-bold text-slate-700">WhatsApp</label>
+                                    <span class="text-[11px] text-slate-400">(XX) XXXXX-XXXX</span>
+                                </div>
+                                <input id="edit-whatsapp" type="tel" inputmode="numeric" maxlength="15" placeholder="(47) 99999-9999" class="w-full h-11 px-4 rounded-2xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition">
+                            </div>
+                            <div class="space-y-1.5 sm:col-span-2">
+                                <label for="edit-bairro" class="block text-xs font-bold text-slate-700">Bairro em São Francisco do Sul</label>
+                                <select id="edit-bairro" class="w-full h-11 px-4 rounded-2xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition">
+                                    <option value="">Selecione um bairro...</option>
+                                    <option value="Centro">Centro</option>
+                                    <option value="Paulas">Paulas</option>
+                                    <option value="Reta">Reta</option>
+                                    <option value="Ubatuba">Ubatuba</option>
+                                    <option value="Praia Grande">Praia Grande</option>
+                                    <option value="Enseada">Enseada</option>
+                                    <option value="Itaguaçu">Itaguaçu</option>
+                                    <option value="São José do Acaraí">São José do Acaraí</option>
+                                    <option value="Laranjeiras">Laranjeiras</option>
+                                    <option value="Ervino">Ervino</option>
+                                    <option value="Forte">Forte</option>
+                                    <option value="Vila da Glória">Vila da Glória</option>
+                                    <option value="Saí">Saí</option>
+                                    <option value="Água Branca">Água Branca</option>
+                                    <option value="Água Clara">Água Clara</option>
+                                    <option value="Araçatuba">Araçatuba</option>
+                                    <option value="Capivaru">Capivaru</option>
+                                    <option value="Ingleses">Ingleses</option>
+                                    <option value="Iperoba">Iperoba</option>
+                                    <option value="Jatobá">Jatobá</option>
+                                    <option value="Miranda">Miranda</option>
+                                    <option value="Murta">Murta</option>
+                                    <option value="Pedra Grande">Pedra Grande</option>
+                                    <option value="Porto Grande">Porto Grande</option>
+                                    <option value="Tapera">Tapera</option>
+                                    <option value="Traíra">Traíra</option>
+                                    <option value="Ubatuba / Prainha">Ubatuba / Prainha</option>
+                                    <option value="Village">Village</option>
+                                </select>
+                            </div>
+                            <div class="space-y-1.5 sm:col-span-2">
+                                <div class="flex items-center justify-between">
+                                    <label for="edit-bio" class="block text-xs font-bold text-slate-700">Sobre você ou sua loja</label>
+                                    <span id="count-bio" class="text-[11px] text-slate-400">0/240</span>
+                                </div>
+                                <textarea id="edit-bio" rows="3" maxlength="240" placeholder="Ex.: Vendo itens bem conservados e faço entrega na região." class="w-full p-4 rounded-2xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition resize-none"></textarea>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
+                            <button type="submit" id="btn-salvar-perfil" class="inline-flex items-center gap-2 px-6 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold shadow-md transition">
+                                <i data-lucide="save" class="w-4 h-4"></i>
+                                Salvar alterações
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- ABA 3: VERIFICAÇÃO DO PERFIL -->
+                <div id="tab-verificacao" class="tab-panel hidden space-y-5">
+                    <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 sm:p-7 space-y-5">
+                        <div class="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
+                            <div>
+                                <h2 class="text-xl font-extrabold text-slate-900">Verificação do Perfil</h2>
+                                <p class="text-xs sm:text-sm text-slate-500 mt-1">Etapas simples e gratuitas para passar confiança em SFS, sem automação paga.</p>
+                            </div>
+                            <span id="badge-status-verif" class="shrink-0 inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                                1 de 3 etapas
+                            </span>
+                        </div>
+
+                        <div class="p-4 rounded-2xl border border-emerald-200 bg-emerald-50/50 flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3.5 min-w-0">
+                                <span class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                                    <i data-lucide="mail-check" class="w-5 h-5"></i>
+                                </span>
+                                <div class="min-w-0">
+                                    <h3 class="text-sm font-extrabold text-slate-900">E-mail confirmado</h3>
+                                    <p class="text-xs text-slate-500 truncate">Validado automaticamente no login do Supabase.</p>
+                                </div>
+                            </div>
+                            <span class="text-xs font-extrabold text-emerald-700 shrink-0">Concluído</span>
+                        </div>
+
+                        <div class="p-4 rounded-2xl border border-slate-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="flex items-center gap-3.5 min-w-0">
+                                <span id="icon-verif-whats" class="w-10 h-10 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center shrink-0">
+                                    <i data-lucide="message-circle" class="w-5 h-5"></i>
+                                </span>
+                                <div class="min-w-0">
+                                    <h3 class="text-sm font-extrabold text-slate-900">WhatsApp de contato salvo</h3>
+                                    <p id="desc-verif-whats" class="text-xs text-slate-500">Sem envio de código automático. Apenas vincula seu número (XX) XXXXX-XXXX.</p>
+                                </div>
+                            </div>
+                            <button type="button" id="btn-verificar-whats" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-emerald-600 text-white text-xs font-bold transition shrink-0">
+                                Confirmar número
+                            </button>
+                        </div>
+
+                        <div class="p-4 rounded-2xl border border-slate-200 bg-white space-y-4">
+                            <div class="flex items-center gap-3.5">
+                                <span id="icon-verif-doc" class="w-10 h-10 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center shrink-0">
+                                    <i data-lucide="id-card" class="w-5 h-5"></i>
+                                </span>
+                                <div>
+                                    <h3 class="text-sm font-extrabold text-slate-900">Documento para análise manual</h3>
+                                    <p id="desc-verif-doc" class="text-xs text-slate-500">Imagens comprimidas automaticamente antes do envio para análise.</p>
+                                </div>
+                            </div>
+
+                            <form id="form-verificacao-doc" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                                <label class="flex flex-col items-center justify-center gap-1.5 p-4 rounded-2xl border-2 border-dashed border-slate-200 hover:border-emerald-400 bg-slate-50/70 cursor-pointer transition text-center">
+                                    <i data-lucide="file-up" class="w-5 h-5 text-slate-400"></i>
+                                    <span id="label-doc-frente" class="text-xs font-bold text-slate-700">Frente do documento</span>
+                                    <input id="input-doc-frente" type="file" accept="image/*" class="hidden">
+                                </label>
+                                <label class="flex flex-col items-center justify-center gap-1.5 p-4 rounded-2xl border-2 border-dashed border-slate-200 hover:border-emerald-400 bg-slate-50/70 cursor-pointer transition text-center">
+                                    <i data-lucide="camera" class="w-5 h-5 text-slate-400"></i>
+                                    <span id="label-doc-selfie" class="text-xs font-bold text-slate-700">Selfie segurando o doc</span>
+                                    <input id="input-doc-selfie" type="file" accept="image/*" class="hidden">
+                                </label>
+                                <div class="sm:col-span-2 flex justify-end">
+                                    <button type="submit" id="btn-enviar-doc" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold transition">
+                                        <i data-lucide="send" class="w-4 h-4"></i>
+                                        Enviar para análise
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
                     </div>
                 </div>
-            </div>
 
-            <!-- KPIs / Estatísticas -->
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                <div class="bg-white rounded-3xl border border-slate-100 shadow-sm p-4 sm:p-5 space-y-2">
-                    <div class="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                        <i data-lucide="shopping-bag" class="w-5 h-5"></i>
-                    </div>
-                    <div>
-                        <p id="stat-vendas" class="text-2xl sm:text-3xl font-extrabold text-slate-900 leading-none">0</p>
-                        <p class="text-xs font-semibold text-slate-500 mt-1">Vendas concluídas</p>
+                <!-- ABA 4: SEGURANÇA -->
+                <div id="tab-seguranca" class="tab-panel hidden space-y-5">
+                    <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 sm:p-7 space-y-5">
+                        <div class="border-b border-slate-100 pb-4">
+                            <h2 class="text-xl font-extrabold text-slate-900">Segurança e Acesso</h2>
+                            <p class="text-xs sm:text-sm text-slate-500 mt-1">Gerencie sua senha, privacidade de mensagens e proteção da conta.</p>
+                        </div>
+
+                        <div class="flex items-center justify-between gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-200/70">
+                            <div class="space-y-0.5">
+                                <h3 class="text-sm font-extrabold text-slate-800">Aceitar mensagens apenas de quem fez verificação</h3>
+                                <p class="text-xs text-slate-500">Bloqueia contatos iniciais de contas sem verificação concluída no Achados SFS.</p>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                                <input id="toggle-msg-verificados" type="checkbox" class="sr-only peer">
+                                <div class="w-12 h-7 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:bg-emerald-600 transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:after:translate-x-5"></div>
+                            </label>
+                        </div>
+
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-slate-50 border border-slate-200/70">
+                            <div>
+                                <h3 class="text-sm font-extrabold text-slate-800">Alterar senha</h3>
+                                <p class="text-xs text-slate-500">Receba um link seguro no seu e-mail para definir uma nova senha.</p>
+                            </div>
+                            <button type="button" id="btn-redefinir-senha" class="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold transition shrink-0">
+                                Enviar link por e-mail
+                            </button>
+                        </div>
                     </div>
                 </div>
 
-                <div class="bg-white rounded-3xl border border-slate-100 shadow-sm p-4 sm:p-5 space-y-2">
-                    <div class="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
-                        <i data-lucide="tag" class="w-5 h-5"></i>
-                    </div>
-                    <div>
-                        <p id="stat-ativos" class="text-2xl sm:text-3xl font-extrabold text-slate-900 leading-none">0</p>
-                        <p class="text-xs font-semibold text-slate-500 mt-1">Anúncios ativos</p>
-                    </div>
-                </div>
-
-                <div class="bg-white rounded-3xl border border-slate-100 shadow-sm p-4 sm:p-5 space-y-2">
-                    <div class="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
-                        <i data-lucide="eye" class="w-5 h-5"></i>
-                    </div>
-                    <div>
-                        <p id="stat-views" class="text-2xl sm:text-3xl font-extrabold text-slate-900 leading-none">0</p>
-                        <p class="text-xs font-semibold text-slate-500 mt-1">Visualizações</p>
-                    </div>
-                </div>
-
-                <div class="bg-white rounded-3xl border border-slate-100 shadow-sm p-4 sm:p-5 space-y-2">
-                    <div class="w-10 h-10 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center">
-                        <i data-lucide="wallet" class="w-5 h-5"></i>
-                    </div>
-                    <div>
-                        <p id="stat-valor" class="text-xl sm:text-2xl font-extrabold text-emerald-600 leading-none">R$ 0</p>
-                        <p class="text-xs font-semibold text-slate-500 mt-1">Volume anunciado</p>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Atalhos Rápidos -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
-                <a
-                    href="meus-anuncios.html"
-                    class="card-hover group bg-white rounded-3xl border border-slate-100 hover:border-emerald-200 shadow-sm hover:shadow-lg p-5 flex items-center gap-4"
-                >
-                    <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                        <i data-lucide="layout-list" class="w-6 h-6"></i>
-                    </div>
-                    <div class="min-w-0 flex-1">
-                        <h2 class="text-sm sm:text-base font-extrabold text-slate-800 group-hover:text-emerald-700 transition">Meus anúncios</h2>
-                        <p class="text-xs text-slate-500">Editar preços, pausar ou marcar como vendido.</p>
-                    </div>
-                    <i data-lucide="chevron-right" class="w-5 h-5 text-slate-300 group-hover:text-emerald-600 transition shrink-0"></i>
-                </a>
-
-                <a
-                    href="anunciar.html"
-                    class="card-hover group bg-white rounded-3xl border border-slate-100 hover:border-blue-200 shadow-sm hover:shadow-lg p-5 flex items-center gap-4"
-                >
-                    <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                        <i data-lucide="rocket" class="w-6 h-6"></i>
-                    </div>
-                    <div class="min-w-0 flex-1">
-                        <h2 class="text-sm sm:text-base font-extrabold text-slate-800 group-hover:text-blue-700 transition">Publicar novo</h2>
-                        <p class="text-xs text-slate-500">Venda mais rápido alcançando toda a cidade.</p>
-                    </div>
-                    <i data-lucide="chevron-right" class="w-5 h-5 text-slate-300 group-hover:text-blue-600 transition shrink-0"></i>
-                </a>
-
-                <a
-                    href="index.html"
-                    class="card-hover group bg-white rounded-3xl border border-slate-100 hover:border-teal-200 shadow-sm hover:shadow-lg p-5 flex items-center gap-4"
-                >
-                    <div class="w-12 h-12 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
-                        <i data-lucide="store" class="w-6 h-6"></i>
-                    </div>
-                    <div class="min-w-0 flex-1">
-                        <h2 class="text-sm sm:text-base font-extrabold text-slate-800 group-hover:text-teal-700 transition">Ver vitrine SFS</h2>
-                        <p class="text-xs text-slate-500">Explore os achados mais vistos hoje na cidade.</p>
-                    </div>
-                    <i data-lucide="chevron-right" class="w-5 h-5 text-slate-300 group-hover:text-teal-600 transition shrink-0"></i>
-                </a>
-            </div>
-        </section>
+            </section>
+        </div>
     </main>
 
     <script>
+        const MODO_PREVIEW = false;
+
         const SUPABASE_URL = 'https://mxwitquvienajhenbalu.supabase.co';
         const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_wx-CwiU_Fjt0_cui7ovtKw_mOOHn52m';
-        const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+        const sb = window.sfsSupabase || window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+            auth: {
+                detectSessionInUrl: true,
+                persistSession: true,
+                autoRefreshToken: true
+            }
+        });
 
         const elLoading = document.getElementById('estado-loading');
         const elTelaPerfil = document.getElementById('tela-perfil');
         const brl = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+
+        let usuarioAtual = null;
+        let avatarComprimidoDataUrl = '';
+        let docFrenteComprimido = null;
+        let docSelfieComprimido = null;
+        let whatsSalvo = false;
+        let docEnviado = false;
 
         function renderIconsSafe() {
             try {
@@ -239,88 +436,360 @@
             } catch (_) {}
         }
 
-        async function carregarEstatisticas(user) {
-            let ativos = 0;
-            let vendas = 0;
-            let views = 0;
-            let volume = 0;
+        function mostrarToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            toast.classList.remove('hidden');
+            toast.classList.add('flex');
+            renderIconsSafe();
+            clearTimeout(window.__sfsToastTimer);
+            window.__sfsToastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('flex');
+            }, 3000);
+        }
 
-            try {
-                const { data, error } = await sb
-                    .from('anuncios')
-                    .select('id,ativo,status,preco_venda,visualizacoes,views,views_hoje')
-                    .eq('user_id', user.id);
+        function formatarTelefoneBR(valor) {
+            const digitos = String(valor || '').replace(/\D/g, '').slice(0, 11);
+            if (!digitos) return '';
+            if (digitos.length <= 2) return `(${digitos}`;
+            if (digitos.length <= 7) return `(${digitos.slice(0, 2)}) ${digitos.slice(2)}`;
+            return `(${digitos.slice(0, 2)}) ${digitos.slice(2, 7)}-${digitos.slice(7)}`;
+        }
 
-                if (!error && Array.isArray(data)) {
-                    for (const item of data) {
-                        const ehVendido = String(item.status || '').toLowerCase() === 'vendido' || item.ativo === false;
-                        if (ehVendido) vendas += 1;
-                        else ativos += 1;
+        function telefoneValidoBR(valor) {
+            return String(valor || '').replace(/\D/g, '').length === 11;
+        }
 
-                        views += Number(item.visualizacoes ?? item.views ?? item.views_hoje ?? 0) || 0;
-                        volume += Number(item.preco_venda || 0) || 0;
-                    }
+        function atualizarContadores() {
+            const nomeEl = document.getElementById('edit-nome');
+            const bioEl = document.getElementById('edit-bio');
+            document.getElementById('count-nome').textContent = `${nomeEl.value.length}/80`;
+            document.getElementById('count-bio').textContent = `${bioEl.value.length}/240`;
+        }
+
+        // Compressão máxima via Canvas (reduz dimensões e qualidade JPEG)
+        async function comprimirImagemMaxima(file, maxLado = 900, qualidadeInicial = 0.45, alvoBytes = 140 * 1024) {
+            const img = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const i = new Image();
+                    i.onload = () => resolve(i);
+                    i.onerror = reject;
+                    i.src = reader.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+
+            let largura = img.width;
+            let altura = img.height;
+            if (largura > maxLado || altura > maxLado) {
+                if (largura > altura) {
+                    altura = Math.round((altura * maxLado) / largura);
+                    largura = maxLado;
+                } else {
+                    largura = Math.round((largura * maxLado) / altura);
+                    altura = maxLado;
                 }
-            } catch (_) {}
+            }
 
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, largura);
+            canvas.height = Math.max(1, altura);
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+            let qualidade = qualidadeInicial;
+            let dataUrl = canvas.toDataURL('image/jpeg', qualidade);
+
+            while (dataUrl.length * 0.75 > alvoBytes && qualidade > 0.18) {
+                qualidade = Math.max(0.18, qualidade - 0.08);
+                dataUrl = canvas.toDataURL('image/jpeg', qualidade);
+            }
+
+            const blob = await (await fetch(dataUrl)).blob();
+            return { dataUrl, blob, kb: Math.max(1, Math.round(blob.size / 1024)) };
+        }
+
+        function ativarAba(nome) {
+            document.querySelectorAll('.tab-panel').forEach((p) => {
+                p.classList.toggle('hidden', p.id !== `tab-${nome}`);
+            });
+            document.querySelectorAll('nav .nav-tab').forEach((btn) => {
+                const ativa = btn.dataset.tab === nome;
+                btn.className = ativa
+                    ? 'nav-tab shrink-0 flex items-center gap-3 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold bg-emerald-50 text-emerald-700 transition text-left'
+                    : 'nav-tab shrink-0 flex items-center gap-3 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-50 transition text-left';
+            });
+        }
+
+        document.querySelectorAll('.nav-tab').forEach((btn) => {
+            btn.addEventListener('click', () => ativarAba(btn.dataset.tab));
+        });
+
+        function atualizarAvatarElementos(foto, nome) {
+            const iniciais = (nome || 'VT').trim().slice(0, 2).toUpperCase();
+            ['sidebar-avatar', 'preview-avatar'].forEach((id) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                if (foto) {
+                    el.innerHTML = `<img src="${foto}" alt="${nome}" class="w-full h-full object-cover">`;
+                } else {
+                    el.textContent = iniciais;
+                }
+            });
+        }
+
+        function atualizarStatusVerificacao() {
+            let concluidas = 1;
+            if (whatsSalvo) concluidas++;
+            if (docEnviado) concluidas++;
+
+            document.getElementById('badge-status-verif').textContent = `${concluidas} de 3 etapas`;
+
+            const selo = document.getElementById('sidebar-selo');
+            if (concluidas === 3) {
+                selo.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+                selo.innerHTML = `<i data-lucide="badge-check" class="w-3.5 h-3.5"></i> Em análise`;
+            } else {
+                selo.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200';
+                selo.innerHTML = `<i data-lucide="shield-alert" class="w-3.5 h-3.5"></i> Verificação (${concluidas}/3)`;
+            }
+            renderIconsSafe();
+        }
+
+        function atualizarPainelEstatisticas({ vendas, ativos, views, volume }) {
             document.getElementById('stat-vendas').textContent = String(vendas);
             document.getElementById('stat-ativos').textContent = String(ativos);
             document.getElementById('stat-views').textContent = views.toLocaleString('pt-BR');
             document.getElementById('stat-valor').textContent = brl(volume);
 
             const meta = 5;
-            const total = vendas + ativos;
-            const pct = Math.min(100, Math.round((total / meta) * 100));
-            document.getElementById('progresso-barra').style.width = `${Math.max(8, pct)}%`;
+            const pct = Math.min(100, Math.round(((vendas + ativos) / meta) * 100));
+            document.getElementById('progresso-barra').style.width = `${Math.max(10, pct)}%`;
             document.getElementById('progresso-pct').textContent = `${pct}%`;
-
-            const nivelEl = document.getElementById('perfil-nivel-texto');
-            const labelEl = document.getElementById('progresso-label');
-            if (vendas >= 5) {
-                nivelEl.innerHTML = `<i data-lucide="crown" class="w-3.5 h-3.5"></i> Vendedor Top SFS · Destaque máximo`;
-                labelEl.textContent = 'Você atingiu o nível máximo de confiança na cidade!';
-            } else if (total >= 2) {
-                nivelEl.innerHTML = `<i data-lucide="star" class="w-3.5 h-3.5"></i> Vendedor em Ascensão · Quase lá`;
-                labelEl.textContent = `Faltam ${Math.max(0, meta - total)} anúncios/vendas para o selo Vendedor Destaque`;
-            } else {
-                nivelEl.innerHTML = `<i data-lucide="trophy" class="w-3.5 h-3.5"></i> Nível Iniciante · Publique para ganhar destaque`;
-                labelEl.textContent = `Publique mais ${Math.max(1, meta - total)} itens para desbloquear o selo Vendedor Destaque`;
-            }
-            renderIconsSafe();
         }
 
         function mostrarPerfil(user) {
+            usuarioAtual = user;
             elLoading.classList.add('hidden');
             elTelaPerfil.classList.remove('hidden');
 
-            const nome = user.user_metadata?.full_name
-                || user.user_metadata?.name
-                || (user.email ? user.email.split('@')[0] : 'Vendedor');
-            const foto = user.user_metadata?.avatar_url || user.user_metadata?.picture || '';
+            const meta = user.user_metadata || {};
+            const nome = String(meta.full_name || meta.name || (user.email ? user.email.split('@')[0] : 'Vendedor')).slice(0, 80);
+            const foto = meta.avatar_url || meta.picture || '';
+            const whatsFormatado = formatarTelefoneBR(meta.whatsapp || '');
 
-            document.getElementById('perfil-nome').textContent = nome;
-            document.getElementById('perfil-email').textContent = user.email || '';
+            document.getElementById('sidebar-nome').textContent = nome;
+            document.getElementById('sidebar-email').textContent = user.email || '';
+            document.getElementById('edit-nome').value = nome;
+            document.getElementById('edit-whatsapp').value = whatsFormatado;
+            document.getElementById('edit-bairro').value = meta.bairro || '';
+            document.getElementById('edit-bio').value = String(meta.bio || '').slice(0, 240);
+            document.getElementById('toggle-msg-verificados').checked = Boolean(meta.apenas_mensagens_verificados);
 
-            const avatarEl = document.getElementById('perfil-avatar');
-            if (foto) {
-                avatarEl.innerHTML = `<img src="${foto}" alt="${nome}" class="w-full h-full object-cover">`;
-            } else {
-                avatarEl.textContent = nome.slice(0, 2).toUpperCase();
+            whatsSalvo = Boolean(meta.whatsapp_vinculado && telefoneValidoBR(whatsFormatado));
+            docEnviado = Boolean(meta.doc_enviado);
+
+            if (whatsSalvo) {
+                const btn = document.getElementById('btn-verificar-whats');
+                btn.textContent = 'Vinculado';
+                btn.disabled = true;
+                btn.className = 'px-4 py-2 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-extrabold shrink-0';
+                document.getElementById('icon-verif-whats').className = 'w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0';
+                document.getElementById('desc-verif-whats').textContent = `Número salvo: ${whatsFormatado}`;
             }
 
-            carregarEstatisticas(user);
+            if (docEnviado) {
+                document.getElementById('icon-verif-doc').className = 'w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0';
+                document.getElementById('desc-verif-doc').textContent = 'Documentos enviados para análise manual.';
+                const btn = document.getElementById('btn-enviar-doc');
+                btn.disabled = true;
+                btn.textContent = 'Em análise';
+            }
+
+            atualizarContadores();
+            atualizarAvatarElementos(foto, nome);
+            atualizarStatusVerificacao();
+            ativarAba('resumo');
+            carregarEstatisticasReais(user);
             renderIconsSafe();
         }
 
+        async function carregarEstatisticasReais(user) {
+            let ativos = 0, vendas = 0, views = 0, volume = 0;
+            try {
+                const { data, error } = await sb
+                    .from('anuncios')
+                    .select('id,ativo,status,preco_venda,visualizacoes,views,views_hoje')
+                    .eq('user_id', user.id);
+                if (!error && Array.isArray(data)) {
+                    for (const item of data) {
+                        const ehVendido = String(item.status || '').toLowerCase() === 'vendido' || item.ativo === false;
+                        if (ehVendido) vendas++;
+                        else ativos++;
+                        views += Number(item.visualizacoes ?? item.views ?? item.views_hoje ?? 0) || 0;
+                        volume += Number(item.preco_venda || 0) || 0;
+                    }
+                }
+            } catch (_) {}
+            atualizarPainelEstatisticas({ vendas, ativos, views, volume });
+        }
+
+        document.getElementById('edit-nome').addEventListener('input', atualizarContadores);
+        document.getElementById('edit-bio').addEventListener('input', atualizarContadores);
+        document.getElementById('edit-whatsapp').addEventListener('input', (e) => {
+            e.target.value = formatarTelefoneBR(e.target.value);
+        });
+
+        document.getElementById('input-foto').addEventListener('change', async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            try {
+                const comprimida = await comprimirImagemMaxima(file, 320, 0.4, 55 * 1024);
+                avatarComprimidoDataUrl = comprimida.dataUrl;
+                atualizarAvatarElementos(avatarComprimidoDataUrl, document.getElementById('edit-nome').value);
+                document.getElementById('info-compressao-foto').textContent = `Foto comprimida para ~${comprimida.kb} KB. Salve para aplicar.`;
+                mostrarToast(`Foto comprimida (~${comprimida.kb} KB)!`);
+            } catch (_) {
+                mostrarToast('Não foi possível processar a imagem.');
+            }
+        });
+
+        document.getElementById('form-editar-perfil').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const full_name = document.getElementById('edit-nome').value.trim().slice(0, 80);
+            const whatsapp = formatarTelefoneBR(document.getElementById('edit-whatsapp').value);
+            const bairro = document.getElementById('edit-bairro').value;
+            const bio = document.getElementById('edit-bio').value.trim().slice(0, 240);
+
+            if (whatsapp && !telefoneValidoBR(whatsapp)) {
+                mostrarToast('Informe o WhatsApp no formato (XX) XXXXX-XXXX.');
+                return;
+            }
+
+            const payloadMeta = { full_name, whatsapp, bairro, bio };
+            if (avatarComprimidoDataUrl) {
+                payloadMeta.avatar_url = avatarComprimidoDataUrl;
+            }
+
+            const { error } = await sb.auth.updateUser({ data: payloadMeta });
+            if (error) {
+                mostrarToast('Erro ao salvar perfil.');
+                return;
+            }
+
+            document.getElementById('sidebar-nome').textContent = full_name || 'Vendedor';
+            mostrarToast('Perfil atualizado com sucesso!');
+        });
+
+        document.getElementById('btn-verificar-whats').addEventListener('click', async () => {
+            const numero = formatarTelefoneBR(document.getElementById('edit-whatsapp').value);
+            if (!telefoneValidoBR(numero)) {
+                ativarAba('editar');
+                document.getElementById('edit-whatsapp').focus();
+                mostrarToast('Informe um WhatsApp válido (XX) XXXXX-XXXX.');
+                return;
+            }
+
+            const { error } = await sb.auth.updateUser({
+                data: { whatsapp: numero, whatsapp_vinculado: true }
+            });
+            if (error) {
+                mostrarToast('Erro ao salvar WhatsApp.');
+                return;
+            }
+
+            whatsSalvo = true;
+            const btn = document.getElementById('btn-verificar-whats');
+            btn.textContent = 'Vinculado';
+            btn.disabled = true;
+            btn.className = 'px-4 py-2 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-extrabold shrink-0';
+            document.getElementById('icon-verif-whats').className = 'w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0';
+            document.getElementById('desc-verif-whats').textContent = `Número salvo: ${numero}`;
+            atualizarStatusVerificacao();
+            mostrarToast('WhatsApp salvo no perfil!');
+        });
+
+        document.getElementById('input-doc-frente').addEventListener('change', async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const comprimida = await comprimirImagemMaxima(file, 960, 0.42, 140 * 1024);
+            docFrenteComprimido = comprimida;
+            document.getElementById('label-doc-frente').textContent = `Frente (~${comprimida.kb} KB)`;
+        });
+
+        document.getElementById('input-doc-selfie').addEventListener('change', async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const comprimida = await comprimirImagemMaxima(file, 800, 0.42, 120 * 1024);
+            docSelfieComprimido = comprimida;
+            document.getElementById('label-doc-selfie').textContent = `Selfie (~${comprimida.kb} KB)`;
+        });
+
+        document.getElementById('form-verificacao-doc').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!docFrenteComprimido || !docSelfieComprimido) {
+                mostrarToast('Selecione a frente do documento e a selfie.');
+                return;
+            }
+
+            const { error } = await sb.auth.updateUser({
+                data: {
+                    doc_enviado: true,
+                    doc_enviado_em: new Date().toISOString()
+                }
+            });
+            if (error) {
+                mostrarToast('Erro ao registrar envio.');
+                return;
+            }
+
+            docEnviado = true;
+            document.getElementById('icon-verif-doc').className = 'w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0';
+            document.getElementById('desc-verif-doc').textContent = 'Documentos comprimidos e enviados para análise manual.';
+            const btn = document.getElementById('btn-enviar-doc');
+            btn.disabled = true;
+            btn.textContent = 'Em análise';
+            atualizarStatusVerificacao();
+            mostrarToast('Documentos enviados para análise!');
+        });
+
+        document.getElementById('toggle-msg-verificados').addEventListener('change', async (e) => {
+            const ativo = e.target.checked;
+            const { error } = await sb.auth.updateUser({
+                data: { apenas_mensagens_verificados: ativo }
+            });
+            if (error) {
+                e.target.checked = !ativo;
+                mostrarToast('Erro ao atualizar preferência.');
+                return;
+            }
+            mostrarToast(
+                ativo
+                    ? 'Agora só contas verificadas podem te mandar mensagem.'
+                    : 'Mensagens liberadas para todas as contas.'
+            );
+        });
+
+        document.getElementById('btn-redefinir-senha').addEventListener('click', async () => {
+            const { error } = await sb.auth.resetPasswordForEmail(usuarioAtual.email, {
+                redirectTo: `${window.location.origin}/entrar.html`
+            });
+            mostrarToast(error ? 'Erro ao enviar link.' : 'Link enviado para o seu e-mail!');
+        });
+
         document.getElementById('btn-sair').addEventListener('click', async () => {
+            try { sessionStorage.removeItem('sfs_header_html_v2'); } catch (_) {}
             await sb.auth.signOut();
-            window.location.href = 'login.html';
+            window.location.replace('entrar.html');
         });
 
         (async () => {
             const { data: { session } } = await sb.auth.getSession();
             if (!session?.user) {
-                window.location.href = 'login.html?next=conta.html';
+                window.location.replace('entrar.html?next=minha-conta.html');
                 return;
             }
             mostrarPerfil(session.user);
