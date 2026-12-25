@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notificações — Achados SFS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-800 antialiased flex flex-col">
+
+    <!-- Header compartilhado via fetch -->
+    <div id="header-slot" class="min-h-[65px] bg-white border-b border-slate-100 shrink-0"></div>
+    <script>
+        (async () => {
+            const slot = document.getElementById('header-slot');
+            if (!slot) return;
+            const CACHE_KEY = 'sfs_header_html_v2';
+
+            function montar(html) {
+                const tpl = document.createElement('template');
+                tpl.innerHTML = html;
+                const scripts = [...tpl.content.querySelectorAll('script')];
+                slot.replaceWith(tpl.content);
+                scripts.forEach((oldScript) => {
+                    const s = document.createElement('script');
+                    s.textContent = oldScript.textContent;
+                    document.body.appendChild(s);
+                });
+            }
+
+            try {
+                sessionStorage.removeItem('sfs_header_html_v1');
+                const cached = sessionStorage.getItem(CACHE_KEY);
+                if (cached) montar(cached);
+            } catch (_) {}
+
+            try {
+                const res = await fetch('header.html', { cache: 'no-cache' });
+                if (!res.ok) return;
+                const html = await res.text();
+                try { sessionStorage.setItem(CACHE_KEY, html); } catch (_) {}
+                if (!document.querySelector('.sfs-header')) montar(html);
+            } catch (_) {}
+        })();
+    </script>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-2xl bg-slate-900 text-white text-xs sm:text-sm font-bold shadow-xl">
+        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+        <span id="toast-msg">Atualizado!</span>
+    </div>
+
+    <main class="w-full max-w-[900px] mx-auto px-4 sm:px-6 py-6 sm:py-8 flex-1">
+
+        <!-- Loading -->
+        <div id="estado-loading" class="flex flex-col items-center justify-center py-24 gap-3 text-slate-500">
+            <i data-lucide="loader-2" class="w-7 h-7 text-emerald-600 animate-spin"></i>
+            <p class="text-sm font-semibold">Carregando notificações...</p>
+        </div>
+
+        <!-- Conteúdo Principal -->
+        <div id="app-notificacoes" class="hidden space-y-5">
+
+            <!-- Cabeçalho -->
+            <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5">
+                    <span class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                        <i data-lucide="bell" class="w-5 h-5"></i>
+                    </span>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="text-xl font-extrabold text-slate-900">Notificações</h1>
+                            <span id="badge-nao-lidas" class="hidden text-[11px] font-extrabold bg-emerald-600 text-white px-2.5 py-0.5 rounded-full">0</span>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-500">Avisos de mensagens, anúncios e verificação da sua conta.</p>
+                    </div>
+                </div>
+
+                <button
+                    type="button"
+                    id="btn-marcar-todas"
+                    class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold transition shrink-0"
+                >
+                    <i data-lucide="check-check" class="w-4 h-4"></i>
+                    Marcar todas como lidas
+                </button>
+            </div>
+
+            <!-- Filtros -->
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+                <button type="button" data-filtro="todas" class="btn-filtro shrink-0 px-4 py-2 rounded-2xl text-xs font-extrabold transition">Todas</button>
+                <button type="button" data-filtro="nao_lidas" class="btn-filtro shrink-0 px-4 py-2 rounded-2xl text-xs font-extrabold transition">Não lidas</button>
+                <button type="button" data-filtro="mensagem" class="btn-filtro shrink-0 px-4 py-2 rounded-2xl text-xs font-extrabold transition">Mensagens</button>
+                <button type="button" data-filtro="anuncio" class="btn-filtro shrink-0 px-4 py-2 rounded-2xl text-xs font-extrabold transition">Anúncios</button>
+                <button type="button" data-filtro="verificacao" class="btn-filtro shrink-0 px-4 py-2 rounded-2xl text-xs font-extrabold transition">Verificação</button>
+            </div>
+
+            <!-- Lista -->
+            <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">
+                <div id="lista-notificacoes" class="divide-y divide-slate-100"></div>
+
+                <!-- Estado vazio -->
+                <div id="lista-vazia" class="hidden flex flex-col items-center justify-center py-16 px-6 text-center gap-2 text-slate-400">
+                    <span class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-1">
+                        <i data-lucide="bell-off" class="w-7 h-7"></i>
+                    </span>
+                    <p class="text-sm font-bold text-slate-600">Tudo tranquilo por aqui</p>
+                    <p class="text-xs max-w-xs leading-relaxed">Nenhuma notificação neste filtro no momento.</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // false = exige login e usa Supabase real | true = dados de exemplo no HTML Viewer
+        const MODO_PREVIEW = false;
+
+        // ============================================================
+        // Helper unificado de sessão / Supabase
+        // ============================================================
+        const SUPABASE_URL = 'https://mxwitquvienajhenbalu.supabase.co';
+        const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_wx-CwiU_Fjt0_cui7ovtKw_mOOHn52m';
+
+        function obterSupabase() {
+            if (!window.sfsSupabase && window.supabase?.createClient) {
+                window.sfsSupabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+                    auth: {
+                        detectSessionInUrl: true,
+                        persistSession: true,
+                        autoRefreshToken: true
+                    }
+                });
+            }
+            return window.sfsSupabase;
+        }
+
+        function limparHashSessao() {
+            const h = window.location.hash || '';
+            if (h.includes('access_token=') || h.includes('error_description=')) {
+                history.replaceState(null, '', window.location.pathname + window.location.search);
+            }
+        }
+
+        const sb = obterSupabase();
+        if (sb) {
+            sb.auth.onAuthStateChange((event, session) => {
+                if (session?.user) limparHashSessao();
+                document.dispatchEvent(new CustomEvent('sfs:auth-changed', {
+                    detail: { event, session, user: session?.user || null }
+                }));
+            });
+        }
+
+        // ============================================================
+        // Estado da página de Notificações
+        // ============================================================
+        const elLoading = document.getElementById('estado-loading');
+        const elApp = document.getElementById('app-notificacoes');
+        const elLista = document.getElementById('lista-notificacoes');
+        const elVazia = document.getElementById('lista-vazia');
+        const elBadge = document.getElementById('badge-nao-lidas');
+
+        let usuarioAtual = null;
+        let notificacoes = [];
+        let filtroAtual = 'todas';
+        let canalRealtime = null;
+
+        function renderIconsSafe() {
+            try {
+                if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                    window.lucide.createIcons();
+                }
+            } catch (_) {}
+        }
+
+        function mostrarToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            toast.classList.remove('hidden');
+            toast.classList.add('flex');
+            renderIconsSafe();
+            clearTimeout(window.__sfsToastTimer);
+            window.__sfsToastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('flex');
+            }, 2800);
+        }
+
+        function escaparHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function tempoRelativo(iso) {
+            if (!iso) return '';
+            const d = new Date(iso);
+            const diffMin = Math.floor((Date.now() - d.getTime()) / 60000);
+            if (diffMin < 1) return 'Agora';
+            if (diffMin < 60) return `Há ${diffMin} min`;
+            const diffH = Math.floor(diffMin / 60);
+            if (diffH < 24) return `Há ${diffH}h`;
+            return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+        }
+
+        function metaTipo(tipo) {
+            const t = String(tipo || 'sistema').toLowerCase();
+            if (t === 'mensagem') return { icon: 'message-circle', bg: 'bg-blue-50 text-blue-600' };
+            if (t === 'anuncio') return { icon: 'tag', bg: 'bg-amber-50 text-amber-600' };
+            if (t === 'verificacao') return { icon: 'badge-check', bg: 'bg-emerald-50 text-emerald-600' };
+            return { icon: 'bell', bg: 'bg-slate-100 text-slate-600' };
+        }
+
+        function atualizarBotoesFiltro() {
+            document.querySelectorAll('.btn-filtro').forEach((btn) => {
+                const ativo = btn.dataset.filtro === filtroAtual;
+                btn.className = ativo
+                    ? 'btn-filtro shrink-0 px-4 py-2 rounded-2xl text-xs font-extrabold bg-emerald-600 text-white shadow-sm transition'
+                    : 'btn-filtro shrink-0 px-4 py-2 rounded-2xl text-xs font-extrabold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 transition';
+            });
+        }
+
+        function renderizar() {
+            const naoLidas = notificacoes.filter((n) => !n.lida).length;
+            if (naoLidas > 0) {
+                elBadge.textContent = String(naoLidas);
+                elBadge.classList.remove('hidden');
+            } else {
+                elBadge.classList.add('hidden');
+            }
+
+            const filtradas = notificacoes.filter((n) => {
+                if (filtroAtual === 'todas') return true;
+                if (filtroAtual === 'nao_lidas') return !n.lida;
+                return String(n.tipo || '').toLowerCase() === filtroAtual;
+            });
+
+            if (!filtradas.length) {
+                elLista.innerHTML = '';
+                elLista.classList.add('hidden');
+                elVazia.classList.remove('hidden');
+                renderIconsSafe();
+                return;
+            }
+
+            elVazia.classList.add('hidden');
+            elLista.classList.remove('hidden');
+
+            elLista.innerHTML = filtradas.map((n) => {
+                const meta = metaTipo(n.tipo);
+                const naoLida = !n.lida;
+                return `
+                    <div
+                        data-id="${escaparHtml(n.id)}"
+                        class="item-notif p-4 sm:p-5 flex items-start gap-3.5 transition ${naoLida ? 'bg-emerald-50/40' : 'bg-white hover:bg-slate-50/70'}"
+                    >
+                        <span class="w-10 h-10 rounded-2xl ${meta.bg} flex items-center justify-center shrink-0 mt-0.5">
+                            <i data-lucide="${meta.icon}" class="w-5 h-5"></i>
+                        </span>
+
+                        <div class="min-w-0 flex-1 space-y-1">
+                            <div class="flex items-start justify-between gap-2">
+                                <p class="text-sm font-extrabold text-slate-900 leading-snug flex items-center gap-2">
+                                    ${naoLida ? '<span class="w-2 h-2 rounded-full bg-emerald-600 shrink-0"></span>' : ''}
+                                    <span>${escaparHtml(n.titulo || 'Notificação')}</span>
+                                </p>
+                                <span class="text-[11px] font-semibold text-slate-400 shrink-0">${tempoRelativo(n.created_at)}</span>
+                            </div>
+                            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${escaparHtml(n.mensagem || '')}</p>
+                            <div class="flex items-center gap-3 pt-1 flex-wrap">
+                                ${n.link ? `
+                                    <a href="${escaparHtml(n.link)}" class="btn-abrir inline-flex items-center gap-1 text-xs font-extrabold text-emerald-700 hover:underline">
+                                        Abrir
+                                        <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                                    </a>
+                                ` : ''}
+                                ${naoLida ? `
+                                    <button type="button" class="btn-lida text-xs font-bold text-slate-500 hover:text-emerald-700 transition">
+                                        Marcar como lida
+                                    </button>
+                                ` : ''}
+                                <button type="button" class="btn-excluir text-xs font-bold text-slate-400 hover:text-rose-600 transition ml-auto">
+                                    Excluir
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            renderIconsSafe();
+        }
+
+        async function marcarComoLida(id) {
+            const item = notificacoes.find((n) => n.id === id);
+            if (!item || item.lida) return;
+            item.lida = true;
+            renderizar();
+
+            if (!MODO_PREVIEW) {
+                await sb.from('notificacoes').update({ lida: true }).eq('id', id).eq('user_id', usuarioAtual.id);
+            }
+        }
+
+        async function excluirNotificacao(id) {
+            notificacoes = notificacoes.filter((n) => n.id !== id);
+            renderizar();
+
+            if (!MODO_PREVIEW) {
+                await sb.from('notificacoes').delete().eq('id', id).eq('user_id', usuarioAtual.id);
+            }
+            mostrarToast('Notificação removida.');
+        }
+
+        document.querySelectorAll('.btn-filtro').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                filtroAtual = btn.dataset.filtro;
+                atualizarBotoesFiltro();
+                renderizar();
+            });
+        });
+
+        document.getElementById('btn-marcar-todas').addEventListener('click', async () => {
+            const temNaoLida = notificacoes.some((n) => !n.lida);
+            if (!temNaoLida) {
+                mostrarToast('Todas já estão lidas.');
+                return;
+            }
+            notificacoes.forEach((n) => { n.lida = true; });
+            renderizar();
+
+            if (!MODO_PREVIEW) {
+                await sb.from('notificacoes').update({ lida: true }).eq('user_id', usuarioAtual.id).eq('lida', false);
+            }
+            mostrarToast('Todas marcadas como lidas!');
+        });
+
+        elLista.addEventListener('click', (e) => {
+            const card = e.target.closest('.item-notif');
+            if (!card) return;
+            const id = card.dataset.id;
+
+            if (e.target.closest('.btn-lida')) {
+                marcarComoLida(id);
+            } else if (e.target.closest('.btn-excluir')) {
+                excluirNotificacao(id);
+            } else if (e.target.closest('.btn-abrir')) {
+                marcarComoLida(id);
+            }
+        });
+
+        function inscreverRealtime() {
+            if (!sb || canalRealtime) return;
+            canalRealtime = sb
+                .channel(`sfs-notificacoes-${usuarioAtual.id}`)
+                .on(
+                    'postgres_changes',
+                    {
+                        event: 'INSERT',
+                        schema: 'public',
+                        table: 'notificacoes',
+                        filter: `user_id=eq.${usuarioAtual.id}`
+                    },
+                    (payload) => {
+                        const nova = payload.new;
+                        if (!notificacoes.some((n) => n.id === nova.id)) {
+                            notificacoes.unshift(nova);
+                            renderizar();
+                            mostrarToast('Nova notificação recebida!');
+                        }
+                    }
+                )
+                .subscribe();
+        }
+
+        async function iniciar() {
+            atualizarBotoesFiltro();
+
+            if (MODO_PREVIEW) {
+                usuarioAtual = { id: 'preview-user' };
+                notificacoes = [
+                    {
+                        id: 'n1',
+                        tipo: 'mensagem',
+                        titulo: 'Nova mensagem de Marcos Oliveira',
+                        mensagem: 'Ainda está disponível para retirar hoje?',
+                        link: 'mensagens.html',
+                        lida: false,
+                        created_at: new Date(Date.now() - 5 * 60000).toISOString()
+                    },
+                    {
+                        id: 'n2',
+                        tipo: 'anuncio',
+                        titulo: 'Anúncio vencendo em 7 dias',
+                        mensagem: 'Sua Bicicleta Caloi Aro 29 expira em breve. Renove em Meus Anúncios para continuar na vitrine.',
+                        link: 'meus-anuncios.html',
+                        lida: false,
+                        created_at: new Date(Date.now() - 2 * 3600000).toISOString()
+                    },
+                    {
+                        id: 'n3',
+                        tipo: 'verificacao',
+                        titulo: 'WhatsApp vinculado com sucesso',
+                        mensagem: 'Seu número já aparece nos seus anúncios para contato direto.',
+                        link: 'minha-conta.html',
+                        lida: true,
+                        created_at: new Date(Date.now() - 86400000).toISOString()
+                    }
+                ];
+                elLoading.classList.add('hidden');
+                elApp.classList.remove('hidden');
+                renderizar();
+                return;
+            }
+
+            const { data: { session } } = await sb.auth.getSession();
+            if (!session?.user) {
+                window.location.replace('entrar.html?next=notificacoes.html');
+                return;
+            }
+
+            limparHashSessao();
+            usuarioAtual = session.user;
+
+            const { data, error } = await sb
+                .from('notificacoes')
+                .select('id,user_id,tipo,titulo,mensagem,link,lida,created_at')
+                .eq('user_id', usuarioAtual.id)
+                .order('created_at', { ascending: false })
+                .limit(100);
+
+            if (error) {
+                mostrarToast('Erro ao carregar notificações.');
+            } else {
+                notificacoes = Array.isArray(data) ? data : [];
+            }
+
+            elLoading.classList.add('hidden');
+            elApp.classList.remove('hidden');
+            renderizar();
+            inscreverRealtime();
+        }
+
+        iniciar();
+    </script>
+</body>
+</html>
