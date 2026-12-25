@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Categorias — Achados SFS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .card-produto {
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+                        box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+                        border-color 0.25s ease;
+        }
+        .card-produto:active {
+            transform: scale(0.965);
+        }
+        .corpo-card {
+            display: grid;
+            grid-template-rows: auto minmax(2.5rem, auto) auto 1fr;
+            gap: 0.3rem;
+        }
+
+        /* Slider de qualidade (vermelho -> amarelo -> verde) */
+        .slider-qualidade {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 8px;
+            border-radius: 9999px;
+            background: linear-gradient(90deg, #ef4444 0%, #f59e0b 50%, #10b981 100%);
+            outline: none;
+            cursor: pointer;
+        }
+        .slider-qualidade::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 9999px;
+            background: #ffffff;
+            border: 3px solid #0f172a;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+            cursor: grab;
+            transition: transform 0.15s ease;
+        }
+        .slider-qualidade::-webkit-slider-thumb:active {
+            cursor: grabbing;
+            transform: scale(1.15);
+        }
+        .slider-qualidade::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 9999px;
+            background: #ffffff;
+            border: 3px solid #0f172a;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+            cursor: grab;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-teal-50 text-slate-800 antialiased flex flex-col">
+
+    <!-- Header compartilhado -->
+    <div id="header-slot" class="min-h-[65px] bg-white border-b border-slate-100"></div>
+    <script>
+        (async () => {
+            const slot = document.getElementById('header-slot');
+            if (!slot) return;
+            const CACHE_KEY = 'sfs_header_html_v1';
+
+            function montar(html) {
+                const tpl = document.createElement('template');
+                tpl.innerHTML = html;
+                const scripts = [...tpl.content.querySelectorAll('script')];
+                slot.replaceWith(tpl.content);
+                scripts.forEach((oldScript) => {
+                    const s = document.createElement('script');
+                    s.textContent = oldScript.textContent;
+                    document.body.appendChild(s);
+                });
+            }
+
+            try {
+                const cached = sessionStorage.getItem(CACHE_KEY);
+                if (cached) montar(cached);
+            } catch (_) {}
+
+            try {
+                const res = await fetch('header.html', { cache: 'no-cache' });
+                if (!res.ok) return;
+                const html = await res.text();
+                try { sessionStorage.setItem(CACHE_KEY, html); } catch (_) {}
+                if (!document.querySelector('.sfs-header')) montar(html);
+            } catch (_) {}
+        })();
+    </script>
+
+    <main class="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 pt-5 sm:pt-7 lg:pt-8 pb-12 space-y-5 flex-1">
+
+        <!-- Breadcrumb + Título + Busca -->
+        <section class="space-y-3">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+                <nav id="breadcrumb" aria-label="Navegação" class="flex flex-wrap items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-slate-400">
+                    <a href="index.html" class="hover:text-emerald-700 transition">Início</a>
+                    <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-300"></i>
+                    <span class="text-slate-600">Categorias</span>
+                </nav>
+
+                <a
+                    href="index.html"
+                    class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-emerald-700 bg-white/90 hover:bg-white border border-slate-200/80 px-3 py-1.5 rounded-full shadow-sm transition active:scale-95"
+                >
+                    <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                    Vitrine inicial
+                </a>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+                <div class="space-y-0.5">
+                    <h1 id="titulo-categoria" class="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight">
+                        Categorias em SFS
+                    </h1>
+                    <p id="contador-resultados" class="text-xs sm:text-sm font-medium text-slate-500">
+                        Carregando anúncios...
+                    </p>
+                </div>
+
+                <div class="relative w-full sm:w-72">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                    <input
+                        id="input-busca"
+                        type="search"
+                        placeholder="Buscar aqui dentro..."
+                        class="w-full pl-9 pr-4 py-2 rounded-full bg-white border border-slate-200/80 text-xs sm:text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 shadow-sm transition"
+                    >
+                </div>
+            </div>
+
+            <!-- Chips de Categorias / Subcategorias -->
+            <div id="barra-subcategorias" class="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1 -mx-4 px-4 sm:mx-0 sm:px-0"></div>
+        </section>
+
+        <!-- Barra de Filtros -->
+        <section class="flex items-center gap-2 flex-wrap">
+            <div class="relative shrink-0">
+                <select
+                    id="filtro-ordem"
+                    aria-label="Ordenar por"
+                    class="appearance-none h-9 pl-3.5 pr-8 rounded-full bg-white border border-slate-200/80 text-xs font-semibold text-slate-700 shadow-sm focus:outline-none focus:border-emerald-500 cursor-pointer"
+                >
+                    <option value="recentes">Mais recentes</option>
+                    <option value="menor">Menor preço</option>
+                    <option value="maior">Maior preço</option>
+                </select>
+                <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            </div>
+
+            <div class="relative shrink-0">
+                <select
+                    id="filtro-tipo"
+                    aria-label="Filtrar por modalidade"
+                    class="appearance-none h-9 pl-3.5 pr-8 rounded-full bg-white border border-slate-200/80 text-xs font-semibold text-slate-700 shadow-sm focus:outline-none focus:border-emerald-500 cursor-pointer"
+                >
+                    <option value="">Todos os tipos</option>
+                    <option value="venda">Venda</option>
+                    <option value="aluguel">Aluguel</option>
+                    <option value="doacao">Doação</option>
+                </select>
+                <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            </div>
+
+            <div class="relative shrink-0">
+                <select
+                    id="filtro-estado"
+                    aria-label="Filtrar por estado"
+                    class="appearance-none h-9 pl-3.5 pr-8 rounded-full bg-white border border-slate-200/80 text-xs font-semibold text-slate-700 shadow-sm focus:outline-none focus:border-emerald-500 cursor-pointer"
+                >
+                    <option value="">Qualquer estado</option>
+                    <option value="novo">Novo</option>
+                    <option value="seminovo">Seminovo</option>
+                    <option value="usado">Usado</option>
+                </select>
+                <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            </div>
+
+            <div class="relative shrink-0">
+                <select
+                    id="filtro-bairro"
+                    aria-label="Filtrar por bairro"
+                    class="appearance-none h-9 pl-3.5 pr-8 rounded-full bg-white border border-slate-200/80 text-xs font-semibold text-slate-700 shadow-sm focus:outline-none focus:border-emerald-500 cursor-pointer"
+                >
+                    <option value="">Todos os bairros</option>
+                </select>
+                <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            </div>
+
+            <!-- Filtro de Qualidade (Slider Vermelho -> Verde) -->
+            <div class="h-9 px-3.5 rounded-full bg-white border border-slate-200/80 shadow-sm inline-flex items-center gap-2.5 shrink-0">
+                <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 whitespace-nowrap">
+                    <span id="dot-qualidade" class="w-2.5 h-2.5 rounded-full bg-red-500"></span>
+                    Qualidade
+                </span>
+                <input
+                    id="filtro-qualidade"
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="5"
+                    value="0"
+                    aria-label="Qualidade mínima"
+                    class="slider-qualidade w-28 sm:w-36"
+                >
+                <span id="valor-qualidade" class="text-xs font-extrabold tabular-nums text-slate-600 min-w-[3.4rem] text-right">
+                    0%+
+                </span>
+            </div>
+
+            <button
+                type="button"
+                id="btn-limpar-filtros"
+                class="hidden shrink-0 h-9 px-3.5 rounded-full bg-rose-50 hover:bg-rose-100 border border-rose-200/70 text-xs font-bold text-rose-600 inline-flex items-center gap-1.5 transition active:scale-95"
+            >
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                Limpar
+            </button>
+        </section>
+
+        <!-- Grade de Anúncios -->
+        <section id="grid-anuncios" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5 sm:gap-5 items-stretch"></section>
+
+        <!-- Estado vazio -->
+        <section
+            id="estado-vazio"
+            class="hidden w-full bg-white rounded-3xl border border-slate-100 shadow-sm p-8 sm:p-12 text-center space-y-3"
+        >
+            <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 mx-auto flex items-center justify-center">
+                <i data-lucide="search-x" class="w-6 h-6"></i>
+            </div>
+            <div class="space-y-1">
+                <h2 class="text-sm sm:text-base font-extrabold text-slate-800">Nenhum anúncio encontrado</h2>
+                <p class="text-xs sm:text-sm text-slate-500">Tente reduzir a qualidade mínima ou limpar os filtros.</p>
+            </div>
+            <button
+                type="button"
+                id="btn-limpar-vazio"
+                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition active:scale-95"
+            >
+                Limpar filtros
+            </button>
+        </section>
+    </main>
+
+    <script>
+        const SUPABASE_URL = 'https://mxwitquvienajhenbalu.supabase.co';
+        const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_wx-CwiU_Fjt0_cui7ovtKw_mOOHn52m';
+        const LIMITE_MESES_ANUNCIO = 3;
+        const CAT_CACHE_TTL_MS = 5 * 60 * 1000;
+
+        const CATEGORIAS_FALLBACK = [
+            { id: 'fb-elet', nome: 'Eletrônicos', slug: 'eletronicos', parent_id: null, aliases: ['eletronicos', 'celulares'], ordem: 1 },
+            { id: 'fb-bebe', nome: 'Bebês', slug: 'bebes', parent_id: null, aliases: ['bebes'], ordem: 2 },
+            { id: 'fb-espo', nome: 'Esporte', slug: 'esporte', parent_id: null, aliases: ['praia e esporte'], ordem: 3 },
+            { id: 'fb-mov', nome: 'Móveis', slug: 'moveis', parent_id: null, aliases: ['moveis'], ordem: 4 },
+            { id: 'fb-ferr', nome: 'Ferramentas', slug: 'ferramentas', parent_id: null, aliases: [], ordem: 5 },
+            { id: 'fb-roup', nome: 'Roupas', slug: 'roupas', parent_id: null, aliases: [], ordem: 6 },
+            { id: 'fb-livr', nome: 'Livros', slug: 'livros', parent_id: null, aliases: [], ordem: 7 },
+            { id: 'fb-out', nome: 'Outros', slug: 'outros', parent_id: null, aliases: [], ordem: 8 }
+        ];
+
+        const FOTOS_GENERICAS_POR_CATEGORIA = {
+            'Eletrônicos': 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=700&q=80',
+            'Celulares': 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=700&q=80',
+            'Móveis': 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=700&q=80',
+            'Esporte': 'https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=700&q=80',
+            'Praia e Esporte': 'https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=700&q=80',
+            'Ferramentas': 'https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=700&q=80',
+            'Bebês': 'https://images.unsplash.com/photo-1519689680058-324335c77eba?auto=format&fit=crop&w=700&q=80',
+            'Roupas': 'https://images.unsplash.com/photo-1522771930-78848d9293e8?auto=format&fit=crop&w=700&q=80',
+            'Livros': 'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=700&q=80',
+            'Outros': 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=700&q=80'
+        };
+
+        const params = new URLSearchParams(window.location.search);
+        const estado = {
+            cat: (params.get('cat') || params.get('categoria') || '').trim(),
+            sub: (params.get('sub') || '').trim(),
+            tipo: (params.get('tipo') || '').trim(),
+            estado: (params.get('estado') || '').trim(),
+            bairro: (params.get('bairro') || '').trim(),
+            qualidade: Math.max(0, Math.min(100, Number(params.get('qualidade') || 0) || 0)),
+            ordem: params.get('ordem') || 'recentes',
+            q: (params.get('q') || '').trim()
+        };
+
+        let arvoreCategorias = {};
+        let todosAnuncios = [];
+
+        const brl = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+        const brlCompleto = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        const normalizar = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
+        function corQualidade(val) {
+            const v = Math.max(0, Math.min(100, Number(val) || 0));
+            let r, g, b;
+            if (v <= 50) {
+                const t = v / 50;
+                r = 239;
+                g = Math.round(68 + (158 - 68) * t);
+                b = Math.round(68 + (11 - 68) * t);
+            } else {
+                const t = (v - 50) / 50;
+                r = Math.round(245 + (16 - 245) * t);
+                g = Math.round(158 + (185 - 158) * t);
+                b = Math.round(11 + (129 - 11) * t);
+            }
+            return `rgb(${r}, ${g}, ${b})`;
+        }
+
+        function atualizarIndicadorQualidade() {
+            const input = document.getElementById('filtro-qualidade');
+            const label = document.getElementById('valor-qualidade');
+            const dot = document.getElementById('dot-qualidade');
+            if (!input || !label || !dot) return;
+            const v = estado.qualidade;
+            const cor = corQualidade(v);
+            input.value = String(v);
+            label.textContent = v > 0 ? `${v}%+` : '0%+';
+            label.style.color = v > 0 ? cor : '#475569';
+            dot.style.background = cor;
+        }
+
+        function renderIconsSafe() {
+            try {
+                if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                    window.lucide.createIcons();
+                }
+            } catch (_) {}
+        }
+
+        function isExpirado(createdAt) {
+            if (!createdAt) return false;
+            const d = new Date(createdAt);
+            if (Number.isNaN(d.getTime())) return false;
+            const limite = new Date(d);
+            limite.setMonth(limite.getMonth() + LIMITE_MESES_ANUNCIO);
+            return new Date() >= limite;
+        }
+
+        function paginaPorTipo(tipo) {
+            if (tipo === 'aluguel') return 'aluguel.html';
+            if (tipo === 'doacao') return 'doacao.html';
+            return 'produto.html';
+        }
+
+        function construirArvoreCategorias(rows) {
+            const lista = Array.isArray(rows) ? rows : [];
+            const porId = new Map();
+            const raiz = {};
+
+            for (const row of lista) {
+                if (!row || !row.nome) continue;
+                porId.set(String(row.id), {
+                    id: String(row.id),
+                    nome: String(row.nome).trim(),
+                    slug: String(row.slug || '').trim(),
+                    parent_id: row.parent_id ? String(row.parent_id) : null,
+                    aliases: Array.isArray(row.aliases) ? row.aliases : [],
+                    ordem: Number(row.ordem ?? 0),
+                    sub: {}
+                });
+            }
+
+            const ordenados = [...porId.values()].sort(
+                (a, b) => (a.ordem - b.ordem) || a.nome.localeCompare(b.nome, 'pt-BR')
+            );
+
+            for (const no of ordenados) {
+                if (no.parent_id && porId.has(no.parent_id)) {
+                    porId.get(no.parent_id).sub[no.nome] = no;
+                } else {
+                    raiz[no.nome] = no;
+                }
+            }
+            arvoreCategorias = raiz;
+        }
+
+        function buscarNoNo(nomeAlvo, mapa = arvoreCategorias, caminho = []) {
+            const alvo = normalizar(nomeAlvo);
+            if (!alvo) return null;
+            for (const [chave, no] of Object.entries(mapa)) {
+                const novoCaminho = [...caminho, chave];
+                const aliases = [chave, no.slug, ...(no.aliases || [])].map(normalizar).filter(Boolean);
+                if (aliases.includes(alvo)) return { nome: chave, no, caminho: novoCaminho };
+                if (no.sub && Object.keys(no.sub).length) {
+                    const achado = buscarNoNo(nomeAlvo, no.sub, novoCaminho);
+                    if (achado) return achado;
+                }
+            }
+            return null;
+        }
+
+        function coletarTermosNo(no, nome) {
+            const termos = [nome, no?.slug, ...(no?.aliases || [])].map(normalizar).filter(Boolean);
+            if (no?.sub) {
+                for (const [subNome, subNo] of Object.entries(no.sub)) {
+                    termos.push(...coletarTermosNo(subNo, subNome));
+                }
+            }
+            return [...new Set(termos)];
+        }
+
+        function normalizarAnuncio(row) {
+            const tipo = row.tipo || 'venda';
+            const precoOrdenacao = tipo === 'aluguel'
+                ? Number(row.precos_aluguel?.diaria ?? row.preco_diaria ?? row.preco_venda ?? 0)
+                : tipo === 'doacao'
+                    ? 0
+                    : Number(row.preco_venda || 0);
+
+            const info = buscarNoNo(row.categoria);
+            const chaveFoto = info?.caminho?.[0] || row.categoria;
+            const foto = FOTOS_GENERICAS_POR_CATEGORIA[chaveFoto] || FOTOS_GENERICAS_POR_CATEGORIA['Outros'];
+
+            return {
+                id: String(row.id ?? row.slug ?? ''),
+                slug: String(row.slug || ''),
+                nome: row.nome || 'Produto sem título',
+                descricao: String(row.descricao || '').trim(),
+                categoria: row.categoria || 'Outros',
+                subcategoria: row.subcategoria || '',
+                bairro: row.bairro || 'SFS',
+                tipo,
+                estado: row.estado || 'seminovo',
+                conservacao: Math.max(0, Math.min(100, Number(row.conservacao ?? 80))),
+                preco_novo: Number(row.preco_novo || 0),
+                preco_venda: Number(row.preco_venda || 0),
+                caucao: Number(row.caucao || 0),
+                precos_aluguel: row.precos_aluguel || null,
+                precoOrdenacao,
+                foto,
+                created_at: row.created_at || ''
+            };
+        }
+
+        function atualizarURL() {
+            const url = new URL(window.location.href);
+            url.searchParams.delete('categoria');
+            if (estado.cat) url.searchParams.set('cat', estado.cat); else url.searchParams.delete('cat');
+            if (estado.sub) url.searchParams.set('sub', estado.sub); else url.searchParams.delete('sub');
+            if (estado.tipo) url.searchParams.set('tipo', estado.tipo); else url.searchParams.delete('tipo');
+            if (estado.estado) url.searchParams.set('estado', estado.estado); else url.searchParams.delete('estado');
+            if (estado.bairro) url.searchParams.set('bairro', estado.bairro); else url.searchParams.delete('bairro');
+            if (estado.qualidade > 0) url.searchParams.set('qualidade', String(estado.qualidade)); else url.searchParams.delete('qualidade');
+            if (estado.q) url.searchParams.set('q', estado.q); else url.searchParams.delete('q');
+            if (estado.ordem && estado.ordem !== 'recentes') url.searchParams.set('ordem', estado.ordem); else url.searchParams.delete('ordem');
+            window.history.replaceState({}, '', url.toString());
+        }
+
+        function renderizarTopo() {
+            const bc = document.getElementById('breadcrumb');
+            const titulo = document.getElementById('titulo-categoria');
+
+            if (estado.cat && estado.sub) {
+                bc.innerHTML = `
+                    <a href="index.html" class="hover:text-emerald-700 transition">Início</a>
+                    <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-300"></i>
+                    <button type="button" id="bc-voltar-cat" class="hover:text-emerald-700 transition">${estado.cat}</button>
+                    <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-300"></i>
+                    <span class="text-slate-700">${estado.sub}</span>
+                `;
+                titulo.textContent = `${estado.sub} em SFS`;
+                document.title = `${estado.sub} · ${estado.cat} — Achados SFS`;
+                document.getElementById('bc-voltar-cat')?.addEventListener('click', () => {
+                    estado.sub = '';
+                    atualizarURL();
+                    renderizarTudo();
+                });
+            } else if (estado.cat) {
+                bc.innerHTML = `
+                    <a href="index.html" class="hover:text-emerald-700 transition">Início</a>
+                    <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-300"></i>
+                    <span class="text-slate-700">${estado.cat}</span>
+                `;
+                titulo.textContent = `${estado.cat} em SFS`;
+                document.title = `${estado.cat} — Achados SFS`;
+            } else {
+                bc.innerHTML = `
+                    <a href="index.html" class="hover:text-emerald-700 transition">Início</a>
+                    <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-300"></i>
+                    <span class="text-slate-700">Todas as categorias</span>
+                `;
+                titulo.textContent = 'Todas as categorias em SFS';
+                document.title = 'Categorias — Achados SFS';
+            }
+        }
+
+        function renderizarChips() {
+            const barra = document.getElementById('barra-subcategorias');
+            const infoCat = estado.cat ? buscarNoNo(estado.cat) : null;
+
+            let chipsData = [];
+            let modoSub = false;
+
+            if (infoCat && Object.keys(infoCat.no.sub || {}).length) {
+                modoSub = true;
+                chipsData = Object.keys(infoCat.no.sub);
+            } else if (estado.cat) {
+                modoSub = true;
+                chipsData = [...new Set(
+                    todosAnuncios
+                        .filter((i) => normalizar(i.categoria) === normalizar(estado.cat) && i.subcategoria)
+                        .map((i) => i.subcategoria)
+                )];
+            } else {
+                chipsData = [...new Set([
+                    ...Object.keys(arvoreCategorias),
+                    ...todosAnuncios.map((i) => i.categoria).filter(Boolean)
+                ])];
+            }
+
+            const ativoTodos = modoSub ? !estado.sub : !estado.cat;
+            const htmlTodos = `
+                <button
+                    type="button"
+                    data-valor=""
+                    class="chip-cat shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border transition active:scale-95 ${
+                        ativoTodos
+                            ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+                            : 'bg-white text-slate-600 border-slate-200/80 hover:border-emerald-200 hover:text-emerald-700'
+                    }"
+                >
+                    Todos
+                </button>
+            `;
+
+            const htmlChips = chipsData.map((nome) => {
+                const ativo = modoSub
+                    ? normalizar(estado.sub) === normalizar(nome)
+                    : normalizar(estado.cat) === normalizar(nome);
+                return `
+                    <button
+                        type="button"
+                        data-valor="${nome.replace(/"/g, '&quot;')}"
+                        class="chip-cat shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border transition active:scale-95 ${
+                            ativo
+                                ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+                                : 'bg-white text-slate-600 border-slate-200/80 hover:border-emerald-200 hover:text-emerald-700'
+                        }"
+                    >
+                        ${nome}
+                    </button>
+                `;
+            }).join('');
+
+            barra.innerHTML = htmlTodos + htmlChips;
+            barra.querySelectorAll('.chip-cat').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const val = btn.dataset.valor || '';
+                    if (modoSub) estado.sub = val;
+                    else {
+                        estado.cat = val;
+                        estado.sub = '';
+                    }
+                    atualizarURL();
+                    renderizarTudo();
+                });
+            });
+        }
+
+        function gerarBadge(item) {
+            if (item.tipo === 'aluguel') return `<span class="absolute top-2.5 right-2.5 text-[10px] font-bold uppercase tracking-wide text-teal-700 bg-white/90 backdrop-blur-sm px-2.5 py-1 rounded-full shadow-sm">Aluguel</span>`;
+            if (item.tipo === 'doacao') return `<span class="absolute top-2.5 right-2.5 text-[10px] font-bold uppercase tracking-wide text-emerald-700 bg-white/90 backdrop-blur-sm px-2.5 py-1 rounded-full shadow-sm">Doação</span>`;
+            const estilos = { novo: 'text-emerald-700 bg-white/90', seminovo: 'text-teal-700 bg-white/90', usado: 'text-amber-700 bg-white/90' };
+            const textos = { novo: 'Novo', seminovo: 'Seminovo', usado: 'Usado' };
+            return `<span class="absolute top-2.5 right-2.5 text-[10px] font-bold uppercase tracking-wide ${estilos[item.estado] || 'text-slate-700 bg-white/90'} backdrop-blur-sm px-2.5 py-1 rounded-full shadow-sm">${textos[item.estado] || item.estado || 'Venda'}</span>`;
+        }
+
+        function gerarBarraConservacao(nivel = 80) {
+            const clamped = Math.max(8, Math.min(100, Number(nivel) || 80));
+            let cor = 'from-orange-400 to-orange-500';
+            if (clamped >= 90) cor = 'from-emerald-400 to-emerald-600';
+            else if (clamped >= 65) cor = 'from-teal-400 to-emerald-500';
+            else if (clamped >= 40) cor = 'from-amber-300 to-amber-500';
+            return `<div class="w-full h-1.5 bg-slate-100 overflow-hidden"><div class="h-full bg-gradient-to-r ${cor} rounded-r-full" style="width:${clamped}%"></div></div>`;
+        }
+
+        function formatarBlocoPreco(item) {
+            if (item.tipo === 'doacao') {
+                return `<div class="pt-2 border-t border-slate-100 space-y-1 self-end"><p class="text-[11px] text-slate-400 leading-none">Comunitário</p><p class="text-lg md:text-xl font-extrabold text-emerald-600 tracking-tight leading-none">Grátis</p></div>`;
+            }
+            if (item.tipo === 'aluguel') {
+                const diaria = item.precos_aluguel?.diaria ?? item.precoOrdenacao;
+                return `<div class="pt-2 border-t border-slate-100 space-y-1 self-end"><p class="text-[11px] text-slate-400 leading-none">${item.caucao > 0 ? `Caução: ${brl(item.caucao)}` : 'Sem caução'}</p><p class="text-lg md:text-xl font-extrabold text-emerald-600 tracking-tight leading-none">${brlCompleto(diaria)}<span class="text-xs font-semibold text-slate-400">/dia</span></p></div>`;
+            }
+            let refHtml = '<p class="text-[11px] leading-none invisible">Ref</p>';
+            if (item.estado === 'novo' && item.preco_novo && item.preco_venda < item.preco_novo) {
+                refHtml = `<p class="text-[11px] text-slate-400 leading-none">Loja: <span class="line-through">${brl(item.preco_novo)}</span></p>`;
+            } else if (item.estado === 'usado' && item.preco_novo) {
+                refHtml = `<p class="text-[11px] text-slate-400 leading-none">Novo: ~${brl(item.preco_novo)}</p>`;
+            }
+            return `<div class="pt-2 border-t border-slate-100 space-y-1 self-end">${refHtml}<p class="text-lg md:text-xl font-extrabold text-emerald-600 tracking-tight leading-none">${brlCompleto(item.preco_venda)}</p></div>`;
+        }
+
+        function filtrarLista() {
+            const qNorm = normalizar(estado.q);
+            const infoCat = estado.cat ? buscarNoNo(estado.cat) : null;
+            const termosCat = infoCat ? coletarTermosNo(infoCat.no, infoCat.nome) : (estado.cat ? [normalizar(estado.cat)] : []);
+            const subNorm = normalizar(estado.sub);
+
+            const lista = todosAnuncios.filter((item) => {
+                if (termosCat.length) {
+                    const textoCat = normalizar(`${item.categoria} ${item.subcategoria} ${item.nome}`);
+                    if (!termosCat.some((t) => textoCat.includes(t))) return false;
+                }
+                if (subNorm) {
+                    const bateSub = normalizar(item.subcategoria) === subNorm || normalizar(item.nome).includes(subNorm);
+                    if (!bateSub) return false;
+                }
+                if (estado.tipo && item.tipo !== estado.tipo) return false;
+                if (estado.estado && item.estado !== estado.estado) return false;
+                if (estado.bairro && item.bairro !== estado.bairro) return false;
+                if (estado.qualidade > 0 && item.conservacao < estado.qualidade) return false;
+                if (qNorm) {
+                    const alvo = normalizar(`${item.nome} ${item.descricao} ${item.categoria} ${item.subcategoria} ${item.bairro}`);
+                    if (!alvo.includes(qNorm)) return false;
+                }
+                return true;
+            });
+
+            if (estado.ordem === 'menor') lista.sort((a, b) => a.precoOrdenacao - b.precoOrdenacao);
+            else if (estado.ordem === 'maior') lista.sort((a, b) => b.precoOrdenacao - a.precoOrdenacao);
+            else lista.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+
+            return lista;
+        }
+
+        function renderizarGrid() {
+            const grid = document.getElementById('grid-anuncios');
+            const vazio = document.getElementById('estado-vazio');
+            const contador = document.getElementById('contador-resultados');
+            const btnLimpar = document.getElementById('btn-limpar-filtros');
+
+            const temFiltro = Boolean(estado.sub || estado.q || estado.tipo || estado.estado || estado.bairro || estado.qualidade > 0 || estado.ordem !== 'recentes');
+            btnLimpar.classList.toggle('hidden', !temFiltro);
+
+            const lista = filtrarLista();
+            const sufixoQual = estado.qualidade > 0 ? ` · qualidade ${estado.qualidade}%+` : '';
+            contador.textContent = (lista.length === 1 ? '1 anúncio ativo' : `${lista.length} anúncios ativos`) + sufixoQual;
+
+            if (!lista.length) {
+                grid.innerHTML = '';
+                vazio.classList.remove('hidden');
+                return;
+            }
+
+            vazio.classList.add('hidden');
+            grid.innerHTML = lista.map((item) => `
+                <a
+                    href="${paginaPorTipo(item.tipo)}?id=${encodeURIComponent(item.id)}&slug=${encodeURIComponent(item.slug)}"
+                    class="card-produto group bg-white rounded-3xl overflow-hidden shadow-md shadow-emerald-900/5 border border-slate-100 grid grid-rows-[auto_auto_1fr] hover:-translate-y-1.5 hover:shadow-xl hover:shadow-emerald-900/10 hover:border-emerald-200/80"
+                >
+                    <div class="relative aspect-square bg-slate-100 overflow-hidden">
+                        <img src="${item.foto}" alt="${item.nome}" loading="lazy" decoding="async" class="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105">
+                        ${gerarBadge(item)}
+                    </div>
+                    ${gerarBarraConservacao(item.conservacao)}
+                    <div class="corpo-card p-3 md:p-4">
+                        <p class="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 leading-none">
+                            <i data-lucide="map-pin" class="w-2.5 h-2.5 text-emerald-500"></i>${item.bairro}
+                        </p>
+                        <h3 class="text-sm md:text-[15px] font-bold text-slate-800 line-clamp-2 leading-snug group-hover:text-emerald-700">${item.nome}</h3>
+                        <p class="text-[11px] text-slate-500 line-clamp-2 leading-snug min-h-[1.85rem]">${item.descricao}</p>
+                        ${formatarBlocoPreco(item)}
+                    </div>
+                </a>
+            `).join('');
+        }
+
+        function popularBairros() {
+            const select = document.getElementById('filtro-bairro');
+            const bairros = [...new Set(todosAnuncios.map((i) => i.bairro).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+            select.innerHTML = `<option value="">Todos os bairros</option>` + bairros.map((b) =>
+                `<option value="${b}" ${estado.bairro === b ? 'selected' : ''}>${b}</option>`
+            ).join('');
+        }
+
+        function renderizarTudo() {
+            renderizarTopo();
+            renderizarChips();
+            atualizarIndicadorQualidade();
+            renderizarGrid();
+            renderIconsSafe();
+        }
+
+        function limparFiltros() {
+            estado.sub = '';
+            estado.tipo = '';
+            estado.estado = '';
+            estado.bairro = '';
+            estado.qualidade = 0;
+            estado.ordem = 'recentes';
+            estado.q = '';
+
+            document.getElementById('input-busca').value = '';
+            document.getElementById('filtro-tipo').value = '';
+            document.getElementById('filtro-estado').value = '';
+            document.getElementById('filtro-bairro').value = '';
+            document.getElementById('filtro-qualidade').value = '0';
+            document.getElementById('filtro-ordem').value = 'recentes';
+
+            atualizarURL();
+            renderizarTudo();
+        }
+
+        async function carregarCategorias() {
+            try {
+                const raw = sessionStorage.getItem('achados_sfs_categorias_v1');
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && Date.now() - parsed.ts <= CAT_CACHE_TTL_MS && Array.isArray(parsed.itens) && parsed.itens.length) {
+                        construirArvoreCategorias(parsed.itens);
+                    }
+                }
+            } catch (_) {}
+
+            if (!Object.keys(arvoreCategorias).length) {
+                construirArvoreCategorias(CATEGORIAS_FALLBACK);
+            }
+
+            try {
+                const url = new URL(`${SUPABASE_URL}/rest/v1/categorias`);
+                url.searchParams.set('select', 'id,nome,slug,parent_id,aliases,ordem,ativa');
+                url.searchParams.set('ativa', 'eq.true');
+                url.searchParams.set('order', 'ordem.asc,nome.asc');
+                const res = await fetch(url.toString(), { headers: { apikey: SUPABASE_PUBLISHABLE_KEY } });
+                if (res.ok) {
+                    const rows = await res.json();
+                    if (Array.isArray(rows) && rows.length) {
+                        construirArvoreCategorias(rows);
+                        try { sessionStorage.setItem('achados_sfs_categorias_v1', JSON.stringify({ ts: Date.now(), itens: rows })); } catch (_) {}
+                    }
+                }
+            } catch (_) {}
+        }
+
+        async function carregarAnuncios() {
+            try {
+                const url = new URL(`${SUPABASE_URL}/rest/v1/anuncios`);
+                url.searchParams.set('select', '*');
+                url.searchParams.set('ativo', 'eq.true');
+                url.searchParams.set('order', 'created_at.desc');
+                url.searchParams.set('limit', '150');
+
+                const res = await fetch(url.toString(), { headers: { apikey: SUPABASE_PUBLISHABLE_KEY } });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const rows = await res.json();
+
+                todosAnuncios = (Array.isArray(rows) ? rows : [])
+                    .filter((r) => !isExpirado(r.created_at))
+                    .map(normalizarAnuncio);
+
+                popularBairros();
+                renderizarTudo();
+            } catch (err) {
+                document.getElementById('contador-resultados').textContent = 'Erro ao carregar anúncios.';
+                document.getElementById('grid-anuncios').innerHTML = `
+                    <div class="col-span-full bg-white rounded-2xl border border-rose-100 p-6 text-xs text-rose-600">
+                        Não foi possível conectar ao Supabase: ${err.message}
+                    </div>
+                `;
+            }
+        }
+
+        document.getElementById('input-busca').value = estado.q;
+        document.getElementById('filtro-tipo').value = estado.tipo;
+        document.getElementById('filtro-estado').value = estado.estado;
+        document.getElementById('filtro-qualidade').value = String(estado.qualidade);
+        document.getElementById('filtro-ordem').value = estado.ordem;
+        atualizarIndicadorQualidade();
+
+        document.getElementById('input-busca').addEventListener('input', (e) => { estado.q = e.target.value; atualizarURL(); renderizarGrid(); renderIconsSafe(); });
+        document.getElementById('filtro-tipo').addEventListener('change', (e) => { estado.tipo = e.target.value; atualizarURL(); renderizarGrid(); renderIconsSafe(); });
+        document.getElementById('filtro-estado').addEventListener('change', (e) => { estado.estado = e.target.value; atualizarURL(); renderizarGrid(); renderIconsSafe(); });
+        document.getElementById('filtro-bairro').addEventListener('change', (e) => { estado.bairro = e.target.value; atualizarURL(); renderizarGrid(); renderIconsSafe(); });
+        document.getElementById('filtro-ordem').addEventListener('change', (e) => { estado.ordem = e.target.value; atualizarURL(); renderizarGrid(); renderIconsSafe(); });
+
+        document.getElementById('filtro-qualidade').addEventListener('input', (e) => {
+            estado.qualidade = Number(e.target.value) || 0;
+            atualizarIndicadorQualidade();
+            atualizarURL();
+            renderizarGrid();
+            renderIconsSafe();
+        });
+
+        document.getElementById('btn-limpar-filtros').addEventListener('click', limparFiltros);
+        document.getElementById('btn-limpar-vazio').addEventListener('click', limparFiltros);
+
+        renderIconsSafe();
+        carregarCategorias().then(() => carregarAnuncios());
+    </script>
+</body>
+</html>
