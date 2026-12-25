@@ -261,6 +261,14 @@
             return String(val || '').trim().toLowerCase();
         }
 
+        function irParaCategoria(cat = '', sub = '') {
+            const url = new URL('categoria.html', window.location.href);
+            if (cat) url.searchParams.set('cat', cat);
+            if (sub) url.searchParams.set('sub', sub);
+            if (tipoAtivo) url.searchParams.set('tipo', tipoAtivo);
+            window.location.href = url.toString();
+        }
+
         function construirArvoreCategorias(rows) {
             const lista = Array.isArray(rows) ? rows : [];
             const porId = new Map();
@@ -611,7 +619,8 @@
                                     <div class="pl-12 pr-3 pb-2.5 space-y-1">
                                         <button
                                             type="button"
-                                            data-categoria="${nome}"
+                                            data-cat="${nome}"
+                                            data-sub=""
                                             class="gaveta-sub-btn block w-full text-left px-3 py-1.5 rounded-xl text-xs font-bold text-blue-600 bg-blue-50/70 hover:bg-blue-100 transition"
                                         >
                                             Ver tudo em ${nome}
@@ -619,7 +628,8 @@
                                         ${subs.map((sub) => `
                                             <button
                                                 type="button"
-                                                data-categoria="${sub}"
+                                                data-cat="${nome}"
+                                                data-sub="${sub}"
                                                 class="gaveta-sub-btn block w-full text-left px-3 py-1.5 rounded-xl text-xs font-semibold ${normalizar(categoriaAtiva) === normalizar(sub) ? 'bg-blue-600 text-white font-bold' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'} transition"
                                             >
                                                 ${sub}
@@ -1121,8 +1131,7 @@
         document.getElementById('lista-gaveta-categorias')?.addEventListener('click', (e) => {
             const subBtn = e.target.closest('.gaveta-sub-btn');
             if (subBtn) {
-                aplicarCategoriaFiltro(subBtn.dataset.categoria || '', false);
-                fecharGaveta();
+                irParaCategoria(subBtn.dataset.cat || '', subBtn.dataset.sub || '');
                 return;
             }
 
@@ -1133,16 +1142,14 @@
             const temSub = catBtn.dataset.temSub === '1';
 
             if (!nome) {
-                aplicarCategoriaFiltro('', false);
-                fecharGaveta();
+                irParaCategoria('', '');
                 return;
             }
 
             if (temSub) {
                 catBtn.closest('.cat-row')?.classList.toggle('aberta');
             } else {
-                aplicarCategoriaFiltro(nome, false);
-                fecharGaveta();
+                irParaCategoria(nome, '');
             }
         });
 
