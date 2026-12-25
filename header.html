@@ -1,12 +1,16 @@
 <!-- Achados SFS Header -->
 <style>
     .sfs-header {
+        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         background: rgba(255, 255, 255, 0.96);
         backdrop-filter: blur(10px);
         border-bottom: 1px solid #e2e8f0;
         position: sticky;
         top: 0;
         z-index: 40;
+    }
+    .sfs-header * {
+        font-family: inherit;
     }
     .sfs-header-inner {
         max-width: 1120px;
@@ -18,23 +22,40 @@
         gap: 16px;
     }
     .sfs-logo a {
-        font-size: 18px;
-        font-weight: 800;
-        color: #048f5a;
+        display: inline-flex;
+        align-items: baseline;
+        font-size: 20px;
+        font-weight: 600;
+        color: #0f172a;
         text-decoration: none;
         letter-spacing: -0.02em;
         white-space: nowrap;
+        line-height: 1;
+    }
+    .sfs-logo-s {
+        font-family: 'Georgia', 'Times New Roman', serif !important;
+        font-style: italic;
+        font-weight: 900;
+        font-size: 24px;
+        color: #048f5a;
+        margin: 0 1px;
+        line-height: 1;
+    }
+
+    /* Busca + Dropdown Inteligente */
+    .sfs-search-wrap {
+        position: relative;
+        flex: 1;
+        max-width: 480px;
     }
     .sfs-search-bar {
-        flex: 1;
-        max-width: 460px;
         display: flex;
         align-items: center;
         background: #f1f5f9;
         border: 1px solid transparent;
         border-radius: 999px;
         padding: 0 14px;
-        height: 40px;
+        height: 42px;
         transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
     }
     .sfs-search-bar:focus-within {
@@ -61,6 +82,123 @@
     .sfs-search-bar input::placeholder {
         color: #64748b;
     }
+    .sfs-search-dropdown {
+        position: absolute;
+        top: calc(100% + 8px);
+        left: 0;
+        right: 0;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 18px;
+        box-shadow: 0 16px 36px rgba(15, 23, 42, 0.14);
+        padding: 8px;
+        display: none;
+        flex-direction: column;
+        gap: 4px;
+        max-height: 420px;
+        overflow-y: auto;
+        z-index: 60;
+    }
+    .sfs-search-dropdown.aberto {
+        display: flex;
+    }
+    .sfs-sd-titulo {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 6px 10px 4px;
+        font-size: 11px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #64748b;
+    }
+    .sfs-sd-limpar {
+        border: none;
+        background: transparent;
+        color: #e11d48;
+        font-size: 11px;
+        font-weight: 700;
+        cursor: pointer;
+        padding: 0;
+    }
+    .sfs-sd-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 9px 10px;
+        border-radius: 12px;
+        text-decoration: none;
+        color: #1e293b;
+        font-size: 13px;
+        font-weight: 600;
+        transition: background 0.12s ease;
+    }
+    .sfs-sd-item:hover {
+        background: #f1f5f9;
+    }
+    .sfs-sd-item-sub {
+        font-size: 11px;
+        font-weight: 600;
+        color: #64748b;
+        display: block;
+    }
+    .sfs-sd-thumb {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        background: #f1f5f9;
+        color: #048f5a;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        flex-shrink: 0;
+        font-weight: 800;
+        font-size: 12px;
+    }
+    .sfs-sd-thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    .sfs-sd-preco {
+        margin-left: auto;
+        font-size: 12px;
+        font-weight: 800;
+        color: #048f5a;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+    .sfs-sd-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 4px 10px 8px;
+    }
+    .sfs-sd-chip {
+        text-decoration: none;
+        background: #f1f5f9;
+        color: #334155;
+        font-size: 12px;
+        font-weight: 700;
+        padding: 6px 12px;
+        border-radius: 999px;
+        transition: background 0.12s ease, color 0.12s ease;
+    }
+    .sfs-sd-chip:hover {
+        background: #ecfdf5;
+        color: #047857;
+    }
+    .sfs-sd-vazio {
+        padding: 14px 12px;
+        text-align: center;
+        font-size: 12px;
+        font-weight: 600;
+        color: #64748b;
+    }
+
+    /* Ações */
     .sfs-header-actions {
         display: flex;
         align-items: center;
@@ -146,7 +284,7 @@
         position: absolute;
         top: calc(100% + 10px);
         right: 0;
-        min-width: 210px;
+        min-width: 220px;
         background: #ffffff;
         border: 1px solid #e2e8f0;
         border-radius: 16px;
@@ -155,20 +293,28 @@
         display: none;
         flex-direction: column;
         gap: 2px;
+        z-index: 60;
     }
     .sfs-menu-dropdown.aberto {
         display: flex;
     }
-    .sfs-menu-dropdown a {
+    .sfs-menu-dropdown a,
+    .sfs-menu-dropdown button {
         text-decoration: none;
         color: #334155;
         font-size: 14px;
         font-weight: 600;
         padding: 10px 12px;
         border-radius: 10px;
+        border: none;
+        background: transparent;
+        text-align: left;
+        cursor: pointer;
+        width: 100%;
         transition: background 0.12s ease, color 0.12s ease;
     }
-    .sfs-menu-dropdown a:hover {
+    .sfs-menu-dropdown a:hover,
+    .sfs-menu-dropdown button:hover {
         background: #ecfdf5;
         color: #047857;
     }
@@ -181,12 +327,20 @@
         color: #048f5a !important;
         font-weight: 700 !important;
     }
+    .sfs-menu-sair {
+        color: #e11d48 !important;
+        font-weight: 700 !important;
+    }
+    .sfs-menu-sair:hover {
+        background: #fff1f2 !important;
+        color: #be123c !important;
+    }
     @media (max-width: 640px) {
         .sfs-header-inner {
             flex-wrap: wrap;
             gap: 10px;
         }
-        .sfs-search-bar {
+        .sfs-search-wrap {
             order: 3;
             max-width: 100%;
             width: 100%;
@@ -202,16 +356,27 @@
 <header class="sfs-header">
     <div class="sfs-header-inner">
         <div class="sfs-logo">
-            <a href="index.html">Achados</a>
+            <a href="index.html" aria-label="AchadoSfs Início">Achado<span class="sfs-logo-s">S</span>fs</a>
         </div>
 
-        <form class="sfs-search-bar" action="index.html" method="GET" role="search">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="11" cy="11" r="8"></circle>
-                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-            <input id="sfs-busca-input" type="search" name="q" placeholder="Buscar em Achados..." aria-label="Buscar anúncios">
-        </form>
+        <div class="sfs-search-wrap" id="sfs-search-wrap">
+            <form class="sfs-search-bar" action="index.html" method="GET" role="search">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input
+                    id="sfs-busca-input"
+                    type="search"
+                    name="q"
+                    maxlength="60"
+                    autocomplete="off"
+                    placeholder="Buscar em AchadoSfs..."
+                    aria-label="Buscar anúncios"
+                >
+            </form>
+            <div id="sfs-search-dropdown" class="sfs-search-dropdown" role="listbox"></div>
+        </div>
 
         <div class="sfs-header-actions">
             <a href="mensagens.html" class="sfs-btn-icon" aria-label="Mensagens" title="Mensagens">
@@ -229,14 +394,14 @@
                 <span id="sfs-badge-notif" class="sfs-badge hidden">0</span>
             </a>
 
-            <a href="login.html?next=minha-conta.html" class="sfs-btn-icon" aria-label="Entrar na conta" title="Entrar / Conta">
+            <a id="sfs-link-conta" href="entrar.html?next=minha-conta.html" class="sfs-btn-icon" aria-label="Entrar na conta" title="Entrar / Conta">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
                     <circle cx="12" cy="7" r="4"></circle>
                 </svg>
             </a>
 
-            <a href="login.html?next=anunciar.html" class="sfs-btn-anunciar">
+            <a id="sfs-link-anunciar" href="entrar.html?next=anunciar.html" class="sfs-btn-anunciar">
                 <span class="sfs-plus">+</span>
                 <span>Anunciar</span>
             </a>
@@ -264,8 +429,9 @@
                 <a href="categorias.html?tipo=doacao">Doação</a>
                 <div class="sfs-menu-sep"></div>
                 <a href="minha-conta.html">Minha conta</a>
-                <a href="gerenciar.html" class="sfs-menu-destaque">Gerenciar anúncios</a>
-                <a href="login.html?next=minha-conta.html">Entrar / Conta</a>
+                <a href="meus-anuncios.html" class="sfs-menu-destaque">Gerenciar anúncios</a>
+                <a id="sfs-menu-auth-link" href="entrar.html?next=minha-conta.html">Entrar / Conta</a>
+                <button id="sfs-menu-btn-sair" type="button" class="sfs-menu-sair" style="display:none;">Sair da conta</button>
             </nav>
         </div>
     </div>
@@ -273,22 +439,87 @@
 
 <script>
     (() => {
-        const btnMenu = document.getElementById('sfs-btn-menu');
-        const menuOpcoes = document.getElementById('sfs-menu-opcoes');
-        const buscaInput = document.getElementById('sfs-busca-input');
+        const SUPABASE_URL = 'https://mxwitquvienajhenbalu.supabase.co';
+        const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_wx-CwiU_Fjt0_cui7ovtKw_mOOHn52m';
 
-        if (buscaInput) {
-            const q = new URLSearchParams(window.location.search).get('q');
-            if (q) buscaInput.value = q;
+        function obterSupabaseHeader() {
+            if (!window.sfsSupabase && window.supabase?.createClient) {
+                window.sfsSupabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+                    auth: { detectSessionInUrl: true, persistSession: true, autoRefreshToken: true }
+                });
+            }
+            return window.sfsSupabase;
         }
 
+        const btnMenu = document.getElementById('sfs-btn-menu');
+        const menuOpcoes = document.getElementById('sfs-menu-opcoes');
+        const searchWrap = document.getElementById('sfs-search-wrap');
+        const buscaInput = document.getElementById('sfs-busca-input');
+        const dropdown = document.getElementById('sfs-search-dropdown');
+
+        const linkConta = document.getElementById('sfs-link-conta');
+        const linkAnunciar = document.getElementById('sfs-link-anunciar');
+        const menuAuthLink = document.getElementById('sfs-menu-auth-link');
+        const menuBtnSair = document.getElementById('sfs-menu-btn-sair');
+
+        // Estado de Login (Entrar vs Sair em vermelho)
+        function aplicarEstadoAuth(user) {
+            if (user) {
+                if (linkConta) {
+                    linkConta.href = 'minha-conta.html';
+                    linkConta.title = 'Minha conta';
+                    linkConta.setAttribute('aria-label', 'Minha conta');
+                }
+                if (linkAnunciar) linkAnunciar.href = 'anunciar.html';
+                if (menuAuthLink) menuAuthLink.style.display = 'none';
+                if (menuBtnSair) menuBtnSair.style.display = 'block';
+            } else {
+                if (linkConta) {
+                    linkConta.href = 'entrar.html?next=minha-conta.html';
+                    linkConta.title = 'Entrar / Conta';
+                    linkConta.setAttribute('aria-label', 'Entrar na conta');
+                }
+                if (linkAnunciar) linkAnunciar.href = 'entrar.html?next=anunciar.html';
+                if (menuAuthLink) menuAuthLink.style.display = 'block';
+                if (menuBtnSair) menuBtnSair.style.display = 'none';
+            }
+        }
+
+        const sb = obterSupabaseHeader();
+        if (sb) {
+            sb.auth.getSession().then(({ data: { session } }) => {
+                aplicarEstadoAuth(session?.user || null);
+            }).catch(() => {});
+
+            sb.auth.onAuthStateChange((_event, session) => {
+                aplicarEstadoAuth(session?.user || null);
+            });
+        }
+
+        document.addEventListener('sfs:auth-changed', (e) => {
+            aplicarEstadoAuth(e.detail?.user || null);
+        });
+
+        menuBtnSair?.addEventListener('click', async () => {
+            try { sessionStorage.removeItem('sfs_header_html_v2'); } catch (_) {}
+            if (sb) await sb.auth.signOut();
+            aplicarEstadoAuth(null);
+            window.location.replace('entrar.html');
+        });
+
+        // Menu dropdown
         function fecharMenu() {
             menuOpcoes?.classList.remove('aberto');
             btnMenu?.setAttribute('aria-expanded', 'false');
         }
 
+        function fecharBusca() {
+            dropdown?.classList.remove('aberto');
+        }
+
         btnMenu?.addEventListener('click', (e) => {
             e.stopPropagation();
+            fecharBusca();
             const vaiAbrir = !menuOpcoes.classList.contains('aberto');
             menuOpcoes.classList.toggle('aberto', vaiAbrir);
             btnMenu.setAttribute('aria-expanded', String(vaiAbrir));
@@ -298,11 +529,179 @@
             if (menuOpcoes && btnMenu && !menuOpcoes.contains(e.target) && e.target !== btnMenu) {
                 fecharMenu();
             }
+            if (searchWrap && !searchWrap.contains(e.target)) {
+                fecharBusca();
+            }
         });
 
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') fecharMenu();
+            if (e.key === 'Escape') {
+                fecharMenu();
+                fecharBusca();
+            }
         });
+
+        // Busca inteligente + sinônimos + histórico
+        const HISTORICO_KEY = 'sfs_buscas_recentes_v1';
+        const SINONIMOS_SFS = {
+            'cel': 'celular',
+            'pula pula': 'cama elastica',
+            'bike': 'bicicleta',
+            'pc': 'computador',
+            'note': 'notebook',
+            'geladera': 'geladeira',
+            'tv': 'televisao',
+            'galaxe': 'galaxy'
+        };
+        const cacheBuscas = new Map();
+        let debounceTimer = null;
+
+        function escapar(str) {
+            return String(str || '').replace(/[&<>"']/g, (m) => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+
+        function lerHistorico() {
+            try { return JSON.parse(localStorage.getItem(HISTORICO_KEY) || '[]').slice(0, 5); }
+            catch (_) { return []; }
+        }
+
+        function salvarHistorico(termo) {
+            const t = String(termo || '').trim().slice(0, 60);
+            if (t.length < 2) return;
+            const lista = [t, ...lerHistorico().filter((x) => x.toLowerCase() !== t.toLowerCase())].slice(0, 5);
+            try { localStorage.setItem(HISTORICO_KEY, JSON.stringify(lista)); } catch (_) {}
+        }
+
+        function normalizarTermo(t) {
+            const lower = String(t || '').trim().toLowerCase();
+            return SINONIMOS_SFS[lower] || lower;
+        }
+
+        function formatarPrecoItem(item) {
+            const tipo = String(item.tipo || '').toLowerCase();
+            if (tipo === 'doacao') return 'Grátis';
+            if (tipo === 'aluguel' && item.precos_aluguel?.diaria) {
+                return `R$ ${Number(item.precos_aluguel.diaria).toFixed(0)}/dia`;
+            }
+            if (Number(item.preco_venda) > 0) {
+                return Number(item.preco_venda).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+            }
+            return 'Ver';
+        }
+
+        function renderizarEstadoInicial() {
+            if (!dropdown) return;
+            const recentes = lerHistorico();
+            let html = '';
+
+            if (recentes.length) {
+                html += `<div class="sfs-sd-titulo"><span>Buscas recentes</span><button type="button" class="sfs-sd-limpar" id="sfs-limpar-hist">Limpar</button></div>`;
+                html += recentes.map((r) => `
+                    <a class="sfs-sd-item" href="index.html?q=${encodeURIComponent(r)}">
+                        <span>${escapar(r)}</span>
+                    </a>
+                `).join('');
+            }
+
+            html += `<div class="sfs-sd-titulo"><span>Em alta em SFS</span></div>`;
+            html += `<div class="sfs-sd-chips">
+                <a class="sfs-sd-chip" href="categorias.html?tipo=aluguel">Aluguel</a>
+                <a class="sfs-sd-chip" href="categorias.html?tipo=doacao">Doação</a>
+                <a class="sfs-sd-chip" href="index.html?q=bicicleta">Bicicleta</a>
+                <a class="sfs-sd-chip" href="index.html?q=celular">Celular</a>
+                <a class="sfs-sd-chip" href="index.html?q=sofa">Sofá</a>
+            </div>`;
+
+            dropdown.innerHTML = html;
+            dropdown.classList.add('aberto');
+
+            document.getElementById('sfs-limpar-hist')?.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                try { localStorage.removeItem(HISTORICO_KEY); } catch (_) {}
+                renderizarEstadoInicial();
+            });
+        }
+
+        function renderizarResultados(termoDigitado, itens) {
+            if (!dropdown) return;
+            if (!Array.isArray(itens) || !itens.length) {
+                dropdown.innerHTML = `<div class="sfs-sd-vazio">Nenhum item para "${escapar(termoDigitado)}". Pressione Enter para ver todos.</div>`;
+                dropdown.classList.add('aberto');
+                return;
+            }
+
+            const categoriasUnicas = [...new Set(itens.map((i) => i.categoria).filter(Boolean))].slice(0, 2);
+            let html = `<div class="sfs-sd-titulo"><span>Sugestões</span></div>`;
+
+            html += categoriasUnicas.map((cat) => `
+                <a class="sfs-sd-item" href="index.html?q=${encodeURIComponent(termoDigitado)}&cat=${encodeURIComponent(cat)}">
+                    <span>${escapar(termoDigitado)} <span class="sfs-sd-item-sub">em ${escapar(cat)}</span></span>
+                </a>
+            `).join('');
+
+            html += `<div class="sfs-sd-titulo"><span>Anúncios encontrados</span></div>`;
+            html += itens.slice(0, 4).map((item) => `
+                <a class="sfs-sd-item" href="produto.html?id=${encodeURIComponent(item.slug || item.id)}">
+                    <span class="sfs-sd-thumb">${escapar((item.nome || 'A').slice(0, 2).toUpperCase())}</span>
+                    <span>
+                        ${escapar(item.nome || 'Anúncio')}
+                        <span class="sfs-sd-item-sub">${escapar(item.bairro || 'São Francisco do Sul')}</span>
+                    </span>
+                    <span class="sfs-sd-preco">${formatarPrecoItem(item)}</span>
+                </a>
+            `).join('');
+
+            dropdown.innerHTML = html;
+            dropdown.classList.add('aberto');
+        }
+
+        async function executarBusca(termoBruto) {
+            const termo = normalizarTermo(termoBruto);
+            if (termo.length < 2) {
+                renderizarEstadoInicial();
+                return;
+            }
+
+            if (cacheBuscas.has(termo)) {
+                renderizarResultados(termoBruto, cacheBuscas.get(termo));
+                return;
+            }
+
+            if (!sb) return;
+            try {
+                const { data, error } = await sb.rpc('buscar_anuncios_inteligente', {
+                    termo,
+                    bairro_usuario: '',
+                    limite: 6
+                });
+                const lista = (!error && Array.isArray(data)) ? data : [];
+                cacheBuscas.set(termo, lista);
+                renderizarResultados(termoBruto, lista);
+            } catch (_) {}
+        }
+
+        if (buscaInput) {
+            const q = new URLSearchParams(window.location.search).get('q');
+            if (q) buscaInput.value = q.slice(0, 60);
+
+            buscaInput.addEventListener('focus', () => {
+                fecharMenu();
+                if (buscaInput.value.trim().length < 2) renderizarEstadoInicial();
+                else executarBusca(buscaInput.value);
+            });
+
+            buscaInput.addEventListener('input', () => {
+                clearTimeout(debounceTimer);
+                debounceTimer = setTimeout(() => executarBusca(buscaInput.value), 220);
+            });
+
+            buscaInput.closest('form')?.addEventListener('submit', () => {
+                salvarHistorico(buscaInput.value);
+            });
+        }
 
         window.setSfsHeaderBadges = function ({ mensagens = 0, notificacoes = 0 } = {}) {
             const bMsg = document.getElementById('sfs-badge-msg');
