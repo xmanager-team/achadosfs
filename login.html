@@ -9,6 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
@@ -272,12 +273,22 @@
     <script>
         if (window.lucide) lucide.createIcons();
 
+        const SUPABASE_URL = 'https://mxwitquvienajhenbalu.supabase.co';
+        const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_wx-CwiU_Fjt0_cui7ovtKw_mOOHn52m';
+        const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+        const params = new URLSearchParams(window.location.search);
+        const destinoNext = params.get('next') || 'conta.html';
+
+        let modoAtual = 'entrar';
+
         const tabEntrar = document.getElementById('tab-entrar');
         const tabCadastrar = document.getElementById('tab-cadastrar');
         const campoNome = document.getElementById('campo-nome');
         const tituloForm = document.getElementById('titulo-form');
         const subtituloForm = document.getElementById('subtitulo-form');
-        const btnEnviarTexto = document.getElementById('btn-enviar').querySelector('span');
+        const btnEnviar = document.getElementById('btn-enviar');
+        const btnEnviarTexto = btnEnviar.querySelector('span');
         const btnEsqueci = document.getElementById('btn-esqueci');
         const msgFeedback = document.getElementById('msg-feedback');
 
@@ -289,6 +300,7 @@
         }
 
         function setModo(modo) {
+            modoAtual = modo;
             const isCadastro = modo === 'cadastrar';
             msgFeedback.className = 'hidden';
 
@@ -318,17 +330,73 @@
             input.type = input.type === 'password' ? 'text' : 'password';
         });
 
-        document.getElementById('btn-google').addEventListener('click', () => {
-            mostrarFeedback('Visual pronto! No próximo passo conectamos o login real com Google no Supabase.', 'info');
+        // Se já estiver logado, manda direto para a conta (ou destino ?next=)
+        (async () => {
+            const { data: { session } } = await sb.auth.getSession();
+            if (session?.user) window.location.href = destinoNext;
+        })();
+
+        // Login com Google
+        document.getElementById('btn-google').addEventListener('click', async () => {
+            msgFeedback.className = 'hidden';
+            const redirectTo = new URL(destinoNext, window.location.href).href;
+            const { error } = await sb.auth.signInWithOAuth({
+                provider: 'google',
+                options: { redirectTo }
+            });
+            if (error) mostrarFeedback(error.message || 'Erro ao iniciar login com Google.', 'erro');
         });
 
-        document.getElementById('form-login').addEventListener('submit', (e) => {
+        // Entrar / Criar conta com E-mail e Senha
+        document.getElementById('form-login').addEventListener('submit', async (e) => {
             e.preventDefault();
-            mostrarFeedback('Visual pronto! No próximo passo conectamos o e-mail/senha real no Supabase.', 'info');
+            msgFeedback.className = 'hidden';
+
+            const email = document.getElementById('input-email').value.trim();
+            const password = document.getElementById('input-senha').value;
+            const nome = document.getElementById('input-nome').value.trim();
+
+            btnEnviar.disabled = true;
+            btnEnviar.classList.add('opacity-70');
+
+            try {
+                if (modoAtual === 'cadastrar') {
+                    const { data, error } = await sb.auth.signUp({
+                        email,
+                        password,
+                        options: { data: { full_name: nome || email.split('@')[0] } }
+                    });
+                    if (error) throw error;
+                    if (data.session) {
+                        window.location.href = destinoNext;
+                    } else {
+                        mostrarFeedback('Conta criada! Verifique seu e-mail para confirmar e depois entre.', 'info');
+                    }
+                } else {
+                    const { error } = await sb.auth.signInWithPassword({ email, password });
+                    if (error) throw error;
+                    window.location.href = destinoNext;
+                }
+            } catch (err) {
+                mostrarFeedback(err.message || 'E-mail ou senha inválidos.', 'erro');
+            } finally {
+                btnEnviar.disabled = false;
+                btnEnviar.classList.remove('opacity-70');
+            }
         });
 
-        btnEsqueci.addEventListener('click', () => {
-            mostrarFeedback('A recuperação de senha será ligada junto com o Supabase.', 'info');
+        // Esqueci minha senha
+        btnEsqueci.addEventListener('click', async () => {
+            const email = document.getElementById('input-email').value.trim();
+            if (!email) {
+                mostrarFeedback('Digite seu e-mail acima primeiro para receber o link de recuperação.', 'erro');
+                return;
+            }
+            const { error } = await sb.auth.resetPasswordForEmail(email, {
+                redirectTo: window.location.href
+            });
+            if (error) mostrarFeedback(error.message || 'Erro ao enviar e-mail de recuperação.', 'erro');
+            else mostrarFeedback('Link de recuperação enviado! Confira sua caixa de entrada.', 'info');
         });
     </script>
 </body>
