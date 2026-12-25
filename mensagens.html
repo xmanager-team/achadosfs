@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mensagens — Achados SFS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .chat-scroll::-webkit-scrollbar { width: 6px; }
+        .chat-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        .chat-scroll::-webkit-scrollbar-track { background: transparent; }
+    </style>
+</head>
+<body class="h-screen overflow-hidden bg-slate-50 text-slate-800 antialiased flex flex-col">
+
+    <!-- Header compartilhado via fetch -->
+    <div id="header-slot" class="min-h-[65px] bg-white border-b border-slate-100 shrink-0"></div>
+    <script>
+        (async () => {
+            const slot = document.getElementById('header-slot');
+            if (!slot) return;
+            const CACHE_KEY = 'sfs_header_html_v2';
+
+            function montar(html) {
+                const tpl = document.createElement('template');
+                tpl.innerHTML = html;
+                const scripts = [...tpl.content.querySelectorAll('script')];
+                slot.replaceWith(tpl.content);
+                scripts.forEach((oldScript) => {
+                    const s = document.createElement('script');
+                    s.textContent = oldScript.textContent;
+                    document.body.appendChild(s);
+                });
+            }
+
+            try {
+                sessionStorage.removeItem('sfs_header_html_v1');
+                const cached = sessionStorage.getItem(CACHE_KEY);
+                if (cached) montar(cached);
+            } catch (_) {}
+
+            try {
+                const res = await fetch('header.html', { cache: 'no-cache' });
+                if (!res.ok) return;
+                const html = await res.text();
+                try { sessionStorage.setItem(CACHE_KEY, html); } catch (_) {}
+                if (!document.querySelector('.sfs-header')) montar(html);
+            } catch (_) {}
+        })();
+    </script>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-2xl bg-slate-900 text-white text-xs sm:text-sm font-bold shadow-xl">
+        <i data-lucide="info" class="w-4 h-4 text-emerald-400"></i>
+        <span id="toast-msg">Aviso</span>
+    </div>
+
+    <!-- Container Principal (split chat desktop / empilhado mobile) -->
+    <main class="flex-1 min-h-0 w-full max-w-[1400px] mx-auto px-0 sm:px-4 lg:px-8 py-0 sm:py-5 flex flex-col">
+
+        <!-- Loading -->
+        <div id="estado-loading" class="flex-1 flex flex-col items-center justify-center gap-3 text-slate-500">
+            <i data-lucide="loader-2" class="w-7 h-7 text-emerald-600 animate-spin"></i>
+            <p class="text-sm font-semibold">Carregando suas conversas...</p>
+        </div>
+
+        <!-- App de Mensagens -->
+        <div id="app-mensagens" class="hidden flex-1 min-h-0 grid grid-cols-1 md:grid-cols-12 bg-white sm:rounded-3xl sm:border sm:border-slate-200/80 sm:shadow-sm overflow-hidden">
+
+            <!-- COLUNA ESQUERDA: LISTA DE CONVERSAS -->
+            <aside id="painel-lista" class="md:col-span-5 lg:col-span-4 min-h-0 flex flex-col border-r border-slate-100 bg-white">
+                <div class="p-4 border-b border-slate-100 space-y-3 shrink-0">
+                    <div class="flex items-center justify-between">
+                        <h1 class="text-lg font-extrabold text-slate-900 tracking-tight">Mensagens</h1>
+                        <span id="badge-nao-lidas" class="hidden text-[11px] font-extrabold bg-emerald-600 text-white px-2.5 py-0.5 rounded-full">0</span>
+                    </div>
+                    <div class="relative">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                        <input
+                            id="busca-conversa"
+                            type="text"
+                            placeholder="Buscar vendedor ou anúncio..."
+                            class="w-full h-10 pl-10 pr-4 rounded-2xl bg-slate-100 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 border border-transparent transition"
+                        >
+                    </div>
+                </div>
+
+                <!-- Lista rolável -->
+                <div id="lista-conversas" class="flex-1 min-h-0 overflow-y-auto chat-scroll divide-y divide-slate-100"></div>
+
+                <!-- Estado vazio da lista -->
+                <div id="lista-vazia" class="hidden flex-1 flex flex-col items-center justify-center p-8 text-center gap-2 text-slate-400">
+                    <span class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-1">
+                        <i data-lucide="message-square-off" class="w-6 h-6"></i>
+                    </span>
+                    <p class="text-sm font-bold text-slate-600">Nenhuma conversa ainda</p>
+                    <p class="text-xs leading-relaxed">Quando você mandar mensagem em algum anúncio ou receber contato de um comprador, ela aparece aqui.</p>
+                </div>
+            </aside>
+
+            <!-- COLUNA DIREITA: CHAT ATIVO -->
+            <section id="painel-chat" class="hidden md:flex md:col-span-7 lg:col-span-8 min-h-0 flex-col bg-slate-50/60">
+
+                <!-- Placeholder quando nenhuma conversa está selecionada (desktop) -->
+                <div id="chat-placeholder" class="flex-1 flex flex-col items-center justify-center p-8 text-center gap-3 text-slate-400">
+                    <span class="w-16 h-16 rounded-3xl bg-white border border-slate-200/80 shadow-sm text-emerald-600 flex items-center justify-center">
+                        <i data-lucide="messages-square" class="w-8 h-8"></i>
+                    </span>
+                    <div class="space-y-1">
+                        <p class="text-base font-extrabold text-slate-700">Selecione uma conversa</p>
+                        <p class="text-xs text-slate-500 max-w-xs">Escolha um vendedor ou comprador ao lado para ver o histórico e responder.</p>
+                    </div>
+                </div>
+
+                <!-- Conversa aberta -->
+                <div id="chat-ativo" class="hidden flex-1 min-h-0 flex flex-col">
+                    <!-- Cabeçalho do chat -->
+                    <div class="px-4 py-3 bg-white border-b border-slate-100 flex items-center justify-between gap-3 shrink-0">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <button
+                                type="button"
+                                id="btn-voltar-lista"
+                                aria-label="Voltar para conversas"
+                                class="md:hidden w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center shrink-0 transition"
+                            >
+                                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                            </button>
+                            <div id="chat-avatar" class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white text-sm font-extrabold flex items-center justify-center overflow-hidden shrink-0">
+                                ?
+                            </div>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5">
+                                    <h2 id="chat-nome" class="text-sm font-extrabold text-slate-900 truncate">Vendedor</h2>
+                                    <span id="chat-selo-verificado" class="hidden text-emerald-600 shrink-0" title="Perfil verificado">
+                                        <i data-lucide="badge-check" class="w-4 h-4"></i>
+                                    </span>
+                                </div>
+                                <a id="chat-anuncio-link" href="#" class="text-[11px] font-semibold text-emerald-600 hover:underline truncate block">
+                                    Anúncio
+                                </a>
+                            </div>
+                        </div>
+
+                        <a
+                            id="chat-btn-whatsapp"
+                            href="#"
+                            target="_blank"
+                            rel="noopener"
+                            class="hidden items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-extrabold transition shrink-0"
+                        >
+                            <i data-lucide="phone" class="w-3.5 h-3.5"></i>
+                            <span class="hidden sm:inline">WhatsApp</span>
+                        </a>
+                    </div>
+
+                    <!-- Área de mensagens -->
+                    <div id="chat-mensagens" class="flex-1 min-h-0 overflow-y-auto chat-scroll p-4 sm:p-5 space-y-2.5"></div>
+
+                    <!-- Barra de envio -->
+                    <form id="form-enviar-msg" class="p-3 sm:p-4 bg-white border-t border-slate-100 flex items-center gap-2 shrink-0">
+                        <input
+                            id="input-msg"
+                            type="text"
+                            maxlength="600"
+                            autocomplete="off"
+                            placeholder="Escreva sua mensagem..."
+                            class="flex-1 h-11 px-4 rounded-2xl bg-slate-100 text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 border border-transparent transition"
+                        >
+                        <button
+                            type="submit"
+                            id="btn-enviar-msg"
+                            class="h-11 px-4 sm:px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-sm transition active:scale-95 shrink-0"
+                        >
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                            <span class="hidden sm:inline">Enviar</span>
+                        </button>
+                    </form>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        // false = usa login e Supabase real | true = dados fictícios para testar no HTML Viewer
+        const MODO_PREVIEW = false;
+
+        // ============================================================
+        // Helper unificado de sessão / Supabase (mesmo padrão do site)
+        // ============================================================
+        const SUPABASE_URL = 'https://mxwitquvienajhenbalu.supabase.co';
+        const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_wx-CwiU_Fjt0_cui7ovtKw_mOOHn52m';
+
+        function obterSupabase() {
+            if (!window.sfsSupabase && window.supabase?.createClient) {
+                window.sfsSupabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+                    auth: {
+                        detectSessionInUrl: true,
+                        persistSession: true,
+                        autoRefreshToken: true
+                    }
+                });
+            }
+            return window.sfsSupabase;
+        }
+
+        function limparHashSessao() {
+            const h = window.location.hash || '';
+            if (h.includes('access_token=') || h.includes('error_description=')) {
+                history.replaceState(null, '', window.location.pathname + window.location.search);
+            }
+        }
+
+        const sb = obterSupabase();
+        if (sb) {
+            sb.auth.onAuthStateChange((event, session) => {
+                if (session?.user) limparHashSessao();
+                document.dispatchEvent(new CustomEvent('sfs:auth-changed', {
+                    detail: { event, session, user: session?.user || null }
+                }));
+            });
+        }
+
+        // ============================================================
+        // Estado da página de Mensagens
+        // ============================================================
+        const elLoading = document.getElementById('estado-loading');
+        const elApp = document.getElementById('app-mensagens');
+        const elPainelLista = document.getElementById('painel-lista');
+        const elPainelChat = document.getElementById('painel-chat');
+        const elListaConversas = document.getElementById('lista-conversas');
+        const elListaVazia = document.getElementById('lista-vazia');
+        const elChatPlaceholder = document.getElementById('chat-placeholder');
+        const elChatAtivo = document.getElementById('chat-ativo');
+        const elChatMensagens = document.getElementById('chat-mensagens');
+        const elBusca = document.getElementById('busca-conversa');
+        const elBadgeNaoLidas = document.getElementById('badge-nao-lidas');
+
+        let usuarioAtual = null;
+        let conversas = [];
+        let mensagensPorConversa = new Map();
+        let conversaAtivaId = null;
+        let canalRealtime = null;
+
+        function renderIconsSafe() {
+            try {
+                if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                    window.lucide.createIcons();
+                }
+            } catch (_) {}
+        }
+
+        function mostrarToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            toast.classList.remove('hidden');
+            toast.classList.add('flex');
+            renderIconsSafe();
+            clearTimeout(window.__sfsToastTimer);
+            window.__sfsToastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('flex');
+            }, 3000);
+        }
+
+        function formatarHora(iso) {
+            if (!iso) return '';
+            const d = new Date(iso);
+            if (Number.isNaN(d.getTime())) return '';
+            const hoje = new Date();
+            const mesmoDia = d.toDateString() === hoje.toDateString();
+            if (mesmoDia) {
+                return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+            }
+            return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+        }
+
+        function escaparHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function renderizarLista() {
+            const termo = (elBusca.value || '').trim().toLowerCase();
+            const filtradas = conversas.filter((c) => {
+                if (!termo) return true;
+                return `${c.outro_nome || ''} ${c.anuncio_titulo || ''} ${c.ultima_mensagem || ''}`
+                    .toLowerCase()
+                    .includes(termo);
+            });
+
+            const totalNaoLidas = conversas.reduce((acc, c) => acc + (Number(c.nao_lidas) || 0), 0);
+            if (totalNaoLidas > 0) {
+                elBadgeNaoLidas.textContent = String(totalNaoLidas);
+                elBadgeNaoLidas.classList.remove('hidden');
+            } else {
+                elBadgeNaoLidas.classList.add('hidden');
+            }
+
+            if (!filtradas.length) {
+                elListaConversas.innerHTML = '';
+                elListaConversas.classList.add('hidden');
+                elListaVazia.classList.remove('hidden');
+                renderIconsSafe();
+                return;
+            }
+
+            elListaVazia.classList.add('hidden');
+            elListaConversas.classList.remove('hidden');
+
+            elListaConversas.innerHTML = filtradas.map((c) => {
+                const ativa = c.id === conversaAtivaId;
+                const iniciais = (c.outro_nome || 'V').slice(0, 2).toUpperCase();
+                const avatarHtml = c.outro_avatar
+                    ? `<img src="${escaparHtml(c.outro_avatar)}" alt="${escaparHtml(c.outro_nome)}" class="w-full h-full object-cover">`
+                    : iniciais;
+                const naoLidas = Number(c.nao_lidas) || 0;
+
+                return `
+                    <button
+                        type="button"
+                        data-id="${escaparHtml(c.id)}"
+                        class="item-conversa w-full px-4 py-3.5 flex items-center gap-3 text-left transition ${ativa ? 'bg-emerald-50/90' : 'hover:bg-slate-50'}"
+                    >
+                        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white text-xs font-extrabold flex items-center justify-center overflow-hidden shrink-0">
+                            ${avatarHtml}
+                        </div>
+                        <div class="min-w-0 flex-1 space-y-0.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <p class="text-sm font-extrabold text-slate-900 truncate flex items-center gap-1">
+                                    <span class="truncate">${escaparHtml(c.outro_nome || 'Vendedor')}</span>
+                                    ${c.outro_verificado ? '<i data-lucide="badge-check" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>' : ''}
+                                </p>
+                                <span class="text-[10px] font-semibold text-slate-400 shrink-0">${formatarHora(c.ultima_data)}</span>
+                            </div>
+                            <p class="text-[11px] font-bold text-emerald-600 truncate">${escaparHtml(c.anuncio_titulo || 'Anúncio')}</p>
+                            <div class="flex items-center justify-between gap-2">
+                                <p class="text-xs text-slate-500 truncate">${escaparHtml(c.ultima_mensagem || 'Nenhuma mensagem ainda')}</p>
+                                ${naoLidas > 0 ? `<span class="min-w-[18px] h-[18px] px-1 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold flex items-center justify-center shrink-0">${naoLidas}</span>` : ''}
+                            </div>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+
+            renderIconsSafe();
+        }
+
+        function renderizarMensagens(conversaId) {
+            const lista = mensagensPorConversa.get(conversaId) || [];
+            if (!lista.length) {
+                elChatMensagens.innerHTML = `
+                    <div class="h-full flex items-center justify-center text-xs text-slate-400">
+                        Nenhuma mensagem ainda. Diga olá!
+                    </div>
+                `;
+                return;
+            }
+
+            elChatMensagens.innerHTML = lista.map((m) => {
+                const minha = m.remetente_id === usuarioAtual.id;
+                return `
+                    <div class="flex ${minha ? 'justify-end' : 'justify-start'}">
+                        <div class="max-w-[78%] sm:max-w-[68%] px-4 py-2.5 rounded-2xl text-xs sm:text-sm leading-relaxed shadow-sm ${
+                            minha
+                                ? 'bg-emerald-600 text-white rounded-br-sm'
+                                : 'bg-white border border-slate-200/80 text-slate-800 rounded-bl-sm'
+                        }">
+                            <p class="break-words whitespace-pre-wrap">${escaparHtml(m.conteudo)}</p>
+                            <p class="text-[10px] mt-1 ${minha ? 'text-emerald-100 text-right' : 'text-slate-400'}">
+                                ${formatarHora(m.created_at)}
+                            </p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            elChatMensagens.scrollTop = elChatMensagens.scrollHeight;
+        }
+
+        async function abrirConversa(id) {
+            const conv = conversas.find((c) => c.id === id);
+            if (!conv) return;
+
+            conversaAtivaId = id;
+            conv.nao_lidas = 0;
+
+            elChatPlaceholder.classList.add('hidden');
+            elChatAtivo.classList.remove('hidden');
+
+            // Mobile: esconde lista e mostra chat
+            elPainelLista.classList.add('hidden', 'md:flex');
+            elPainelChat.classList.remove('hidden');
+            elPainelChat.classList.add('flex');
+
+            const avatarEl = document.getElementById('chat-avatar');
+            avatarEl.innerHTML = conv.outro_avatar
+                ? `<img src="${escaparHtml(conv.outro_avatar)}" alt="${escaparHtml(conv.outro_nome)}" class="w-full h-full object-cover">`
+                : (conv.outro_nome || 'V').slice(0, 2).toUpperCase();
+
+            document.getElementById('chat-nome').textContent = conv.outro_nome || 'Vendedor';
+            document.getElementById('chat-selo-verificado').classList.toggle('hidden', !conv.outro_verificado);
+
+            const linkAnuncio = document.getElementById('chat-anuncio-link');
+            linkAnuncio.textContent = conv.anuncio_titulo || 'Ver anúncio';
+            linkAnuncio.href = conv.anuncio_url || 'index.html';
+
+            const btnWhats = document.getElementById('chat-btn-whatsapp');
+            const foneLimpo = String(conv.outro_whatsapp || '').replace(/\D/g, '');
+            if (foneLimpo.length >= 10) {
+                btnWhats.href = `https://wa.me/55${foneLimpo}`;
+                btnWhats.classList.remove('hidden');
+                btnWhats.classList.add('inline-flex');
+            } else {
+                btnWhats.classList.add('hidden');
+                btnWhats.classList.remove('inline-flex');
+            }
+
+            renderizarLista();
+
+            if (!MODO_PREVIEW) {
+                const { data, error } = await sb
+                    .from('mensagens')
+                    .select('id,conversa_id,remetente_id,conteudo,created_at,lida')
+                    .eq('conversa_id', id)
+                    .order('created_at', { ascending: true });
+
+                if (!error && Array.isArray(data)) {
+                    mensagensPorConversa.set(id, data);
+                    // Marca recebidas como lidas
+                    await sb
+                        .from('mensagens')
+                        .update({ lida: true })
+                        .eq('conversa_id', id)
+                        .neq('remetente_id', usuarioAtual.id)
+                        .eq('lida', false);
+                }
+            }
+
+            renderizarMensagens(id);
+            renderIconsSafe();
+        }
+
+        async function carregarConversasReais() {
+            const { data, error } = await sb
+                .from('conversas')
+                .select('*')
+                .or(`comprador_id.eq.${usuarioAtual.id},vendedor_id.eq.${usuarioAtual.id}`)
+                .order('updated_at', { ascending: false });
+
+            if (error) {
+                mostrarToast('Erro ao carregar conversas.');
+                conversas = [];
+                renderizarLista();
+                return;
+            }
+
+            conversas = (data || []).map((c) => {
+                const souComprador = c.comprador_id === usuarioAtual.id;
+                return {
+                    id: c.id,
+                    anuncio_id: c.anuncio_id,
+                    anuncio_titulo: c.anuncio_titulo || 'Anúncio',
+                    anuncio_url: c.anuncio_url || `produto.html?id=${encodeURIComponent(c.anuncio_id || '')}`,
+                    outro_id: souComprador ? c.vendedor_id : c.comprador_id,
+                    outro_nome: souComprador ? (c.vendedor_nome || 'Vendedor') : (c.comprador_nome || 'Comprador'),
+                    outro_avatar: souComprador ? (c.vendedor_avatar || '') : (c.comprador_avatar || ''),
+                    outro_whatsapp: souComprador ? (c.vendedor_whatsapp || '') : (c.comprador_whatsapp || ''),
+                    outro_verificado: Boolean(souComprador ? c.vendedor_verificado : c.comprador_verificado),
+                    ultima_mensagem: c.ultima_mensagem || '',
+                    ultima_data: c.updated_at || c.created_at,
+                    nao_lidas: Number(souComprador ? c.nao_lidas_comprador : c.nao_lidas_vendedor) || 0
+                };
+            });
+
+            renderizarLista();
+
+            const params = new URLSearchParams(window.location.search);
+            const idUrl = params.get('conversa');
+            if (idUrl && conversas.some((c) => c.id === idUrl)) {
+                abrirConversa(idUrl);
+            }
+        }
+
+        function carregarConversasPreview() {
+            conversas = [
+                {
+                    id: 'conv-1',
+                    anuncio_titulo: 'Bicicleta Caloi Aro 29',
+                    anuncio_url: 'produto.html',
+                    outro_nome: 'Marcos Oliveira',
+                    outro_avatar: '',
+                    outro_whatsapp: '47999991111',
+                    outro_verificado: true,
+                    ultima_mensagem: 'Ainda está disponível para retirar hoje?',
+                    ultima_data: new Date().toISOString(),
+                    nao_lidas: 2
+                },
+                {
+                    id: 'conv-2',
+                    anuncio_titulo: 'Sofá Retrátil 3 Lugares',
+                    anuncio_url: 'produto.html',
+                    outro_nome: 'Ana Paula',
+                    outro_avatar: '',
+                    outro_whatsapp: '47999992222',
+                    outro_verificado: false,
+                    ultima_mensagem: 'Fechado! Te chamo quando sair de casa.',
+                    ultima_data: new Date(Date.now() - 86400000).toISOString(),
+                    nao_lidas: 0
+                }
+            ];
+
+            mensagensPorConversa.set('conv-1', [
+                { id: 'm1', remetente_id: 'outro', conteudo: 'Olá! Vi o anúncio da bicicleta.', created_at: new Date(Date.now() - 600000).toISOString() },
+                { id: 'm2', remetente_id: usuarioAtual.id, conteudo: 'Oi Marcos! Está disponível sim.', created_at: new Date(Date.now() - 300000).toISOString() },
+                { id: 'm3', remetente_id: 'outro', conteudo: 'Ainda está disponível para retirar hoje?', created_at: new Date().toISOString() }
+            ]);
+
+            mensagensPorConversa.set('conv-2', [
+                { id: 'm4', remetente_id: usuarioAtual.id, conteudo: 'Consigo entregar no Paulas amanhã.', created_at: new Date(Date.now() - 90000000).toISOString() },
+                { id: 'm5', remetente_id: 'outro', conteudo: 'Fechado! Te chamo quando sair de casa.', created_at: new Date(Date.now() - 86400000).toISOString() }
+            ]);
+
+            renderizarLista();
+        }
+
+        function inscreverRealtime() {
+            if (!sb || canalRealtime) return;
+            canalRealtime = sb
+                .channel('sfs-mensagens-realtime')
+                .on(
+                    'postgres_changes',
+                    { event: 'INSERT', schema: 'public', table: 'mensagens' },
+                    (payload) => {
+                        const msg = payload.new;
+                        const conv = conversas.find((c) => c.id === msg.conversa_id);
+                        if (!conv) {
+                            carregarConversasReais();
+                            return;
+                        }
+
+                        const lista = mensagensPorConversa.get(msg.conversa_id) || [];
+                        if (!lista.some((m) => m.id === msg.id)) {
+                            lista.push(msg);
+                            mensagensPorConversa.set(msg.conversa_id, lista);
+                        }
+
+                        conv.ultima_mensagem = msg.conteudo;
+                        conv.ultima_data = msg.created_at;
+
+                        if (msg.conversa_id === conversaAtivaId) {
+                            renderizarMensagens(msg.conversa_id);
+                        } else if (msg.remetente_id !== usuarioAtual.id) {
+                            conv.nao_lidas = (Number(conv.nao_lidas) || 0) + 1;
+                        }
+                        renderizarLista();
+                    }
+                )
+                .subscribe();
+        }
+
+        // Eventos
+        elListaConversas.addEventListener('click', (e) => {
+            const btn = e.target.closest('.item-conversa');
+            if (!btn) return;
+            abrirConversa(btn.dataset.id);
+        });
+
+        document.getElementById('btn-voltar-lista').addEventListener('click', () => {
+            elPainelChat.classList.add('hidden');
+            elPainelChat.classList.remove('flex');
+            elPainelLista.classList.remove('hidden');
+        });
+
+        elBusca.addEventListener('input', renderizarLista);
+
+        document.getElementById('form-enviar-msg').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!conversaAtivaId) return;
+
+            const input = document.getElementById('input-msg');
+            const texto = input.value.trim();
+            if (!texto) return;
+
+            input.value = '';
+            const agora = new Date().toISOString();
+
+            if (MODO_PREVIEW) {
+                const nova = {
+                    id: `local-${Date.now()}`,
+                    conversa_id: conversaAtivaId,
+                    remetente_id: usuarioAtual.id,
+                    conteudo: texto,
+                    created_at: agora
+                };
+                const lista = mensagensPorConversa.get(conversaAtivaId) || [];
+                lista.push(nova);
+                mensagensPorConversa.set(conversaAtivaId, lista);
+
+                const conv = conversas.find((c) => c.id === conversaAtivaId);
+                if (conv) {
+                    conv.ultima_mensagem = texto;
+                    conv.ultima_data = agora;
+                }
+                renderizarMensagens(conversaAtivaId);
+                renderizarLista();
+                return;
+            }
+
+            const { data, error } = await sb
+                .from('mensagens')
+                .insert({
+                    conversa_id: conversaAtivaId,
+                    remetente_id: usuarioAtual.id,
+                    conteudo: texto
+                })
+                .select()
+                .single();
+
+            if (error) {
+                mostrarToast('Erro ao enviar mensagem.');
+                input.value = texto;
+                return;
+            }
+
+            const lista = mensagensPorConversa.get(conversaAtivaId) || [];
+            if (!lista.some((m) => m.id === data.id)) {
+                lista.push(data);
+                mensagensPorConversa.set(conversaAtivaId, lista);
+            }
+
+            const conv = conversas.find((c) => c.id === conversaAtivaId);
+            if (conv) {
+                conv.ultima_mensagem = texto;
+                conv.ultima_data = data.created_at;
+            }
+
+            await sb
+                .from('conversas')
+                .update({ ultima_mensagem: texto, updated_at: agora })
+                .eq('id', conversaAtivaId);
+
+            renderizarMensagens(conversaAtivaId);
+            renderizarLista();
+        });
+
+        // Inicialização
+        (async () => {
+            if (MODO_PREVIEW) {
+                usuarioAtual = { id: 'preview-user', email: 'vendedor@achadossfs.com' };
+                elLoading.classList.add('hidden');
+                elApp.classList.remove('hidden');
+                carregarConversasPreview();
+                renderIconsSafe();
+                return;
+            }
+
+            const { data: { session } } = await sb.auth.getSession();
+            if (!session?.user) {
+                window.location.replace('entrar.html?next=mensagens.html');
+                return;
+            }
+
+            limparHashSessao();
+            usuarioAtual = session.user;
+            elLoading.classList.add('hidden');
+            elApp.classList.remove('hidden');
+            await carregarConversasReais();
+            inscreverRealtime();
+            renderIconsSafe();
+        })();
+    </script>
+</body>
+</html>
