@@ -9,6 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
@@ -20,16 +21,51 @@
 </head>
 <body class="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-teal-50 text-slate-800 antialiased">
 
+    <!-- Header compartilhado carregado via fetch -->
+    <div id="header-slot" class="min-h-[65px] bg-white border-b border-slate-100"></div>
+    <script>
+        (async () => {
+            const slot = document.getElementById('header-slot');
+            if (!slot) return;
+            const CACHE_KEY = 'sfs_header_html_v1';
+
+            function montar(html) {
+                const tpl = document.createElement('template');
+                tpl.innerHTML = html;
+                const scripts = [...tpl.content.querySelectorAll('script')];
+                slot.replaceWith(tpl.content);
+                scripts.forEach((oldScript) => {
+                    const s = document.createElement('script');
+                    s.textContent = oldScript.textContent;
+                    document.body.appendChild(s);
+                });
+            }
+
+            try {
+                const cached = sessionStorage.getItem(CACHE_KEY);
+                if (cached) montar(cached);
+            } catch (_) {}
+
+            try {
+                const res = await fetch('header.html', { cache: 'no-cache' });
+                if (!res.ok) return;
+                const html = await res.text();
+                try { sessionStorage.setItem(CACHE_KEY, html); } catch (_) {}
+                if (!document.querySelector('.sfs-header')) montar(html);
+            } catch (_) {}
+        })();
+    </script>
+
     <div class="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-5">
         <!-- Topo -->
         <header class="flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-2.5">
                 <a
-                    href="index.html"
+                    href="minha-conta.html"
                     class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-600 hover:text-emerald-700 bg-white border border-slate-200/80 px-3.5 py-2 rounded-full shadow-sm transition active:scale-95"
                 >
                     <i data-lucide="arrow-left" class="w-4 h-4"></i>
-                    Vitrine
+                    Minha conta
                 </a>
                 <div>
                     <h1 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">Gerenciar Anúncios</h1>
@@ -77,7 +113,7 @@
         </section>
 
         <!-- Status -->
-        <div id="status-lista" class="text-xs text-slate-500 px-1">Carregando anúncios do Supabase...</div>
+        <div id="status-lista" class="text-xs text-slate-500 px-1">Verificando sessão e carregando anúncios...</div>
 
         <!-- Lista de cards -->
         <section id="lista-anuncios" class="space-y-3"></section>
@@ -204,8 +240,10 @@
     <script>
         const SUPABASE_URL = 'https://mxwitquvienajhenbalu.supabase.co';
         const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_wx-CwiU_Fjt0_cui7ovtKw_mOOHn52m';
+        const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
         const MAX_TECH = 15;
 
+        let usuarioAtual = null;
         let todosAnuncios = [];
         let filtroTipo = '';
         let termoBusca = '';
@@ -267,6 +305,16 @@
             if (diffDias < 30) return `${data.getDate()} de ${data.toLocaleDateString('pt-BR', { month: 'long' })}`;
             const meses = Math.max(1, (agora.getFullYear() - data.getFullYear()) * 12 + (agora.getMonth() - data.getMonth()));
             return meses === 1 ? 'há 1 mês' : `há ${meses} meses`;
+        }
+
+        async function garantirSessao() {
+            const { data: { session } } = await sb.auth.getSession();
+            if (!session?.user) {
+                window.location.href = 'login.html?next=gerenciar.html';
+                return false;
+            }
+            usuarioAtual = session.user;
+            return true;
         }
 
         async function carregarAnuncios() {
@@ -450,7 +498,6 @@
             const idAlvo = String(item.id);
             const snapshot = [...todosAnuncios];
 
-            // Remove na hora do DOM e do estado para sumir em tempo real
             apagandoIds.add(idAlvo);
             const cardEl = document.querySelector(`article[data-id="${CSS.escape(idAlvo)}"]`);
             if (cardEl) {
@@ -707,7 +754,9 @@
         document.getElementById('btn-recarregar').addEventListener('click', carregarAnuncios);
 
         renderIconsSafe();
-        carregarAnuncios();
+        garantirSessao().then((ok) => {
+            if (ok) carregarAnuncios();
+        });
     </script>
 </body>
 </html>
