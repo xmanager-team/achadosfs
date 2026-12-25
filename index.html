@@ -9,6 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
@@ -85,7 +86,7 @@
         (async () => {
             const slot = document.getElementById('header-slot');
             if (!slot) return;
-            const CACHE_KEY = 'sfs_header_html_v1';
+            const CACHE_KEY = 'sfs_header_html_v2';
 
             function montar(html) {
                 const tpl = document.createElement('template');
@@ -100,6 +101,7 @@
             }
 
             try {
+                sessionStorage.removeItem('sfs_header_html_v1');
                 const cached = sessionStorage.getItem(CACHE_KEY);
                 if (cached) montar(cached);
             } catch (_) {}
@@ -193,6 +195,46 @@
         const CACHE_TTL_MS = 60 * 1000;
         const CAT_CACHE_TTL_MS = 5 * 60 * 1000;
         const LOTE_INFINITO_HOJE = 10;
+
+        // Cliente Supabase compartilhado para persistir a sessão do OAuth no localStorage
+        const sb = window.supabase?.createClient
+            ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+                auth: {
+                    detectSessionInUrl: true,
+                    persistSession: true,
+                    autoRefreshToken: true
+                }
+            })
+            : null;
+        window.sfsSupabase = sb;
+
+        function limparHashTokenSePresente() {
+            const h = window.location.hash || '';
+            if (h.includes('access_token=') || h.includes('error_description=')) {
+                history.replaceState(null, '', window.location.pathname + window.location.search);
+            }
+        }
+
+        if (sb) {
+            sb.auth.onAuthStateChange((event, session) => {
+                if (session?.user) {
+                    limparHashTokenSePresente();
+                }
+                document.dispatchEvent(new CustomEvent('sfs:auth-changed', {
+                    detail: { event, session, user: session?.user || null }
+                }));
+            });
+
+            (async () => {
+                const { data: { session } } = await sb.auth.getSession();
+                if (session?.user) {
+                    limparHashTokenSePresente();
+                }
+                document.dispatchEvent(new CustomEvent('sfs:auth-changed', {
+                    detail: { event: 'INITIAL_SESSION', session, user: session?.user || null }
+                }));
+            })();
+        }
 
         const CATEGORIAS_FALLBACK = [
             { id: 'fb-elet', nome: 'Eletrônicos', slug: 'eletronicos', parent_id: null, aliases: ['eletronicos', 'celulares'], ordem: 1 },
