@@ -6,7 +6,7 @@
     <title>Achados SFS</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -21,12 +21,7 @@
                         border-color 0.25s ease;
         }
         .card-produto:active {
-            transform: scale(0.965);
-        }
-        .corpo-card {
-            display: grid;
-            grid-template-rows: auto minmax(2.5rem, auto) auto 1fr;
-            gap: 0.3rem;
+            transform: scale(0.975);
         }
         .no-scrollbar::-webkit-scrollbar {
             display: none;
@@ -36,24 +31,16 @@
             scrollbar-width: none;
         }
 
-        /* Aba lateral direita azul + gaveta azul */
-        .texto-vertical-dir {
-            writing-mode: vertical-rl;
+        /* Botão de coração (favorito) */
+        .btn-fav.ativo svg {
+            fill: #e11d48;
+            color: #e11d48;
         }
-        .aba-direita {
-            background-color: #2563eb;
-            border: 1px solid #1d4ed8;
-            border-right: none;
-            box-shadow: -6px 4px 18px rgba(15, 23, 42, 0.18);
-            transition: background-color 0.18s ease, padding-right 0.18s ease, transform 0.18s ease;
+        .btn-fav:active {
+            transform: scale(0.88);
         }
-        .aba-direita:hover {
-            background-color: #1d4ed8;
-            padding-right: 0.95rem;
-        }
-        .aba-direita:active {
-            transform: translateY(-50%) scale(0.97);
-        }
+
+        /* Gaveta de categorias */
         .gaveta-dir {
             transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
         }
@@ -103,7 +90,7 @@
         }
     </style>
 </head>
-<body class="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-teal-50 text-slate-800 antialiased">
+<body class="min-h-screen bg-slate-50/70 text-slate-800 antialiased">
 
     <div id="header-slot" class="min-h-[65px] bg-white border-b border-slate-100"></div>
     <script>
@@ -140,73 +127,90 @@
         })();
     </script>
 
-    <!-- Conteúdo amplo com mais espaço no topo e respiro nas laterais -->
-    <main class="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 pt-5 sm:pt-7 lg:pt-8 pb-12 space-y-4">
-        <div class="flex items-center justify-between gap-2 flex-wrap">
-            <div id="filtros-tipo" class="flex items-center gap-1.5 flex-wrap">
-                <button type="button" data-tipo="" class="filtro-btn px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-600 text-white transition">Todos</button>
-                <button type="button" data-tipo="venda" class="filtro-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white text-slate-600 border border-slate-200 transition">Venda</button>
-                <button type="button" data-tipo="aluguel" class="filtro-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white text-slate-600 border border-slate-200 transition">Aluguel</button>
-                <button type="button" data-tipo="doacao" class="filtro-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white text-slate-600 border border-slate-200 transition">Doação</button>
+    <!-- Barra de Categorias + Filtros por Tipo no estilo limpo com ícones -->
+    <div class="bg-white border-b border-slate-200/70">
+        <div class="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 py-3 flex items-center justify-between gap-3 flex-wrap">
+            <div class="flex items-center gap-2 sm:gap-3 overflow-x-auto no-scrollbar">
+                <button
+                    type="button"
+                    id="btn-abrir-gaveta"
+                    aria-label="Abrir categorias"
+                    class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-800 text-xs sm:text-sm font-semibold hover:bg-slate-50 hover:border-slate-300 transition shrink-0 shadow-xs"
+                >
+                    <i data-lucide="layout-grid" class="w-4 h-4 text-slate-700"></i>
+                    <span>Categorias</span>
+                </button>
+
+                <span class="w-px h-6 bg-slate-200 shrink-0" aria-hidden="true"></span>
+
+                <div id="filtros-tipo" class="flex items-center gap-1 sm:gap-2 shrink-0">
+                    <button type="button" data-tipo="" class="filtro-btn inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-emerald-700 text-white transition shrink-0">
+                        <i data-lucide="layout-grid" class="w-4 h-4 text-white"></i>
+                        <span>Todos</span>
+                    </button>
+                    <button type="button" data-tipo="venda" class="filtro-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-100 transition shrink-0">
+                        <i data-lucide="tag" class="w-4 h-4 text-slate-500"></i>
+                        <span>Venda</span>
+                    </button>
+                    <button type="button" data-tipo="aluguel" class="filtro-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-100 transition shrink-0">
+                        <i data-lucide="home" class="w-4 h-4 text-slate-500"></i>
+                        <span>Aluguel</span>
+                    </button>
+                    <button type="button" data-tipo="doacao" class="filtro-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-100 transition shrink-0">
+                        <i data-lucide="gift" class="w-4 h-4 text-slate-500"></i>
+                        <span>Doação</span>
+                    </button>
+                </div>
             </div>
 
             <button
                 type="button"
                 id="btn-limpar-cat-topo"
-                class="hidden items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200/80 hover:bg-blue-100 transition"
+                class="hidden items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80 hover:bg-emerald-100 transition"
             >
                 <span id="label-cat-ativa"></span>
                 <i data-lucide="x" class="w-3.5 h-3.5"></i>
             </button>
         </div>
+    </div>
 
+    <!-- Conteúdo principal -->
+    <main class="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 pt-4 sm:pt-5 pb-12 space-y-5">
         <div id="estado-lista" class="hidden"></div>
 
-        <!-- Seções de anúncios em 100% da largura do container -->
-        <div id="secoes-anuncios" class="space-y-6 min-w-0"></div>
+        <!-- Seções de anúncios -->
+        <div id="secoes-anuncios" class="space-y-8 min-w-0"></div>
     </main>
-
-    <!-- ABA EXTERNA AZUL -->
-    <button
-        type="button"
-        id="btn-abrir-gaveta"
-        aria-label="Abrir categorias"
-        class="aba-direita fixed right-0 top-1/2 -translate-y-1/2 z-40 flex flex-col items-center gap-1.5 py-2.5 px-2.5 rounded-l-xl text-white"
-    >
-        <i data-lucide="chevron-left" class="w-4 h-4"></i>
-        <span class="texto-vertical-dir text-xs font-extrabold tracking-[0.12em] uppercase leading-none">Categorias</span>
-        <i data-lucide="layout-grid" class="w-4 h-4"></i>
-    </button>
 
     <!-- BACKDROP -->
     <div
         id="gaveta-backdrop"
-        class="gaveta-backdrop fixed inset-0 z-40 bg-slate-950/45 backdrop-blur-[2px] opacity-0 pointer-events-none"
+        class="gaveta-backdrop fixed inset-0 z-40 bg-slate-950/40 backdrop-blur-[2px] opacity-0 pointer-events-none"
     ></div>
 
-    <!-- GAVETA INTERNA AZUL -->
+    <!-- GAVETA DE CATEGORIAS -->
     <aside
         id="gaveta-painel"
-        class="gaveta-dir fixed top-0 right-0 bottom-0 z-50 w-[86vw] max-w-sm bg-white shadow-2xl border-l border-slate-200 rounded-l-3xl translate-x-full flex flex-col overflow-hidden"
+        class="gaveta-dir fixed top-0 left-0 bottom-0 z-50 w-[86vw] max-w-sm bg-white shadow-2xl border-r border-slate-200 rounded-r-3xl -translate-x-full flex flex-col overflow-hidden"
     >
-        <div class="p-3 bg-white border-b border-slate-100">
-            <div class="px-4 py-2.5 rounded-2xl bg-blue-600 text-white flex items-center justify-between gap-3 shadow-sm shadow-blue-900/15">
-                <div class="flex items-center gap-3 min-w-0">
-                    <span class="w-9 h-9 rounded-full bg-white/15 ring-1 ring-white/25 flex items-center justify-center shrink-0">
-                        <i data-lucide="layout-grid" class="w-4 h-4"></i>
-                    </span>
-                    <h2 class="text-base font-extrabold leading-none tracking-tight truncate">Categorias</h2>
+        <div class="p-4 border-b border-slate-100 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <span class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+                    <i data-lucide="layout-grid" class="w-5 h-5"></i>
+                </span>
+                <div>
+                    <h2 class="text-base font-extrabold text-slate-900 leading-none">Categorias</h2>
+                    <p class="text-[11px] font-medium text-slate-500 mt-1">Explore por seção em SFS</p>
                 </div>
-                <button
-                    type="button"
-                    id="btn-fechar-gaveta"
-                    aria-label="Recolher categorias"
-                    title="Recolher"
-                    class="group w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 ring-1 ring-white/20 flex items-center justify-center transition shrink-0 active:scale-95"
-                >
-                    <i data-lucide="chevron-right" class="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5"></i>
-                </button>
             </div>
+            <button
+                type="button"
+                id="btn-fechar-gaveta"
+                aria-label="Fechar categorias"
+                class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition shrink-0"
+            >
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
         </div>
 
         <div id="lista-gaveta-categorias" class="flex-1 overflow-y-auto p-3 space-y-1"></div>
@@ -219,9 +223,10 @@
         const CACHE_TTL_MS = 60 * 1000;
         const CAT_CACHE_TTL_MS = 5 * 60 * 1000;
         const LOTE_INFINITO_HOJE = 10;
+        const FAVORITOS_KEY = 'achados_sfs_favoritos_v1';
         const LOTTIE_SEM_RESULTADO_URL = 'https://lottie.host/embed/f35154fe-a07b-418d-b2a9-95cef2e48db3/WjiC99zSUU.lottie';
 
-        // Cliente Supabase compartilhado para persistir a sessão do OAuth no localStorage
+        // Cliente Supabase compartilhado
         const sb = window.supabase?.createClient
             ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
                 auth: {
@@ -264,7 +269,7 @@
         const CATEGORIAS_FALLBACK = [
             { id: 'fb-elet', nome: 'Eletrônicos', slug: 'eletronicos', parent_id: null, aliases: ['eletronicos', 'celulares'], ordem: 1 },
             { id: 'fb-bebe', nome: 'Bebês', slug: 'bebes', parent_id: null, aliases: ['bebes'], ordem: 2 },
-            { id: 'fb-espo', nome: 'Esporte', slug: 'esporte', parent_id: null, aliases: ['praia e esporte'], ordem: 3 },
+            { id: 'fb-espo', nome: 'Esporte & Lazer', slug: 'esporte-e-lazer', parent_id: null, aliases: ['esporte', 'praia e esporte'], ordem: 3 },
             { id: 'fb-mov', nome: 'Móveis', slug: 'moveis', parent_id: null, aliases: ['moveis'], ordem: 4 },
             { id: 'fb-ferr', nome: 'Ferramentas', slug: 'ferramentas', parent_id: null, aliases: [], ordem: 5 },
             { id: 'fb-roup', nome: 'Roupas', slug: 'roupas', parent_id: null, aliases: [], ordem: 6 },
@@ -286,6 +291,9 @@
                 'https://images.unsplash.com/photo-1518455027359-f3f8164ba6bd?auto=format&fit=crop&w=700&q=80'
             ],
             'Esporte': [
+                'https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=700&q=80'
+            ],
+            'Esporte & Lazer': [
                 'https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=700&q=80'
             ],
             'Praia e Esporte': [
@@ -322,11 +330,51 @@
         let itensHojeOrdenados = [];
         let renderizadosHojeCount = 0;
         let carregandoLoteHoje = false;
+        let ordenacaoAtiva = 'recentes';
+        let modoVisualizacao = 'grade'; // 'grade' | 'lista'
 
         let arvoreCategorias = {};
 
         function normalizar(val) {
             return String(val || '').trim().toLowerCase();
+        }
+
+        // Converte textos que vieram TODOS EM CAIXA ALTA do banco para formato natural
+        function formatarTextoNatural(texto) {
+            const s = String(texto || '').trim();
+            if (!s) return '';
+            const letras = s.replace(/[^a-zA-ZÀ-ÿ]/g, '');
+            const tudoMaiusculo = letras.length >= 3 && letras === letras.toUpperCase();
+            if (!tudoMaiusculo) return s;
+            const lower = s.toLowerCase();
+            return lower.charAt(0).toUpperCase() + lower.slice(1);
+        }
+
+        // Favoritos no localStorage
+        function lerFavoritos() {
+            try {
+                const raw = localStorage.getItem(FAVORITOS_KEY);
+                const arr = raw ? JSON.parse(raw) : [];
+                return new Set(Array.isArray(arr) ? arr.map(String) : []);
+            } catch (_) {
+                return new Set();
+            }
+        }
+
+        function alternarFavorito(id) {
+            const favs = lerFavoritos();
+            const key = String(id);
+            let ativo = false;
+            if (favs.has(key)) {
+                favs.delete(key);
+            } else {
+                favs.add(key);
+                ativo = true;
+            }
+            try {
+                localStorage.setItem(FAVORITOS_KEY, JSON.stringify([...favs]));
+            } catch (_) {}
+            return ativo;
         }
 
         function irParaCategoria(cat = '', sub = '') {
@@ -514,13 +562,24 @@
             return Math.max(0, viewsBancoHoje + localHoje);
         }
 
-        function formatarViewsBonito(qtd) {
-            const n = Math.max(0, Number(qtd) || 0);
-            if (n >= 1000) {
-                const k = (n / 1000).toFixed(n % 1000 === 0 ? 0 : 1).replace('.', ',');
-                return `${k} mil vistos`;
+        function getValorOrdenacao(item) {
+            if (item.tipo === 'doacao') return 0;
+            if (item.tipo === 'aluguel') return Number(item.precos_aluguel?.diaria ?? 0) || 0;
+            return Number(item.preco_venda || 0) || 0;
+        }
+
+        function ordenarItens(itens) {
+            const copia = [...itens];
+            if (ordenacaoAtiva === 'menor-preco') {
+                return copia.sort((a, b) => getValorOrdenacao(a) - getValorOrdenacao(b));
             }
-            return n === 1 ? '1 visto' : `${n.toLocaleString('pt-BR')} vistos`;
+            if (ordenacaoAtiva === 'maior-preco') {
+                return copia.sort((a, b) => getValorOrdenacao(b) - getValorOrdenacao(a));
+            }
+            if (ordenacaoAtiva === 'mais-vistos') {
+                return copia.sort((a, b) => (getViewsHoje(b) - getViewsHoje(a)) || (new Date(b.created_at || 0) - new Date(a.created_at || 0)));
+            }
+            return copia.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
         }
 
         function chaveCache(tipo) {
@@ -593,7 +652,6 @@
         let caminhoNavegacao = [];
 
         const brl = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
-        const brlCompleto = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
         function renderIconsSafe() {
             try {
@@ -624,8 +682,8 @@
         function renderizarSemCorrespondencia(mensagem = 'Nenhum anúncio encontrado para esse filtro.') {
             const container = document.getElementById('secoes-anuncios');
             container.innerHTML = `
-                <div class="bg-white/90 border border-emerald-100 rounded-3xl shadow-sm px-6 py-10 flex flex-col items-center justify-center text-center gap-3">
-                    <div class="w-full max-w-[230px] h-[170px] rounded-2xl overflow-hidden bg-slate-50/80 border border-slate-100">
+                <div class="bg-white border border-slate-200/80 rounded-3xl shadow-sm px-6 py-10 flex flex-col items-center justify-center text-center gap-3">
+                    <div class="w-full max-w-[230px] h-[170px] rounded-2xl overflow-hidden bg-slate-50 border border-slate-100">
                         <iframe
                             src="${LOTTIE_SEM_RESULTADO_URL}"
                             title="Nenhum anúncio encontrado"
@@ -642,7 +700,7 @@
                     <button
                         type="button"
                         id="btn-limpar-sem-resultado"
-                        class="mt-1 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition"
+                        class="mt-1 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold transition"
                     >
                         <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
                         Ver todos os anúncios
@@ -683,10 +741,10 @@
                 <button
                     type="button"
                     data-categoria=""
-                    class="gaveta-cat-btn w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-2xl text-left transition ${todasAtiva ? 'bg-blue-50 text-blue-700 font-extrabold' : 'hover:bg-slate-50 text-slate-800 font-bold'}"
+                    class="gaveta-cat-btn w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-2xl text-left transition ${todasAtiva ? 'bg-emerald-50 text-emerald-700 font-extrabold' : 'hover:bg-slate-50 text-slate-800 font-bold'}"
                 >
                     <span class="flex items-center gap-3 text-sm">
-                        <span class="w-9 h-9 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                        <span class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
                             <i data-lucide="layers" class="w-4 h-4"></i>
                         </span>
                         Todas as categorias
@@ -704,12 +762,12 @@
                     <div class="cat-row rounded-2xl border border-transparent hover:border-slate-100 hover:bg-slate-50/70 transition ${expandir ? 'aberta' : ''}">
                         <button
                             type="button"
-                            class="gaveta-cat-btn w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-2xl transition text-left ${ativa ? 'bg-blue-50/90 text-blue-700' : ''}"
+                            class="gaveta-cat-btn w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-2xl transition text-left ${ativa ? 'bg-emerald-50/90 text-emerald-700' : ''}"
                             data-categoria="${nome}"
                             data-tem-sub="${temSub ? '1' : '0'}"
                         >
                             <span class="flex items-center gap-3 text-sm font-bold text-slate-800">
-                                <span class="w-9 h-9 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                                <span class="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
                                     <i data-lucide="folder" class="w-4 h-4"></i>
                                 </span>
                                 ${nome}
@@ -724,7 +782,7 @@
                                             type="button"
                                             data-cat="${nome}"
                                             data-sub=""
-                                            class="gaveta-sub-btn block w-full text-left px-3 py-1.5 rounded-xl text-xs font-bold text-blue-600 bg-blue-50/70 hover:bg-blue-100 transition"
+                                            class="gaveta-sub-btn block w-full text-left px-3 py-1.5 rounded-xl text-xs font-bold text-emerald-700 bg-emerald-50/70 hover:bg-emerald-100 transition"
                                         >
                                             Ver tudo em ${nome}
                                         </button>
@@ -733,7 +791,7 @@
                                                 type="button"
                                                 data-cat="${nome}"
                                                 data-sub="${sub}"
-                                                class="gaveta-sub-btn block w-full text-left px-3 py-1.5 rounded-xl text-xs font-semibold ${normalizar(categoriaAtiva) === normalizar(sub) ? 'bg-blue-600 text-white font-bold' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'} transition"
+                                                class="gaveta-sub-btn block w-full text-left px-3 py-1.5 rounded-xl text-xs font-semibold ${normalizar(categoriaAtiva) === normalizar(sub) ? 'bg-emerald-700 text-white font-bold' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'} transition"
                                             >
                                                 ${sub}
                                             </button>
@@ -753,9 +811,16 @@
         function atualizarBotoesFiltro() {
             document.querySelectorAll('.filtro-btn').forEach((btn) => {
                 const ativo = btn.dataset.tipo === tipoAtivo;
+                const icone = btn.querySelector('svg, i');
+
                 btn.className = ativo
-                    ? 'filtro-btn px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-600 text-white transition'
-                    : 'filtro-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white text-slate-600 border border-slate-200 transition';
+                    ? 'filtro-btn inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-emerald-700 text-white transition shrink-0'
+                    : 'filtro-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-100 transition shrink-0';
+
+                if (icone) {
+                    icone.classList.toggle('text-white', ativo);
+                    icone.classList.toggle('text-slate-500', !ativo);
+                }
             });
 
             const chipCat = document.getElementById('btn-limpar-cat-topo');
@@ -774,124 +839,174 @@
             renderizarGavetaCategorias();
         }
 
-        function gerarBadge(item) {
-            if (item.tipo === 'aluguel') {
-                return `<span class="absolute top-2.5 right-2.5 text-[10px] font-bold uppercase tracking-wide text-teal-700 bg-white/90 backdrop-blur-sm px-2.5 py-1 rounded-full shadow-sm">Aluguel</span>`;
-            }
+        function formatarPrecoCard(item) {
             if (item.tipo === 'doacao') {
-                return `<span class="absolute top-2.5 right-2.5 text-[10px] font-bold uppercase tracking-wide text-emerald-700 bg-white/90 backdrop-blur-sm px-2.5 py-1 rounded-full shadow-sm">Doação</span>`;
+                return `<span class="text-base sm:text-lg font-bold text-emerald-700 leading-none">Grátis</span>`;
             }
-            const estilos = {
-                novo: 'text-emerald-700 bg-white/90',
-                seminovo: 'text-teal-700 bg-white/90',
-                usado: 'text-amber-700 bg-white/90'
-            };
-            const textos = { novo: 'Novo', seminovo: 'Seminovo', usado: 'Usado' };
-            return `<span class="absolute top-2.5 right-2.5 text-[10px] font-bold uppercase tracking-wide ${estilos[item.estado] || 'text-slate-700 bg-white/90'} backdrop-blur-sm px-2.5 py-1 rounded-full shadow-sm">${textos[item.estado] || item.estado || 'Venda'}</span>`;
-        }
-
-        function gerarBarraConservacao(nivel = 80) {
-            const clamped = Math.max(8, Math.min(100, Number(nivel) || 80));
-            let cor = 'from-orange-400 to-orange-500';
-            if (clamped >= 90) cor = 'from-emerald-400 to-emerald-600';
-            else if (clamped >= 65) cor = 'from-teal-400 to-emerald-500';
-            else if (clamped >= 40) cor = 'from-amber-300 to-amber-500';
-
-            return `<div class="w-full h-1.5 bg-slate-100 overflow-hidden"><div class="h-full bg-gradient-to-r ${cor} rounded-r-full" style="width:${clamped}%"></div></div>`;
-        }
-
-        function formatarBlocoPreco(item) {
-            if (item.tipo === 'doacao') {
-                return `
-                    <div class="pt-2 border-t border-slate-100 space-y-1 self-end">
-                        <p class="text-[11px] text-slate-400 leading-none">Comunitário</p>
-                        <p class="text-lg md:text-xl font-extrabold text-emerald-600 tracking-tight leading-none">Grátis</p>
-                    </div>
-                `;
-            }
-
             if (item.tipo === 'aluguel') {
                 const diaria = item.precos_aluguel?.diaria ?? 0;
-                const caucao = Number(item.caucao || 0);
-                return `
-                    <div class="pt-2 border-t border-slate-100 space-y-1 self-end">
-                        <p class="text-[11px] text-slate-400 leading-none">${caucao > 0 ? `Caução: ${brl(caucao)}` : 'Sem caução'}</p>
-                        <p class="text-lg md:text-xl font-extrabold text-emerald-600 tracking-tight leading-none">${brlCompleto(diaria)}<span class="text-xs font-semibold text-slate-400">/dia</span></p>
-                    </div>
-                `;
+                return `<span class="text-base sm:text-lg font-bold text-emerald-700 leading-none">${brl(diaria)}</span><span class="text-xs font-normal text-slate-500 ml-0.5">/dia</span>`;
             }
-
-            const precoNovo = Number(item.preco_novo || 0);
             const precoVenda = Number(item.preco_venda || 0);
-            let refHtml = '<p class="text-[11px] leading-none invisible">Ref</p>';
-            if (item.estado === 'novo' && precoNovo && precoVenda < precoNovo) {
-                refHtml = `<p class="text-[11px] text-slate-400 leading-none">Loja: <span class="line-through">${brl(precoNovo)}</span></p>`;
-            } else if (item.estado === 'seminovo' && precoNovo && precoVenda < precoNovo * 0.8) {
-                refHtml = `<p class="text-[11px] text-slate-400 leading-none">Média: <span class="line-through">${brl(precoNovo * 0.8)}</span></p>`;
-            } else if (item.estado === 'usado' && precoNovo) {
-                refHtml = `<p class="text-[11px] text-slate-400 leading-none">Novo: ~${brl(precoNovo)}</p>`;
-            }
-
-            return `
-                <div class="pt-2 border-t border-slate-100 space-y-1 self-end">
-                    ${refHtml}
-                    <p class="text-lg md:text-xl font-extrabold text-emerald-600 tracking-tight leading-none">${brlCompleto(precoVenda)}</p>
-                </div>
-            `;
+            return `<span class="text-base sm:text-lg font-bold text-emerald-700 leading-none">${brl(precoVenda)}</span>`;
         }
 
-        function renderizarCard(item, extraClasses = '', mostrarViews = false) {
+        function renderizarBadgeTipoFoto(item) {
+            if (item.tipo === 'aluguel') {
+                return `<span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-cyan-600 text-white text-[10px] font-bold tracking-wide shadow-sm">Aluguel</span>`;
+            }
+            if (item.tipo === 'doacao') {
+                return `<span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-emerald-600 text-white text-[10px] font-bold tracking-wide shadow-sm">Doação</span>`;
+            }
+            return `<span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-emerald-700 text-white text-[10px] font-bold tracking-wide shadow-sm">Venda</span>`;
+        }
+
+        function renderizarCard(item, extraClasses = '') {
             const foto = fotoGenericaPorCategoria(item.categoria, item.id || item.slug);
             const destino = `${paginaPorTipo(item.tipo)}?id=${encodeURIComponent(item.id)}&slug=${encodeURIComponent(item.slug || '')}`;
-            const descricao = String(item.descricao || '').trim();
-            const viewsHoje = mostrarViews ? getViewsHoje(item) : 0;
-            const badgeViewsHtml = mostrarViews
-                ? `
-                    <span class="absolute top-2.5 left-2.5 inline-flex items-center gap-1 text-[10px] font-bold text-white bg-slate-900/75 backdrop-blur-sm px-2.5 py-1 rounded-full shadow-sm">
-                        <i data-lucide="eye" class="w-3 h-3 text-emerald-300"></i>
-                        ${formatarViewsBonito(viewsHoje)}
-                    </span>
-                `
-                : '';
+            const tituloNatural = formatarTextoNatural(item.nome);
+            const descricaoNatural = formatarTextoNatural(item.descricao || '');
+            const bairroTexto = formatarTextoNatural(item.bairro || 'Centro');
+            const categoriaTag = formatarTextoNatural(
+                item.categoria || (item.tipo === 'aluguel' ? 'Aluguel' : item.tipo === 'doacao' ? 'Doação' : 'Geral')
+            );
+            const isFav = lerFavoritos().has(String(item.id));
+
+            const btnFavHtml = `
+                <button
+                    type="button"
+                    data-fav-id="${String(item.id)}"
+                    aria-label="Favoritar anúncio"
+                    class="btn-fav ${isFav ? 'ativo' : ''} absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/95 hover:bg-white shadow-sm flex items-center justify-center text-slate-600 transition z-10"
+                >
+                    <i data-lucide="heart" class="w-4 h-4"></i>
+                </button>
+            `;
+
+            if (modoVisualizacao === 'lista' && !extraClasses.includes('shrink-0')) {
+                return `
+                    <a
+                        href="${destino}"
+                        class="card-produto group cursor-pointer select-none bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-xs flex items-stretch hover:shadow-md hover:border-slate-300"
+                    >
+                        <div class="relative w-32 sm:w-44 shrink-0 bg-slate-100 overflow-hidden">
+                            <img src="${foto}" alt="${tituloNatural}" loading="lazy" decoding="async" class="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105">
+                            ${renderizarBadgeTipoFoto(item)}
+                            ${btnFavHtml}
+                        </div>
+                        <div class="p-3.5 sm:p-4 flex flex-col flex-1 min-w-0 gap-1.5">
+                            <h3 class="text-sm sm:text-[15px] font-medium text-slate-900 line-clamp-2 leading-snug group-hover:text-emerald-700 transition-colors">
+                                ${tituloNatural}
+                            </h3>
+                            ${descricaoNatural ? `<p class="text-xs text-slate-500 line-clamp-2 leading-snug">${descricaoNatural}</p>` : ''}
+                            <p class="inline-flex items-center gap-1 text-xs text-slate-500 truncate mt-0.5">
+                                <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                                <span class="truncate">${bairroTexto}</span>
+                            </p>
+                            <div class="mt-auto pt-2 flex items-center justify-between gap-2 flex-wrap">
+                                <div class="flex items-baseline whitespace-nowrap">
+                                    ${formatarPrecoCard(item)}
+                                </div>
+                                <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-[11px] font-medium truncate max-w-[150px]">
+                                    ${categoriaTag}
+                                </span>
+                            </div>
+                        </div>
+                    </a>
+                `;
+            }
 
             return `
                 <a
                     href="${destino}"
-                    class="card-produto group cursor-pointer select-none bg-white rounded-3xl overflow-hidden shadow-md shadow-emerald-900/5 border border-slate-100 grid grid-rows-[auto_auto_1fr] hover:-translate-y-1.5 hover:shadow-xl hover:shadow-emerald-900/10 hover:border-emerald-200/80 ${extraClasses}"
+                    class="card-produto group cursor-pointer select-none bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-xs flex flex-col hover:-translate-y-1 hover:shadow-md hover:border-slate-300 ${extraClasses}"
                 >
-                    <div class="relative aspect-square bg-slate-100 overflow-hidden">
-                        <img src="${foto}" alt="${item.nome}" loading="lazy" decoding="async" class="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105">
-                        ${badgeViewsHtml}
-                        ${gerarBadge(item)}
+                    <div class="relative aspect-[4/3] bg-slate-100 overflow-hidden">
+                        <img src="${foto}" alt="${tituloNatural}" loading="lazy" decoding="async" class="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105">
+                        ${renderizarBadgeTipoFoto(item)}
+                        ${btnFavHtml}
                     </div>
-                    ${gerarBarraConservacao(item.conservacao)}
-                    <div class="corpo-card p-3 md:p-4">
-                        <p class="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 leading-none">
-                            <i data-lucide="map-pin" class="w-2.5 h-2.5 text-emerald-500"></i>
-                            ${item.bairro || 'SFS'}
-                        </p>
-                        <h3 class="text-sm md:text-[15px] font-bold text-slate-800 line-clamp-2 leading-snug group-hover:text-emerald-700">
-                            ${item.nome}
+                    <div class="p-3.5 sm:p-4 flex flex-col flex-1 gap-1.5">
+                        <h3 class="text-sm sm:text-[15px] font-medium text-slate-900 line-clamp-2 leading-snug group-hover:text-emerald-700 transition-colors">
+                            ${tituloNatural}
                         </h3>
-                        <p class="text-[11px] text-slate-500 line-clamp-2 leading-snug min-h-[1.85rem]">
-                            ${descricao}
+                        ${descricaoNatural ? `<p class="text-xs text-slate-500 line-clamp-2 leading-snug">${descricaoNatural}</p>` : ''}
+                        <p class="inline-flex items-center gap-1 text-xs text-slate-500 truncate mt-0.5">
+                            <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                            <span class="truncate">${bairroTexto}</span>
                         </p>
-                        ${formatarBlocoPreco(item)}
+                        <div class="mt-auto pt-2 flex items-center justify-between gap-2 flex-wrap">
+                            <div class="flex items-baseline whitespace-nowrap">
+                                ${formatarPrecoCard(item)}
+                            </div>
+                            <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-[11px] font-medium truncate max-w-[130px]">
+                                ${categoriaTag}
+                            </span>
+                        </div>
                     </div>
                 </a>
             `;
         }
 
-        function renderizarFaixaTitulo({ icone, bgFundo, corTexto, titulo, acaoHtml = '' }) {
+        function renderizarControlesTopo(qtdItens) {
+            const labelQtd = qtdItens === 1 ? 'Mostrando 1 anúncio' : `Mostrando ${qtdItens.toLocaleString('pt-BR')} anúncios`;
+            const isGrade = modoVisualizacao === 'grade';
             return `
-                <div class="flex items-center justify-between gap-3 px-4 py-2.5 rounded-2xl ${bgFundo} border border-black/5">
-                    <div class="flex items-center gap-2.5">
-                        <i data-lucide="${icone}" class="w-4 h-4 ${corTexto}"></i>
-                        <h2 class="text-sm sm:text-base font-extrabold ${corTexto} tracking-tight">${titulo}</h2>
+                <div class="flex flex-col items-end gap-1 shrink-0">
+                    <p class="text-[11px] sm:text-xs font-medium text-slate-500">${labelQtd}</p>
+                    <div class="flex items-center gap-2 flex-wrap justify-end">
+                        <span class="text-xs text-slate-500 hidden sm:inline">Ordenar por:</span>
+                        <div class="relative">
+                            <select
+                                id="select-ordenar"
+                                aria-label="Ordenar por"
+                                class="appearance-none bg-white border border-slate-200 hover:border-slate-300 rounded-xl pl-3 pr-8 py-1.5 text-xs sm:text-sm font-medium text-slate-800 shadow-xs focus:outline-none focus:border-emerald-600 cursor-pointer transition"
+                            >
+                                <option value="recentes" ${ordenacaoAtiva === 'recentes' ? 'selected' : ''}>Mais recentes</option>
+                                <option value="menor-preco" ${ordenacaoAtiva === 'menor-preco' ? 'selected' : ''}>Menor preço</option>
+                                <option value="maior-preco" ${ordenacaoAtiva === 'maior-preco' ? 'selected' : ''}>Maior preço</option>
+                                <option value="mais-vistos" ${ordenacaoAtiva === 'mais-vistos' ? 'selected' : ''}>Mais vistos</option>
+                            </select>
+                            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-500 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2"></i>
+                        </div>
+                        <div class="inline-flex items-center p-0.5 rounded-xl bg-slate-100 border border-slate-200/80">
+                            <button
+                                type="button"
+                                id="btn-modo-grade"
+                                aria-label="Visualização em grade"
+                                title="Grade"
+                                class="w-8 h-8 rounded-lg ${isGrade ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'} flex items-center justify-center transition"
+                            >
+                                <i data-lucide="layout-grid" class="w-4 h-4"></i>
+                            </button>
+                            <button
+                                type="button"
+                                id="btn-modo-lista"
+                                aria-label="Visualização em lista"
+                                title="Lista"
+                                class="w-8 h-8 rounded-lg ${!isGrade ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'} flex items-center justify-center transition"
+                            >
+                                <i data-lucide="list" class="w-4 h-4"></i>
+                            </button>
+                        </div>
                     </div>
-                    ${acaoHtml}
                 </div>
             `;
+        }
+
+        function ligarControlesTopo() {
+            document.getElementById('select-ordenar')?.addEventListener('change', (e) => {
+                ordenacaoAtiva = e.target.value || 'recentes';
+                renderizarGrid(ultimoItensBase);
+            });
+            document.getElementById('btn-modo-grade')?.addEventListener('click', () => {
+                modoVisualizacao = 'grade';
+                renderizarGrid(ultimoItensBase);
+            });
+            document.getElementById('btn-modo-lista')?.addEventListener('click', () => {
+                modoVisualizacao = 'lista';
+                renderizarGrid(ultimoItensBase);
+            });
         }
 
         function montarTituloFiltrado() {
@@ -942,7 +1057,7 @@
 
             gridHoje.insertAdjacentHTML(
                 'beforeend',
-                proximoLote.map((item) => renderizarCard(item, '', true)).join('')
+                proximoLote.map((item) => renderizarCard(item, '')).join('')
             );
             renderIconsSafe();
             carregandoLoteHoje = false;
@@ -973,7 +1088,6 @@
             const track = document.getElementById('slider-recentes');
             const prev = document.getElementById('slider-recentes-prev');
             const next = document.getElementById('slider-recentes-next');
-            const bar = document.getElementById('slider-recentes-bar');
             if (!track) return;
 
             const passo = () => Math.max(260, Math.round(track.clientWidth * 0.8));
@@ -993,14 +1107,6 @@
                     const oculto = maxScroll <= 4 || atual >= maxScroll - 6;
                     next.classList.toggle('opacity-0', oculto);
                     next.classList.toggle('pointer-events-none', oculto);
-                }
-                if (bar) {
-                    if (maxScroll <= 4) {
-                        bar.style.width = '100%';
-                    } else {
-                        const pct = Math.max(18, Math.min(100, (atual / maxScroll) * 82 + 18));
-                        bar.style.width = `${pct}%`;
-                    }
                 }
             };
 
@@ -1027,105 +1133,112 @@
 
             setLoadingPrincipal(false);
 
-            const porData = [...itens].sort(
-                (a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)
-            );
+            const ordenados = ordenarItens(itens);
+            const containerClasses = modoVisualizacao === 'lista'
+                ? 'flex flex-col gap-3'
+                : 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5 sm:gap-5 items-stretch';
 
             if (modoFiltrado) {
                 container.innerHTML = `
-                    <section class="space-y-3">
-                        ${renderizarFaixaTitulo({
-                            icone: 'sliders-horizontal',
-                            bgFundo: 'bg-slate-900',
-                            corTexto: 'text-white',
-                            titulo: montarTituloFiltrado(),
-                            acaoHtml: `<button type="button" id="btn-voltar-inicio" class="inline-flex items-center gap-1.5 text-xs font-bold text-white/90 hover:text-white bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded-full transition">
-                                <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
-                                Voltar ao início
-                            </button>`
-                        })}
-                        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5 sm:gap-5 items-stretch">
-                            ${porData.map((item) => renderizarCard(item)).join('')}
+                    <section class="space-y-3.5">
+                        <div class="flex items-end justify-between gap-3 flex-wrap">
+                            <div class="flex items-center gap-3 flex-wrap">
+                                <h2 class="text-lg sm:text-xl font-semibold text-slate-900 tracking-tight">${montarTituloFiltrado()}</h2>
+                                <button type="button" id="btn-voltar-inicio" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 px-3 py-1 rounded-full transition">
+                                    <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                                    Voltar
+                                </button>
+                            </div>
+                            ${renderizarControlesTopo(ordenados.length)}
+                        </div>
+                        <div class="${containerClasses}">
+                            ${ordenados.map((item) => renderizarCard(item)).join('')}
                         </div>
                     </section>
                 `;
 
                 document.getElementById('btn-voltar-inicio')?.addEventListener('click', voltarAoIndexPuro);
+                ligarControlesTopo();
                 renderIconsSafe();
                 return;
             }
 
-            // Praticamente todos os itens em "Mais vistos hoje":
-            // primeiro os que têm views hoje (do maior pro menor), depois os demais por data.
-            const comViews = itens
+            const comViews = ordenados
                 .filter((item) => getViewsHoje(item) > 0)
                 .sort((a, b) => getViewsHoje(b) - getViewsHoje(a));
             const idsComViews = new Set(comViews.map((i) => String(i.id)));
-            const restantes = porData.filter((item) => !idsComViews.has(String(item.id)));
+            const restantes = ordenados.filter((item) => !idsComViews.has(String(item.id)));
 
-            itensHojeOrdenados = [...comViews, ...restantes];
+            itensHojeOrdenados = ordenacaoAtiva === 'recentes'
+                ? [...comViews, ...restantes]
+                : [...ordenados];
             renderizadosHojeCount = 0;
 
             const inicialHoje = itensHojeOrdenados.slice(0, LOTE_INFINITO_HOJE);
             renderizadosHojeCount = inicialHoje.length;
 
             container.innerHTML = `
-                <section class="space-y-2.5">
-                    ${renderizarFaixaTitulo({
-                        icone: 'clock',
-                        bgFundo: 'bg-emerald-100/85',
-                        corTexto: 'text-emerald-950',
-                        titulo: 'Mais recentes'
-                    })}
+                <section class="space-y-3">
+                    <div class="flex items-end justify-between gap-3 flex-wrap">
+                        <h2 class="text-lg sm:text-xl font-semibold text-slate-900 tracking-tight">Mais recentes</h2>
+                        ${renderizarControlesTopo(ordenados.length)}
+                    </div>
                     <div class="relative group/slider">
                         <button
                             type="button"
                             id="slider-recentes-prev"
                             aria-label="Anterior"
-                            class="hidden sm:flex items-center justify-center w-10 h-10 rounded-full bg-white/90 backdrop-blur-md border border-slate-200/80 shadow-lg shadow-slate-900/10 text-slate-800 hover:bg-white hover:scale-105 active:scale-95 transition-all duration-200 absolute left-3 top-1/2 -translate-y-1/2 z-10 opacity-0 group-hover/slider:opacity-100"
+                            class="hidden sm:flex items-center justify-center w-10 h-10 rounded-full bg-white/95 border border-slate-200 shadow-lg text-slate-800 hover:bg-white hover:scale-105 active:scale-95 transition-all duration-200 absolute left-2 top-1/2 -translate-y-1/2 z-10 opacity-0 group-hover/slider:opacity-100"
                         >
                             <i data-lucide="chevron-left" class="w-5 h-5"></i>
                         </button>
                         <div id="slider-recentes" class="no-scrollbar flex gap-3.5 sm:gap-5 overflow-x-auto pb-1 snap-x snap-mandatory scroll-smooth">
-                            ${porData.map((item) => renderizarCard(item, 'shrink-0 w-[46vw] sm:w-[235px] lg:w-[255px] xl:w-[270px] snap-start')).join('')}
+                            ${ordenados.map((item) => renderizarCard(item, 'shrink-0 w-[46vw] sm:w-[245px] lg:w-[265px] xl:w-[280px] snap-start')).join('')}
                         </div>
                         <button
                             type="button"
                             id="slider-recentes-next"
                             aria-label="Próximo"
-                            class="hidden sm:flex items-center justify-center w-10 h-10 rounded-full bg-white/90 backdrop-blur-md border border-slate-200/80 shadow-lg shadow-slate-900/10 text-slate-800 hover:bg-white hover:scale-105 active:scale-95 transition-all duration-200 absolute right-3 top-1/2 -translate-y-1/2 z-10"
+                            class="hidden sm:flex items-center justify-center w-10 h-10 rounded-full bg-white/95 border border-slate-200 shadow-lg text-slate-800 hover:bg-white hover:scale-105 active:scale-95 transition-all duration-200 absolute right-2 top-1/2 -translate-y-1/2 z-10"
                         >
                             <i data-lucide="chevron-right" class="w-5 h-5"></i>
                         </button>
                     </div>
-                    <div class="h-1 w-full rounded-full bg-emerald-950/10 overflow-hidden">
-                        <div id="slider-recentes-bar" class="h-full rounded-full bg-emerald-600/80 transition-all duration-200" style="width: 24%"></div>
-                    </div>
                 </section>
 
-                <section class="space-y-2.5">
-                    ${renderizarFaixaTitulo({
-                        icone: 'flame',
-                        bgFundo: 'bg-teal-100/85',
-                        corTexto: 'text-teal-950',
-                        titulo: 'Mais vistos hoje'
-                    })}
-                    <div id="grid-vistos-hoje" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5 sm:gap-5 items-stretch">
-                        ${inicialHoje.map((item) => renderizarCard(item, '', true)).join('')}
+                <section class="space-y-3">
+                    <h2 class="text-lg sm:text-xl font-semibold text-slate-900 tracking-tight">Mais vistos hoje</h2>
+                    <div id="grid-vistos-hoje" class="${containerClasses}">
+                        ${inicialHoje.map((item) => renderizarCard(item, '')).join('')}
                     </div>
                     ${renderizadosHojeCount < itensHojeOrdenados.length ? `
                         <div id="sentinela-hoje" class="py-6 flex items-center justify-center gap-2.5">
                             <div class="sfs-spinner-mini"></div>
-                            <span class="text-xs font-bold text-teal-900/70">Carregando mais anúncios...</span>
+                            <span class="text-xs font-medium text-slate-500">Carregando mais anúncios...</span>
                         </div>
                     ` : ''}
                 </section>
             `;
 
+            ligarControlesTopo();
             ligarSliderRecentes();
             iniciarObserverInfinito();
             renderIconsSafe();
         }
+
+        // Delegação de clique para o coração (favoritar sem abrir o card)
+        document.getElementById('secoes-anuncios')?.addEventListener('click', (e) => {
+            const btnFav = e.target.closest('.btn-fav');
+            if (!btnFav) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const id = btnFav.dataset.favId;
+            if (!id) return;
+            const ativo = alternarFavorito(id);
+            document.querySelectorAll(`.btn-fav[data-fav-id="${id}"]`).forEach((b) => {
+                b.classList.toggle('ativo', ativo);
+            });
+        });
 
         function ligarBuscaHeader() {
             const form = document.querySelector('.sfs-search-bar');
@@ -1215,7 +1328,7 @@
             }
         }
 
-        // Controles da gaveta lateral direita
+        // Controles da gaveta de categorias
         const btnAbrirGaveta = document.getElementById('btn-abrir-gaveta');
         const btnFecharGaveta = document.getElementById('btn-fechar-gaveta');
         const gavetaBackdrop = document.getElementById('gaveta-backdrop');
@@ -1223,13 +1336,13 @@
 
         function abrirGaveta() {
             renderizarGavetaCategorias();
-            gavetaPainel.classList.remove('translate-x-full');
+            gavetaPainel.classList.remove('-translate-x-full');
             gavetaBackdrop.classList.remove('opacity-0', 'pointer-events-none');
             document.body.style.overflow = 'hidden';
         }
 
         function fecharGaveta() {
-            gavetaPainel.classList.add('translate-x-full');
+            gavetaPainel.classList.add('-translate-x-full');
             gavetaBackdrop.classList.add('opacity-0', 'pointer-events-none');
             document.body.style.overflow = '';
         }
@@ -1238,7 +1351,7 @@
         btnFecharGaveta?.addEventListener('click', fecharGaveta);
         gavetaBackdrop?.addEventListener('click', fecharGaveta);
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && !gavetaPainel.classList.contains('translate-x-full')) {
+            if (e.key === 'Escape' && !gavetaPainel.classList.contains('-translate-x-full')) {
                 fecharGaveta();
             }
         });
