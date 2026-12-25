@@ -275,12 +275,39 @@
 
         const SUPABASE_URL = 'https://mxwitquvienajhenbalu.supabase.co';
         const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_wx-CwiU_Fjt0_cui7ovtKw_mOOHn52m';
-        const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+        const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+            auth: {
+                detectSessionInUrl: true,
+                persistSession: true
+            }
+        });
+
+        // Ajuste aqui apenas se o arquivo da sua página de perfil tiver outro nome (ex.: 'conta.html' ou 'perfil.html')
+        const PAGINA_CONTA_PADRAO = 'minha-conta.html';
+        const ROTAS_INTERNAS_PERMITIDAS = new Set([
+            'minha-conta.html',
+            'conta.html',
+            'perfil.html',
+            'index.html',
+            'anunciar.html'
+        ]);
+
+        function resolverDestinoSeguro(rawNext) {
+            if (!rawNext || typeof rawNext !== 'string') return PAGINA_CONTA_PADRAO;
+            const limpo = rawNext.trim().replace(/^\/+/, '');
+            if (!limpo || limpo.startsWith('http') || limpo.startsWith('//') || limpo.includes('..')) {
+                return PAGINA_CONTA_PADRAO;
+            }
+            const base = limpo.split('?')[0].split('#')[0];
+            if (base === 'conta.html') return PAGINA_CONTA_PADRAO;
+            return ROTAS_INTERNAS_PERMITIDAS.has(base) ? limpo : PAGINA_CONTA_PADRAO;
+        }
 
         const params = new URLSearchParams(window.location.search);
-        const destinoNext = params.get('next') || 'minha-conta.html';
+        const destinoNext = resolverDestinoSeguro(params.get('next'));
 
         let modoAtual = 'entrar';
+        let redirecionando = false;
 
         const tabEntrar = document.getElementById('tab-entrar');
         const tabCadastrar = document.getElementById('tab-cadastrar');
@@ -297,6 +324,13 @@
             msgFeedback.className = tipo === 'erro'
                 ? 'px-4 py-3 rounded-2xl text-xs font-semibold bg-rose-50 border border-rose-200 text-rose-600'
                 : 'px-4 py-3 rounded-2xl text-xs font-semibold bg-emerald-50 border border-emerald-200 text-emerald-700';
+        }
+
+        function irParaDestino() {
+            if (redirecionando) return;
+            redirecionando = true;
+            const urlDestino = new URL(destinoNext, window.location.origin).href;
+            window.location.replace(urlDestino);
         }
 
         function setModo(modo) {
@@ -330,16 +364,20 @@
             input.type = input.type === 'password' ? 'text' : 'password';
         });
 
-        // Se já estiver logado, manda direto para a conta (ou destino ?next=)
+        // Escuta sessão ativa ou retorno imediato do OAuth
+        sb.auth.onAuthStateChange((_event, session) => {
+            if (session?.user) irParaDestino();
+        });
+
         (async () => {
             const { data: { session } } = await sb.auth.getSession();
-            if (session?.user) window.location.href = destinoNext;
+            if (session?.user) irParaDestino();
         })();
 
-        // Login com Google
+        // Login com Google (sempre volta para a origem do site, evitando 404 em subrotas inexistentes)
         document.getElementById('btn-google').addEventListener('click', async () => {
             msgFeedback.className = 'hidden';
-            const redirectTo = new URL(destinoNext, window.location.href).href;
+            const redirectTo = `${window.location.origin}/`;
             const { error } = await sb.auth.signInWithOAuth({
                 provider: 'google',
                 options: { redirectTo }
@@ -364,18 +402,21 @@
                     const { data, error } = await sb.auth.signUp({
                         email,
                         password,
-                        options: { data: { full_name: nome || email.split('@')[0] } }
+                        options: {
+                            data: { full_name: nome || email.split('@')[0] },
+                            emailRedirectTo: `${window.location.origin}/${destinoNext}`
+                        }
                     });
                     if (error) throw error;
                     if (data.session) {
-                        window.location.href = destinoNext;
+                        irParaDestino();
                     } else {
                         mostrarFeedback('Conta criada! Verifique seu e-mail para confirmar e depois entre.', 'info');
                     }
                 } else {
                     const { error } = await sb.auth.signInWithPassword({ email, password });
                     if (error) throw error;
-                    window.location.href = destinoNext;
+                    irParaDestino();
                 }
             } catch (err) {
                 mostrarFeedback(err.message || 'E-mail ou senha inválidos.', 'erro');
@@ -393,7 +434,7 @@
                 return;
             }
             const { error } = await sb.auth.resetPasswordForEmail(email, {
-                redirectTo: window.location.href
+                redirectTo: `${window.location.origin}/entrar.html`
             });
             if (error) mostrarFeedback(error.message || 'Erro ao enviar e-mail de recuperação.', 'erro');
             else mostrarFeedback('Link de recuperação enviado! Confira sua caixa de entrada.', 'info');
