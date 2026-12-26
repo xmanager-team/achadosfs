@@ -307,7 +307,7 @@
         const CACHE_TTL_MS = 60 * 1000;
         const CAT_CACHE_TTL_MS = 5 * 60 * 1000;
         const LOTE_INFINITO_HOJE = 10;
-        const FAVORITOS_KEY = 'achados_sfs_favoritos_v1';
+        const FAVORITOS_KEY = 'achados_sfs_favoritos';
         const LOTTIE_SEM_RESULTADO_URL = 'https://lottie.host/embed/f35154fe-a07b-418d-b2a9-95cef2e48db3/WjiC99zSUU.lottie';
 
         const bannerWpp = document.getElementById('banner-wpp-revenda-sfs');
@@ -339,8 +339,8 @@
                 .replace(/'/g, '&#39;');
         }
 
-        function slugTitulo(titulo = '') {
-            return String(titulo)
+        function slugBase(valor = '') {
+            return String(valor || '')
                 .normalize('NFD')
                 .replace(/[\u0300-\u036f]/g, '')
                 .toLowerCase()
@@ -349,6 +349,13 @@
                 .replace(/\s+/g, '-')
                 .replace(/-+/g, '-')
                 .replace(/^-|-$/g, '');
+        }
+
+        function slugTitulo(titulo = '', bairro = '') {
+            const base = slugBase(titulo);
+            const bairroSlug = slugBase(bairro);
+            if (!bairroSlug || !base) return base;
+            return base.replace(new RegExp(`-${bairroSlug}$`), '');
         }
 
         // Cliente Supabase compartilhado
@@ -606,10 +613,10 @@
             return lista[hash % lista.length];
         }
 
-function destinoAnuncio(item) {
-    const slug = slugTitulo(item.slug || item.nome || '');
-    return `/${encodeURIComponent(slug)}`;
-}
+        function destinoAnuncio(item) {
+            const slug = slugTitulo(item.nome || item.slug || '', item.bairro || '');
+            return slug ? `/${encodeURIComponent(slug)}` : '/';
+        }
 
         function isExpirado(createdAt) {
             if (!createdAt) return false;
