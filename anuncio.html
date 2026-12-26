@@ -431,8 +431,8 @@
         const brl = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
         const brlCompleto = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
-        function slugApenasTitulo(titulo = '') {
-            return String(titulo)
+        function slugBase(valor = '') {
+            return String(valor || '')
                 .normalize('NFD')
                 .replace(/[\u0300-\u036f]/g, '')
                 .toLowerCase()
@@ -441,6 +441,13 @@
                 .replace(/\s+/g, '-')
                 .replace(/-+/g, '-')
                 .replace(/^-|-$/g, '');
+        }
+
+        function slugApenasTitulo(titulo = '', bairro = '') {
+            const base = slugBase(titulo);
+            const bairroSlug = slugBase(bairro);
+            if (!bairroSlug || !base) return base;
+            return base.replace(new RegExp(`-${bairroSlug}$`), '');
         }
 
         function resolverTipo(row) {
@@ -454,7 +461,7 @@
         }
 
         function urlAnuncio(item) {
-            const slugLimpo = slugApenasTitulo(item.slug || item.nome);
+            const slugLimpo = slugApenasTitulo(item.nome || item.slug, item.bairro);
             return slugLimpo ? `/${encodeURIComponent(slugLimpo)}` : '/';
         }
 
@@ -612,17 +619,18 @@
             const whatsComPais = whatsLimpo ? (whatsLimpo.startsWith('55') ? whatsLimpo : `55${whatsLimpo}`) : WHATSAPP_NUMERO_PADRAO;
             const opcoesAluguel = obterOpcoesAluguel(row);
             const precoVenda = Number(row.preco_venda || 0);
+            const bairro = row.bairro || 'SFS';
 
             return {
                 id: String(row.id ?? row.slug ?? ''),
-                slug: slugApenasTitulo(row.slug || row.nome || ''),
+                slug: slugApenasTitulo(row.nome || row.slug || '', bairro),
                 tipo,
                 expirado: idade.expirado,
                 nome: row.nome || 'Anúncio sem título',
                 modelo: row.modelo || '',
                 marca: row.marca || '',
                 categoria: row.categoria || 'Outros',
-                bairro: row.bairro || 'SFS',
+                bairro,
                 publicado: idade.texto,
                 tempo_uso: row.tempo_uso || '',
                 criterio: row.criterio || 'Quem puder retirar primeiro em SFS',
@@ -698,7 +706,12 @@
                         return;
                     }
                     p = candidato;
-                } else if (ativos.length) {
+                } else if (slugParam && ativos.length) {
+                    const alvoSlug = slugApenasTitulo(slugParam);
+                    p = ativos.find((x) => slugApenasTitulo(x.nome || x.slug, x.bairro) === alvoSlug) || null;
+                }
+
+                if (!p && !idParam && !slugParam && ativos.length) {
                     p = tipoParam ? (ativos.find((x) => x.tipo === tipoParam) || ativos[0]) : ativos[0];
                 }
             } catch (err) {
@@ -1467,3 +1480,12 @@
         document.getElementById('btn-limpar-recentes').addEventListener('click', () => {
             if (!p) return;
             localStorage.setItem(RECENTES_KEY, JSON.stringify([p.id]));
+            document.getElementById('secao-recentes').classList.add('hidden');
+            mostrarToast('Histórico limpo');
+        });
+
+        renderIconsSafe();
+        carregarDados();
+    </script>
+</body>
+</html>
