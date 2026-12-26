@@ -83,7 +83,7 @@
         (async () => {
             const slot = document.getElementById('header-slot');
             if (!slot) return;
-            const CACHE_KEY = 'sfs_header_html_v1';
+            const CACHE_KEY = 'sfs_header_html_v2';
 
             function montar(html) {
                 const tpl = document.createElement('template');
@@ -98,12 +98,13 @@
             }
 
             try {
+                sessionStorage.removeItem('sfs_header_html_v1');
                 const cached = sessionStorage.getItem(CACHE_KEY);
                 if (cached) montar(cached);
             } catch (_) {}
 
             try {
-                const res = await fetch('header.html', { cache: 'no-cache' });
+                const res = await fetch('/header.html', { cache: 'no-cache' });
                 if (!res.ok) return;
                 const html = await res.text();
                 try { sessionStorage.setItem(CACHE_KEY, html); } catch (_) {}
@@ -117,7 +118,7 @@
         <header class="w-full flex items-center justify-between gap-3">
             <a
                 id="link-voltar-catalogo"
-                href="index.html"
+                href="/"
                 class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-700 hover:text-emerald-700 bg-white hover:bg-emerald-50/50 border border-slate-200/80 px-3.5 py-2 rounded-xl shadow-2xs transition-all active:scale-95 shrink-0"
             >
                 <i data-lucide="arrow-left" class="w-4 h-4"></i>
@@ -167,7 +168,7 @@
                     <p class="text-xs text-slate-500">Outras oportunidades próximas para comparar</p>
                 </div>
                 <div class="flex items-center gap-2">
-                    <a id="link-ver-todos-parecidos" href="index.html" class="text-xs font-bold text-emerald-700 hover:text-emerald-800 mr-1">
+                    <a id="link-ver-todos-parecidos" href="/" class="text-xs font-bold text-emerald-700 hover:text-emerald-800 mr-1">
                         Ver todos
                     </a>
                     <button
@@ -206,7 +207,7 @@
                     <p class="text-xs text-slate-500">Selecionados por categoria, faixa de preço e bairro</p>
                 </div>
                 <div class="flex items-center gap-2">
-                    <a id="link-explorar-recomendados" href="index.html" class="text-xs font-bold text-emerald-700 hover:text-emerald-800 mr-1">
+                    <a id="link-explorar-recomendados" href="/" class="text-xs font-bold text-emerald-700 hover:text-emerald-800 mr-1">
                         Explorar
                     </a>
                     <button
@@ -349,10 +350,10 @@
 
         const CONFIG_POR_TIPO = {
             venda: {
-                voltarHref: 'index.html',
+                voltarHref: '/',
                 voltarLabel: 'Voltar ao catálogo',
                 tituloParecidos: 'Parecidos em SFS',
-                verTodosHref: 'index.html',
+                verTodosHref: '/',
                 verTodosLabel: 'Ver todos',
                 tituloTeste: 'Verificação e testes recomendados',
                 tituloNegociar: 'Negociar diretamente',
@@ -369,10 +370,10 @@
                 shareTexto: (item, precoTexto) => `${item.nome} por ${precoTexto} no Achados SFS`
             },
             aluguel: {
-                voltarHref: 'index.html?tipo=aluguel',
+                voltarHref: '/?tipo=aluguel',
                 voltarLabel: 'Voltar a aluguéis',
                 tituloParecidos: 'Outros aluguéis em SFS',
-                verTodosHref: 'index.html?tipo=aluguel',
+                verTodosHref: '/?tipo=aluguel',
                 verTodosLabel: 'Ver todos',
                 tituloTeste: 'Condições de uso e devolução',
                 tituloNegociar: 'Reservar diretamente',
@@ -389,10 +390,10 @@
                 shareTexto: (item, precoTexto) => `Aluguel: ${item.nome} (${precoTexto}) no Achados SFS`
             },
             doacao: {
-                voltarHref: 'index.html?tipo=doacao',
+                voltarHref: '/?tipo=doacao',
                 voltarLabel: 'Voltar às doações',
                 tituloParecidos: 'Outras doações em SFS',
-                verTodosHref: 'index.html?tipo=doacao',
+                verTodosHref: '/?tipo=doacao',
                 verTodosLabel: 'Ver todas',
                 tituloTeste: 'Detalhes e retirada',
                 tituloNegociar: 'Combinar retirada',
@@ -412,7 +413,13 @@
 
         const params = new URLSearchParams(window.location.search);
         const idParam = (params.get('id') || '').trim();
-        const slugParam = (params.get('slug') || '').trim();
+        const pathSlug = window.location.pathname.replace(/^\/+|\/+$/g, '');
+        const slugParam = (
+            params.get('slug') ||
+            (pathSlug && pathSlug !== 'anuncio' && pathSlug !== 'anuncio.html'
+                ? decodeURIComponent(pathSlug)
+                : '')
+        ).trim();
         const tipoParam = (params.get('tipo') || '').trim().toLowerCase();
 
         let p = null;
@@ -447,12 +454,8 @@
         }
 
         function urlAnuncio(item) {
-            const slugLimpo = slugApenasTitulo(item.nome || item.slug);
-            const q = new URLSearchParams();
-            if (item.id) q.set('id', item.id);
-            if (item.tipo && item.tipo !== 'venda') q.set('tipo', item.tipo);
-            if (slugLimpo) q.set('slug', slugLimpo);
-            return `anuncio.html?${q.toString()}`;
+            const slugLimpo = slugApenasTitulo(item.slug || item.nome);
+            return slugLimpo ? `/${encodeURIComponent(slugLimpo)}` : '/';
         }
 
         function renderIconsSafe() {
@@ -612,7 +615,7 @@
 
             return {
                 id: String(row.id ?? row.slug ?? ''),
-                slug: slugApenasTitulo(row.nome || row.slug || ''),
+                slug: slugApenasTitulo(row.slug || row.nome || ''),
                 tipo,
                 expirado: idade.expirado,
                 nome: row.nome || 'Anúncio sem título',
@@ -688,7 +691,7 @@
                         document.getElementById('conteudo-produto').innerHTML = `
                             <div class="p-10 text-sm text-slate-600 col-span-full space-y-2.5 text-center">
                                 <p class="font-bold text-slate-900 text-base">Este anúncio expirou após 3 meses.</p>
-                                <a href="index.html" class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:underline">Voltar para a vitrine</a>
+                                <a href="/" class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:underline">Voltar para a vitrine</a>
                             </div>
                         `;
                         renderIconsSafe();
@@ -1464,12 +1467,3 @@
         document.getElementById('btn-limpar-recentes').addEventListener('click', () => {
             if (!p) return;
             localStorage.setItem(RECENTES_KEY, JSON.stringify([p.id]));
-            document.getElementById('secao-recentes').classList.add('hidden');
-            mostrarToast('Histórico limpo');
-        });
-
-        renderIconsSafe();
-        carregarDados();
-    </script>
-</body>
-</html>
