@@ -28,11 +28,16 @@
     <div id="header-slot" class="min-h-[65px] bg-white border-b border-slate-100 shrink-0"></div>
     <script>
         (async () => {
+            if (window.__sfsHeaderMontado) return;
+            window.__sfsHeaderMontado = true;
+
             const slot = document.getElementById('header-slot');
             if (!slot) return;
             const CACHE_KEY = 'sfs_header_html_v2';
 
             function montar(html) {
+                if (document.querySelector('.sfs-header')) return;
+                if (!html || !html.includes('class="sfs-header')) return;
                 const tpl = document.createElement('template');
                 tpl.innerHTML = html;
                 const scripts = [...tpl.content.querySelectorAll('script')];
@@ -51,11 +56,11 @@
             } catch (_) {}
 
             try {
-                const res = await fetch('header.html', { cache: 'no-cache' });
+                const res = await fetch('/header.html', { cache: 'no-cache' });
                 if (!res.ok) return;
                 const html = await res.text();
                 try { sessionStorage.setItem(CACHE_KEY, html); } catch (_) {}
-                if (!document.querySelector('.sfs-header')) montar(html);
+                montar(html);
             } catch (_) {}
         })();
     </script>
@@ -146,7 +151,7 @@
                                         <i data-lucide="badge-check" class="w-4 h-4"></i>
                                     </span>
                                 </div>
-                                <a id="chat-anuncio-link" href="#" class="text-[11px] font-semibold text-emerald-600 hover:underline truncate block">
+                                <a id="chat-anuncio-link" href="/" class="text-[11px] font-semibold text-emerald-600 hover:underline truncate block">
                                     Anúncio
                                 </a>
                             </div>
@@ -156,7 +161,7 @@
                             id="chat-btn-whatsapp"
                             href="#"
                             target="_blank"
-                            rel="noopener"
+                            rel="noopener noreferrer"
                             class="hidden items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-extrabold transition shrink-0"
                         >
                             <i data-lucide="phone" class="w-3.5 h-3.5"></i>
@@ -180,7 +185,7 @@
                         <button
                             type="submit"
                             id="btn-enviar-msg"
-                            class="h-11 px-4 sm:px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-sm transition active:scale-95 shrink-0"
+                            class="h-11 px-4 sm:px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-sm transition active:scale-95 shrink-0"
                         >
                             <i data-lucide="send" class="w-4 h-4"></i>
                             <span class="hidden sm:inline">Enviar</span>
@@ -192,12 +197,8 @@
     </main>
 
     <script>
-        // false = usa login e Supabase real | true = dados fictícios para testar no HTML Viewer
         const MODO_PREVIEW = false;
 
-        // ============================================================
-        // Helper unificado de sessão / Supabase (mesmo padrão do site)
-        // ============================================================
         const SUPABASE_URL = 'https://mxwitquvienajhenbalu.supabase.co';
         const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_wx-CwiU_Fjt0_cui7ovtKw_mOOHn52m';
 
@@ -231,9 +232,6 @@
             });
         }
 
-        // ============================================================
-        // Estado da página de Mensagens
-        // ============================================================
         const elLoading = document.getElementById('estado-loading');
         const elApp = document.getElementById('app-mensagens');
         const elPainelLista = document.getElementById('painel-lista');
@@ -245,12 +243,14 @@
         const elChatMensagens = document.getElementById('chat-mensagens');
         const elBusca = document.getElementById('busca-conversa');
         const elBadgeNaoLidas = document.getElementById('badge-nao-lidas');
+        const btnEnviar = document.getElementById('btn-enviar-msg');
 
         let usuarioAtual = null;
         let conversas = [];
         let mensagensPorConversa = new Map();
         let conversaAtivaId = null;
         let canalRealtime = null;
+        let enviando = false;
 
         function renderIconsSafe() {
             try {
@@ -293,6 +293,13 @@
                 .replace(/"/g, '&quot;');
         }
 
+        function montarUrlAnuncio(c) {
+            if (c.anuncio_url) return c.anuncio_url;
+            if (c.anuncio_slug) return `/${encodeURIComponent(c.anuncio_slug)}`;
+            if (c.anuncio_id) return `/anuncio.html?id=${encodeURIComponent(c.anuncio_id)}`;
+            return '/';
+        }
+
         function renderizarLista() {
             const termo = (elBusca.value || '').trim().toLowerCase();
             const filtradas = conversas.filter((c) => {
@@ -323,7 +330,7 @@
 
             elListaConversas.innerHTML = filtradas.map((c) => {
                 const ativa = c.id === conversaAtivaId;
-                const iniciais = (c.outro_nome || 'V').slice(0, 2).toUpperCase();
+                const iniciais = escaparHtml((c.outro_nome || 'V').slice(0, 2).toUpperCase());
                 const avatarHtml = c.outro_avatar
                     ? `<img src="${escaparHtml(c.outro_avatar)}" alt="${escaparHtml(c.outro_nome)}" class="w-full h-full object-cover">`
                     : iniciais;
@@ -396,12 +403,12 @@
             if (!conv) return;
 
             conversaAtivaId = id;
+            const souComprador = conv.comprador_id === usuarioAtual.id;
             conv.nao_lidas = 0;
 
             elChatPlaceholder.classList.add('hidden');
             elChatAtivo.classList.remove('hidden');
 
-            // Mobile: esconde lista e mostra chat
             elPainelLista.classList.add('hidden', 'md:flex');
             elPainelChat.classList.remove('hidden');
             elPainelChat.classList.add('flex');
@@ -409,19 +416,20 @@
             const avatarEl = document.getElementById('chat-avatar');
             avatarEl.innerHTML = conv.outro_avatar
                 ? `<img src="${escaparHtml(conv.outro_avatar)}" alt="${escaparHtml(conv.outro_nome)}" class="w-full h-full object-cover">`
-                : (conv.outro_nome || 'V').slice(0, 2).toUpperCase();
+                : escaparHtml((conv.outro_nome || 'V').slice(0, 2).toUpperCase());
 
             document.getElementById('chat-nome').textContent = conv.outro_nome || 'Vendedor';
             document.getElementById('chat-selo-verificado').classList.toggle('hidden', !conv.outro_verificado);
 
             const linkAnuncio = document.getElementById('chat-anuncio-link');
             linkAnuncio.textContent = conv.anuncio_titulo || 'Ver anúncio';
-            linkAnuncio.href = conv.anuncio_url || 'index.html';
+            linkAnuncio.href = montarUrlAnuncio(conv);
 
             const btnWhats = document.getElementById('chat-btn-whatsapp');
             const foneLimpo = String(conv.outro_whatsapp || '').replace(/\D/g, '');
             if (foneLimpo.length >= 10) {
-                btnWhats.href = `https://wa.me/55${foneLimpo}`;
+                const foneFinal = foneLimpo.startsWith('55') ? foneLimpo : `55${foneLimpo}`;
+                btnWhats.href = `https://wa.me/${foneFinal}`;
                 btnWhats.classList.remove('hidden');
                 btnWhats.classList.add('inline-flex');
             } else {
@@ -440,13 +448,18 @@
 
                 if (!error && Array.isArray(data)) {
                     mensagensPorConversa.set(id, data);
-                    // Marca recebidas como lidas
                     await sb
                         .from('mensagens')
                         .update({ lida: true })
                         .eq('conversa_id', id)
                         .neq('remetente_id', usuarioAtual.id)
                         .eq('lida', false);
+
+                    const campoNaoLidas = souComprador ? 'nao_lidas_comprador' : 'nao_lidas_vendedor';
+                    await sb
+                        .from('conversas')
+                        .update({ [campoNaoLidas]: 0 })
+                        .eq('id', id);
                 }
             }
 
@@ -472,9 +485,12 @@
                 const souComprador = c.comprador_id === usuarioAtual.id;
                 return {
                     id: c.id,
+                    comprador_id: c.comprador_id,
+                    vendedor_id: c.vendedor_id,
                     anuncio_id: c.anuncio_id,
+                    anuncio_slug: c.anuncio_slug || '',
                     anuncio_titulo: c.anuncio_titulo || 'Anúncio',
-                    anuncio_url: c.anuncio_url || `produto.html?id=${encodeURIComponent(c.anuncio_id || '')}`,
+                    anuncio_url: montarUrlAnuncio(c),
                     outro_id: souComprador ? c.vendedor_id : c.comprador_id,
                     outro_nome: souComprador ? (c.vendedor_nome || 'Vendedor') : (c.comprador_nome || 'Comprador'),
                     outro_avatar: souComprador ? (c.vendedor_avatar || '') : (c.comprador_avatar || ''),
@@ -499,8 +515,10 @@
             conversas = [
                 {
                     id: 'conv-1',
+                    comprador_id: 'outro',
+                    vendedor_id: usuarioAtual.id,
                     anuncio_titulo: 'Bicicleta Caloi Aro 29',
-                    anuncio_url: 'produto.html',
+                    anuncio_url: '/anuncio.html',
                     outro_nome: 'Marcos Oliveira',
                     outro_avatar: '',
                     outro_whatsapp: '47999991111',
@@ -508,30 +526,12 @@
                     ultima_mensagem: 'Ainda está disponível para retirar hoje?',
                     ultima_data: new Date().toISOString(),
                     nao_lidas: 2
-                },
-                {
-                    id: 'conv-2',
-                    anuncio_titulo: 'Sofá Retrátil 3 Lugares',
-                    anuncio_url: 'produto.html',
-                    outro_nome: 'Ana Paula',
-                    outro_avatar: '',
-                    outro_whatsapp: '47999992222',
-                    outro_verificado: false,
-                    ultima_mensagem: 'Fechado! Te chamo quando sair de casa.',
-                    ultima_data: new Date(Date.now() - 86400000).toISOString(),
-                    nao_lidas: 0
                 }
             ];
 
             mensagensPorConversa.set('conv-1', [
                 { id: 'm1', remetente_id: 'outro', conteudo: 'Olá! Vi o anúncio da bicicleta.', created_at: new Date(Date.now() - 600000).toISOString() },
-                { id: 'm2', remetente_id: usuarioAtual.id, conteudo: 'Oi Marcos! Está disponível sim.', created_at: new Date(Date.now() - 300000).toISOString() },
-                { id: 'm3', remetente_id: 'outro', conteudo: 'Ainda está disponível para retirar hoje?', created_at: new Date().toISOString() }
-            ]);
-
-            mensagensPorConversa.set('conv-2', [
-                { id: 'm4', remetente_id: usuarioAtual.id, conteudo: 'Consigo entregar no Paulas amanhã.', created_at: new Date(Date.now() - 90000000).toISOString() },
-                { id: 'm5', remetente_id: 'outro', conteudo: 'Fechado! Te chamo quando sair de casa.', created_at: new Date(Date.now() - 86400000).toISOString() }
+                { id: 'm2', remetente_id: usuarioAtual.id, conteudo: 'Oi Marcos! Está disponível sim.', created_at: new Date(Date.now() - 300000).toISOString() }
             ]);
 
             renderizarLista();
@@ -544,11 +544,11 @@
                 .on(
                     'postgres_changes',
                     { event: 'INSERT', schema: 'public', table: 'mensagens' },
-                    (payload) => {
+                    async (payload) => {
                         const msg = payload.new;
                         const conv = conversas.find((c) => c.id === msg.conversa_id);
                         if (!conv) {
-                            carregarConversasReais();
+                            await carregarConversasReais();
                             return;
                         }
 
@@ -563,6 +563,9 @@
 
                         if (msg.conversa_id === conversaAtivaId) {
                             renderizarMensagens(msg.conversa_id);
+                            if (msg.remetente_id !== usuarioAtual.id) {
+                                await sb.from('mensagens').update({ lida: true }).eq('id', msg.id);
+                            }
                         } else if (msg.remetente_id !== usuarioAtual.id) {
                             conv.nao_lidas = (Number(conv.nao_lidas) || 0) + 1;
                         }
@@ -572,7 +575,6 @@
                 .subscribe();
         }
 
-        // Eventos
         elListaConversas.addEventListener('click', (e) => {
             const btn = e.target.closest('.item-conversa');
             if (!btn) return;
@@ -589,12 +591,14 @@
 
         document.getElementById('form-enviar-msg').addEventListener('submit', async (e) => {
             e.preventDefault();
-            if (!conversaAtivaId) return;
+            if (!conversaAtivaId || enviando) return;
 
             const input = document.getElementById('input-msg');
             const texto = input.value.trim();
             if (!texto) return;
 
+            enviando = true;
+            btnEnviar.disabled = true;
             input.value = '';
             const agora = new Date().toISOString();
 
@@ -617,6 +621,8 @@
                 }
                 renderizarMensagens(conversaAtivaId);
                 renderizarLista();
+                enviando = false;
+                btnEnviar.disabled = false;
                 return;
             }
 
@@ -629,6 +635,9 @@
                 })
                 .select()
                 .single();
+
+            enviando = false;
+            btnEnviar.disabled = false;
 
             if (error) {
                 mostrarToast('Erro ao enviar mensagem.');
@@ -646,18 +655,28 @@
             if (conv) {
                 conv.ultima_mensagem = texto;
                 conv.ultima_data = data.created_at;
+                const campoOutroNaoLidas = conv.comprador_id === usuarioAtual.id ? 'nao_lidas_vendedor' : 'nao_lidas_comprador';
+                await sb
+                    .from('conversas')
+                    .update({
+                        ultima_mensagem: texto,
+                        updated_at: agora,
+                        [campoOutroNaoLidas]: (Number(conv.nao_lidas) || 0) + 1
+                    })
+                    .eq('id', conversaAtivaId);
             }
-
-            await sb
-                .from('conversas')
-                .update({ ultima_mensagem: texto, updated_at: agora })
-                .eq('id', conversaAtivaId);
 
             renderizarMensagens(conversaAtivaId);
             renderizarLista();
         });
 
-        // Inicialização
+        window.addEventListener('beforeunload', () => {
+            if (sb && canalRealtime) {
+                sb.removeChannel(canalRealtime);
+                canalRealtime = null;
+            }
+        });
+
         (async () => {
             if (MODO_PREVIEW) {
                 usuarioAtual = { id: 'preview-user', email: 'vendedor@achadossfs.com' };
@@ -668,9 +687,14 @@
                 return;
             }
 
+            if (!sb) {
+                elLoading.innerHTML = `<p class="text-sm font-bold text-rose-600">Falha ao iniciar Supabase.</p>`;
+                return;
+            }
+
             const { data: { session } } = await sb.auth.getSession();
             if (!session?.user) {
-                window.location.replace('entrar.html?next=mensagens.html');
+                window.location.replace('/login.html?next=/mensagens.html');
                 return;
             }
 
