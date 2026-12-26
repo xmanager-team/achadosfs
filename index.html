@@ -606,14 +606,10 @@
             return lista[hash % lista.length];
         }
 
-        function destinoAnuncio(item) {
-            const q = new URLSearchParams();
-            if (item.id) q.set('id', String(item.id));
-            if (item.tipo && item.tipo !== 'venda') q.set('tipo', String(item.tipo));
-            const slug = slugTitulo(item.nome || item.slug || '');
-            if (slug) q.set('slug', slug);
-            return `anuncio.html?${q.toString()}`;
-        }
+function destinoAnuncio(item) {
+    const slug = slugTitulo(item.slug || item.nome || '');
+    return `/${encodeURIComponent(slug)}`;
+}
 
         function isExpirado(createdAt) {
             if (!createdAt) return false;
