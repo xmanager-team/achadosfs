@@ -1,43 +1,24 @@
-const ROTAS_FIXAS = new Set([
-  '/',
-  '/index.html',
-  '/anuncio',
-  '/anuncio.html',
-  '/categoria.html',
-  '/header.html',
-  '/aluguel.html',
-  '/anunciar.html',
-  '/chat.html',
-  '/docacao.html',
-  '/gerenciar.html',
-  '/login.html',
-  '/mensagens.html',
-  '/minha-conta.html',
-  '/notificacoes.html',
-  '/produto.html',
-]);
-
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const pathname = url.pathname.replace(/\/+$/, '') || '/';
     const temExtensao = /\.[a-z0-9]+$/i.test(pathname);
 
-    if (pathname === '/anuncio') {
-      const alvo = new URL('/anuncio.html', url.origin);
-      alvo.search = url.search;
-      return env.ASSETS.fetch(new Request(alvo.toString(), request));
-    }
-
-    if (ROTAS_FIXAS.has(pathname) || temExtensao) {
+    // Se for arquivo real (.html, .css, .js, imagem) ou a raiz, entrega direto
+    if (pathname === '/' || pathname === '/anuncio' || temExtensao) {
       return env.ASSETS.fetch(request);
     }
 
-    const segmentos = pathname.replace(/^\/+|\/+$/g, '').split('/').filter(Boolean);
+    // Se for um slug de anúncio (ex: /prancha-de-surf), busca /anuncio sem redirecionar
+    const segmentos = pathname.split('/').filter(Boolean);
     if (segmentos.length === 1) {
-      const alvo = new URL('/anuncio.html', url.origin);
+      const alvo = new URL('/anuncio', url.origin);
       alvo.search = url.search;
-      return env.ASSETS.fetch(new Request(alvo.toString(), request));
+      const res = await env.ASSETS.fetch(alvo.toString());
+      return new Response(res.body, {
+        status: res.status,
+        headers: res.headers,
+      });
     }
 
     return env.ASSETS.fetch(request);
