@@ -714,6 +714,9 @@
                 if (!p && !idParam && !slugParam && ativos.length) {
                     p = tipoParam ? (ativos.find((x) => x.tipo === tipoParam) || ativos[0]) : ativos[0];
                 }
+
+                catalogo = p ? ativosDoTipo(p.tipo, ativos) : ativos;
+                if (p && !catalogo.some((x) => x.id === p.id)) catalogo.unshift(p);
             } catch (err) {
                 document.getElementById('conteudo-produto').innerHTML = `
                     <div class="p-8 text-sm text-rose-600 col-span-full space-y-1.5">
@@ -725,12 +728,16 @@
             }
 
             if (!p) {
-                document.getElementById('conteudo-produto').innerHTML = `<div class="p-8 text-sm text-slate-500 col-span-full">Anúncio não encontrado ou expirado.</div>`;
+                document.getElementById('conteudo-produto').innerHTML = `
+                    <div class="p-10 text-sm text-slate-600 col-span-full space-y-2.5 text-center">
+                        <p class="font-bold text-slate-900 text-base">Anúncio não encontrado ou expirado.</p>
+                        <a href="/" class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:underline">Voltar para a vitrine</a>
+                    </div>
+                `;
+                renderIconsSafe();
                 return;
             }
 
-            catalogo = ativosDoTipo(p.tipo, catalogo.length ? catalogo : [p]);
-            if (!catalogo.some((x) => x.id === p.id)) catalogo.unshift(p);
             renderizarPagina();
         }
 
