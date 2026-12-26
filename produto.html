@@ -17,11 +17,12 @@
         .thumb-ativa {
             border-color: #059669;
             opacity: 1;
+            box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.16);
         }
         .accordion-content {
             display: grid;
             grid-template-rows: 0fr;
-            transition: grid-template-rows 0.25s ease;
+            transition: grid-template-rows 0.24s cubic-bezier(0.22, 1, 0.36, 1);
         }
         .accordion-item.aberto .accordion-content {
             grid-template-rows: 1fr;
@@ -33,7 +34,7 @@
             transform: rotate(180deg);
         }
         .accordion-chevron {
-            transition: transform 0.25s ease;
+            transition: transform 0.24s ease;
         }
         .card-parecido {
             transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
@@ -41,7 +42,7 @@
                         border-color 0.22s ease;
         }
         .card-parecido:active {
-            transform: scale(0.97);
+            transform: scale(0.98);
         }
         .no-scrollbar::-webkit-scrollbar {
             display: none;
@@ -58,7 +59,7 @@
             animation: lbIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
         .dica-sino {
-            transition: opacity 0.45s ease, transform 0.45s ease, max-width 0.45s ease, padding 0.45s ease, margin 0.45s ease;
+            transition: opacity 0.4s ease, transform 0.4s ease, max-width 0.4s ease, padding 0.4s ease, margin 0.4s ease;
             overflow: hidden;
             white-space: nowrap;
         }
@@ -74,10 +75,10 @@
         }
     </style>
 </head>
-<body class="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-teal-50 text-slate-800 antialiased flex flex-col">
+<body class="min-h-screen bg-[#f6f9f8] text-slate-800 antialiased flex flex-col">
 
     <!-- Header compartilhado -->
-    <div id="header-slot" class="min-h-[65px] bg-white border-b border-slate-100"></div>
+    <div id="header-slot" class="min-h-[65px] bg-white border-b border-slate-200/70"></div>
     <script>
         (async () => {
             const slot = document.getElementById('header-slot');
@@ -111,58 +112,68 @@
         })();
     </script>
 
-    <div class="w-full max-w-none px-3 sm:px-6 lg:px-8 xl:px-10 py-5 sm:py-7 space-y-6 flex-1">
-        <header class="w-full flex items-center justify-between gap-2">
+    <div class="w-full max-w-[1380px] mx-auto px-3.5 sm:px-6 lg:px-8 py-2.5 sm:py-4 space-y-5 flex-1">
+        <!-- Barra superior sem breadcrumbs -->
+        <header class="w-full flex items-center justify-between gap-3">
             <a
                 href="index.html"
-                class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-600 hover:text-emerald-700 bg-white/90 hover:bg-white border border-slate-200/70 px-3.5 py-2 rounded-full shadow-sm shadow-emerald-900/5 transition-all active:scale-95"
+                class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-700 hover:text-emerald-700 bg-white hover:bg-emerald-50/50 border border-slate-200/80 px-3.5 py-2 rounded-xl shadow-2xs transition-all active:scale-95 shrink-0"
             >
                 <i data-lucide="arrow-left" class="w-4 h-4"></i>
                 Voltar ao catálogo
             </a>
 
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 shrink-0">
                 <button
                     type="button"
                     id="btn-favoritar"
                     aria-label="Favoritar anúncio"
-                    class="w-9 h-9 rounded-full bg-white/90 hover:bg-white border border-slate-200/70 text-slate-500 hover:text-rose-500 shadow-sm shadow-emerald-900/5 flex items-center justify-center transition-all active:scale-90"
+                    class="h-9 px-3 rounded-xl bg-white hover:bg-rose-50/60 border border-slate-200/80 text-slate-600 hover:text-rose-600 shadow-2xs inline-flex items-center gap-1.5 text-xs font-semibold transition-all active:scale-95"
                 >
                     <i data-lucide="heart" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Salvar</span>
                 </button>
                 <button
                     type="button"
                     id="btn-divulgar"
                     aria-label="Divulgar anúncio"
-                    class="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-white/90 hover:bg-white border border-slate-200/70 text-slate-600 hover:text-emerald-700 shadow-sm shadow-emerald-900/5 text-xs font-semibold transition-all active:scale-95"
+                    class="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-white hover:bg-emerald-50/60 border border-slate-200/80 text-slate-700 hover:text-emerald-700 shadow-2xs text-xs font-semibold transition-all active:scale-95"
                 >
                     <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
-                    <span class="hidden sm:inline">Divulgar</span>
+                    <span class="hidden sm:inline">Compartilhar</span>
                 </button>
             </div>
         </header>
 
+        <!-- Card principal do produto -->
         <main
             id="conteudo-produto"
-            class="w-full bg-white rounded-3xl shadow-md shadow-emerald-900/5 border border-slate-100 overflow-hidden grid grid-cols-1 lg:grid-cols-[minmax(360px,440px)_1fr] items-start"
+            class="w-full bg-white rounded-3xl shadow-[0_12px_36px_-18px_rgba(15,23,42,0.16)] border border-slate-200/70 overflow-hidden grid grid-cols-1 lg:grid-cols-[minmax(420px,540px)_1fr] items-stretch"
         >
-            <div class="p-8 text-sm text-slate-500 col-span-full">Carregando anúncio...</div>
+            <div class="p-8 text-sm text-slate-500 col-span-full flex items-center gap-2.5">
+                <span class="w-4 h-4 rounded-full border-2 border-emerald-600 border-t-transparent animate-spin"></span>
+                Carregando anúncio...
+            </div>
         </main>
 
-        <section id="secao-parecidos" class="hidden w-full space-y-3 pt-1">
-            <div class="flex items-center justify-between px-0.5">
-                <h2 class="text-sm sm:text-base font-extrabold text-slate-800 tracking-tight">
-                    Parecidos em SFS
-                </h2>
+        <!-- Parecidos -->
+        <section id="secao-parecidos" class="hidden w-full space-y-3.5 pt-1">
+            <div class="flex items-end justify-between gap-2 px-0.5">
+                <div>
+                    <h2 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">
+                        Parecidos em SFS
+                    </h2>
+                    <p class="text-xs text-slate-500">Outras oportunidades próximas para comparar</p>
+                </div>
                 <div class="flex items-center gap-2">
-                    <a href="index.html" class="text-xs font-semibold text-emerald-600 hover:text-emerald-700 mr-1">
+                    <a href="index.html" class="text-xs font-bold text-emerald-700 hover:text-emerald-800 mr-1">
                         Ver todos
                     </a>
                     <button
                         type="button"
                         id="slide-prev"
                         aria-label="Anterior"
-                        class="w-8 h-8 rounded-full bg-white border border-slate-200/80 text-slate-600 hover:text-emerald-700 hover:border-emerald-200 shadow-sm flex items-center justify-center transition active:scale-90"
+                        class="w-9 h-9 rounded-xl bg-white border border-slate-200/80 text-slate-600 hover:text-emerald-700 hover:border-emerald-200 shadow-2xs flex items-center justify-center transition active:scale-90"
                     >
                         <i data-lucide="chevron-left" class="w-4 h-4"></i>
                     </button>
@@ -170,7 +181,7 @@
                         type="button"
                         id="slide-next"
                         aria-label="Próximo"
-                        class="w-8 h-8 rounded-full bg-white border border-slate-200/80 text-slate-600 hover:text-emerald-700 hover:border-emerald-200 shadow-sm flex items-center justify-center transition active:scale-90"
+                        class="w-9 h-9 rounded-xl bg-white border border-slate-200/80 text-slate-600 hover:text-emerald-700 hover:border-emerald-200 shadow-2xs flex items-center justify-center transition active:scale-90"
                     >
                         <i data-lucide="chevron-right" class="w-4 h-4"></i>
                     </button>
@@ -179,26 +190,29 @@
 
             <div
                 id="slider-parecidos"
-                class="no-scrollbar flex gap-3.5 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2 pt-1 -mx-3 px-3 sm:mx-0 sm:px-0"
+                class="no-scrollbar flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2 pt-1 -mx-3.5 px-3.5 sm:mx-0 sm:px-0"
             ></div>
         </section>
 
-        <!-- Recomendados para você -->
-        <section id="secao-recomendados" class="hidden w-full space-y-3 pt-1">
-            <div class="flex items-center justify-between px-0.5">
-                <h2 class="text-sm sm:text-base font-extrabold text-slate-800 tracking-tight inline-flex items-center gap-1.5">
-                    <i data-lucide="sparkles" class="w-4 h-4 text-emerald-600"></i>
-                    Recomendados para você
-                </h2>
+        <!-- Recomendados -->
+        <section id="secao-recomendados" class="hidden w-full space-y-3.5 pt-1">
+            <div class="flex items-end justify-between gap-2 px-0.5">
+                <div>
+                    <h2 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight inline-flex items-center gap-1.5">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-emerald-600"></i>
+                        Recomendados para você
+                    </h2>
+                    <p class="text-xs text-slate-500">Selecionados por categoria, faixa de preço e bairro</p>
+                </div>
                 <div class="flex items-center gap-2">
-                    <a href="index.html" class="text-xs font-semibold text-emerald-600 hover:text-emerald-700 mr-1">
+                    <a href="index.html" class="text-xs font-bold text-emerald-700 hover:text-emerald-800 mr-1">
                         Explorar
                     </a>
                     <button
                         type="button"
                         id="rec-prev"
                         aria-label="Recomendado anterior"
-                        class="w-8 h-8 rounded-full bg-white border border-slate-200/80 text-slate-600 hover:text-emerald-700 hover:border-emerald-200 shadow-sm flex items-center justify-center transition active:scale-90"
+                        class="w-9 h-9 rounded-xl bg-white border border-slate-200/80 text-slate-600 hover:text-emerald-700 hover:border-emerald-200 shadow-2xs flex items-center justify-center transition active:scale-90"
                     >
                         <i data-lucide="chevron-left" class="w-4 h-4"></i>
                     </button>
@@ -206,7 +220,7 @@
                         type="button"
                         id="rec-next"
                         aria-label="Próximo recomendado"
-                        class="w-8 h-8 rounded-full bg-white border border-slate-200/80 text-slate-600 hover:text-emerald-700 hover:border-emerald-200 shadow-sm flex items-center justify-center transition active:scale-90"
+                        class="w-9 h-9 rounded-xl bg-white border border-slate-200/80 text-slate-600 hover:text-emerald-700 hover:border-emerald-200 shadow-2xs flex items-center justify-center transition active:scale-90"
                     >
                         <i data-lucide="chevron-right" class="w-4 h-4"></i>
                     </button>
@@ -215,34 +229,36 @@
 
             <div
                 id="slider-recomendados"
-                class="no-scrollbar flex gap-3.5 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2 pt-1 -mx-3 px-3 sm:mx-0 sm:px-0"
+                class="no-scrollbar flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2 pt-1 -mx-3.5 px-3.5 sm:mx-0 sm:px-0"
             ></div>
         </section>
 
-        <section id="secao-recentes" class="hidden w-full space-y-3 pt-1">
+        <!-- Recentes -->
+        <section id="secao-recentes" class="hidden w-full space-y-3.5 pt-1">
             <div class="flex items-center justify-between px-0.5">
-                <h2 class="text-sm sm:text-base font-extrabold text-slate-800 tracking-tight inline-flex items-center gap-1.5">
+                <h2 class="text-base font-extrabold text-slate-900 tracking-tight inline-flex items-center gap-1.5">
                     <i data-lucide="history" class="w-4 h-4 text-emerald-600"></i>
                     Vistos recentemente
                 </h2>
                 <button
                     type="button"
                     id="btn-limpar-recentes"
-                    class="text-[11px] font-semibold text-slate-400 hover:text-slate-600 transition"
+                    class="text-xs font-semibold text-slate-400 hover:text-slate-700 transition"
                 >
-                    Limpar
+                    Limpar histórico
                 </button>
             </div>
             <div
                 id="slider-recentes"
-                class="no-scrollbar flex gap-3 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2 -mx-3 px-3 sm:mx-0 sm:px-0"
+                class="no-scrollbar flex gap-3.5 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2 -mx-3.5 px-3.5 sm:mx-0 sm:px-0"
             ></div>
         </section>
     </div>
 
+    <!-- Lightbox -->
     <div
         id="lightbox"
-        class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/90 backdrop-blur-sm p-4"
+        class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/92 backdrop-blur-md p-4"
         role="dialog"
         aria-modal="true"
         aria-label="Visualizar foto em tela cheia"
@@ -258,14 +274,14 @@
 
         <span
             id="lb-contador"
-            class="absolute top-5 left-5 text-xs font-semibold text-white/80 bg-white/10 px-3 py-1 rounded-full"
+            class="absolute top-5 left-5 text-xs font-semibold text-white/90 bg-white/10 border border-white/10 px-3 py-1 rounded-full"
         ></span>
 
         <button
             type="button"
             id="lb-prev"
             aria-label="Foto anterior"
-            class="absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition active:scale-90 z-10"
+            class="absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition active:scale-90 z-10"
         >
             <i data-lucide="chevron-left" class="w-5 h-5"></i>
         </button>
@@ -274,22 +290,23 @@
             id="lb-img"
             src=""
             alt=""
-            class="lb-anim max-w-full max-h-[84vh] rounded-2xl object-contain shadow-2xl select-none"
+            class="lb-anim max-w-full max-h-[85vh] rounded-2xl object-contain shadow-2xl select-none"
         >
 
         <button
             type="button"
             id="lb-next"
             aria-label="Próxima foto"
-            class="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition active:scale-90 z-10"
+            class="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition active:scale-90 z-10"
         >
             <i data-lucide="chevron-right" class="w-5 h-5"></i>
         </button>
     </div>
 
+    <!-- Toast -->
     <div
         id="toast"
-        class="fixed bottom-5 left-1/2 -translate-x-1/2 translate-y-4 opacity-0 pointer-events-none bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg transition-all duration-200 z-50"
+        class="fixed bottom-5 left-1/2 -translate-x-1/2 translate-y-4 opacity-0 pointer-events-none bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl transition-all duration-200 z-50"
     ></div>
 
     <script>
@@ -446,14 +463,32 @@
             return 'Teste funções principais, botões, conectores e estado físico na hora da retirada ou entrega em SFS antes de concluir o pagamento.';
         }
 
-        function normalizarAnuncio(row) {
+        function resumirAtividadeVendedor(row, listaCatalogo) {
+            const autor = String(row.autor_nome || '').trim();
+            const vendasDoAutor = autor
+                ? listaCatalogo.filter((item) => String(item.autor_nome || '').trim() === autor && (item.tipo || 'venda') === 'venda' && Number(item.preco_venda || 0) > 0).length
+                : 0;
+
+            const info = vendasDoAutor > 0
+                ? `${vendasDoAutor} ${vendasDoAutor === 1 ? 'venda' : 'vendas'} no Achados SFS`
+                : 'Anúncios no Achados SFS';
+
+            return {
+                id: `v_${autor || row.id || 'sfs'}`,
+                nome: autor || 'Morador de SFS',
+                foto: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80',
+                verificado: true,
+                info,
+                resposta: 'Responde rápido no WhatsApp'
+            };
+        }
+
+        function normalizarAnuncio(row, listaCatalogo = []) {
             const idade = calcularIdadeAnuncio(row.created_at);
             const fotos = fotosDoAnuncio(row);
             const whatsLimpo = String(row.whatsapp || '').replace(/\D/g, '');
             const whatsComPais = whatsLimpo ? (whatsLimpo.startsWith('55') ? whatsLimpo : `55${whatsLimpo}`) : WHATSAPP_NUMERO_PADRAO;
             const estadoVenda = row.estado || 'seminovo';
-
-            // Estritamente dados de venda: nunca usa preco_diaria como preço de compra
             const precoVenda = Number(row.preco_venda || 0);
 
             return {
@@ -483,14 +518,7 @@
                 info_tecnica: montarInfoTecnicaVenda(row),
                 detalhes_teste: montarDetalhesTesteVenda(row),
                 whatsapp: whatsComPais,
-                vendedor: {
-                    id: `v_${row.autor_nome || row.id || 'sfs'}`,
-                    nome: row.autor_nome || 'Morador de SFS',
-                    foto: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80',
-                    verificado: true,
-                    info: `Vendedor em ${row.bairro || 'SFS'}`,
-                    resposta: 'Responde no WhatsApp'
-                }
+                vendedor: resumirAtividadeVendedor(row, listaCatalogo)
             };
         }
 
@@ -514,19 +542,18 @@
                 if (idParam) rows = await fetchAnunciosSupabase({ id: `eq.${idParam}` });
                 if (!rows.length && slugParam) rows = await fetchAnunciosSupabase({ slug: `eq.${slugParam}` });
 
-                // Catálogo ativo para Parecidos e Recomendados (priorizando vendas sem misturar preço de aluguel)
                 const listaGeral = await fetchAnunciosSupabase({ order: 'created_at.desc', limit: '30' });
                 catalogo = listaGeral
-                    .map(normalizarAnuncio)
+                    .map((row) => normalizarAnuncio(row, listaGeral))
                     .filter((item) => !item.expirado && item.tipo === 'venda' && item.preco_venda > 0);
 
                 if (rows.length) {
-                    const candidato = normalizarAnuncio(rows[0]);
+                    const candidato = normalizarAnuncio(rows[0], listaGeral);
                     if (candidato.expirado) {
                         document.getElementById('conteudo-produto').innerHTML = `
-                            <div class="p-8 text-sm text-slate-600 col-span-full space-y-2">
-                                <p class="font-bold text-slate-900">Este anúncio expirou após 3 meses.</p>
-                                <a href="index.html" class="inline-block text-xs font-bold text-emerald-700 underline">Voltar para a vitrine</a>
+                            <div class="p-10 text-sm text-slate-600 col-span-full space-y-2.5 text-center">
+                                <p class="font-bold text-slate-900 text-base">Este anúncio expirou após 3 meses.</p>
+                                <a href="index.html" class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:underline">Voltar para a vitrine</a>
                             </div>
                         `;
                         renderizarParecidos();
@@ -540,7 +567,7 @@
                 }
             } catch (err) {
                 document.getElementById('conteudo-produto').innerHTML = `
-                    <div class="p-8 text-sm text-rose-600 col-span-full space-y-2">
+                    <div class="p-8 text-sm text-rose-600 col-span-full space-y-1.5">
                         <p class="font-bold">Não foi possível carregar o produto do Supabase.</p>
                         <p class="text-xs text-slate-500">${err.message}</p>
                     </div>
@@ -586,14 +613,14 @@
             slider.innerHTML = itens.map((item) => `
                 <a
                     href="produto.html?id=${encodeURIComponent(item.id)}&slug=${encodeURIComponent(item.slug)}"
-                    class="card-parecido group shrink-0 snap-start w-[150px] sm:w-[175px] bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-100 flex flex-col hover:border-emerald-200 hover:shadow-md"
+                    class="card-parecido group shrink-0 snap-start w-[164px] sm:w-[188px] bg-white rounded-2xl overflow-hidden border border-slate-200/70 flex flex-col hover:border-emerald-300 hover:shadow-md"
                 >
                     <div class="aspect-square bg-slate-100 overflow-hidden">
                         <img src="${item.fotos[0]}" alt="${item.nome}" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105">
                     </div>
-                    <div class="p-2.5 space-y-1">
-                        <h3 class="text-[11px] font-bold text-slate-800 line-clamp-1 group-hover:text-emerald-700">${item.nome}</h3>
-                        <p class="text-xs font-extrabold text-emerald-600 leading-none">${brlCompleto(item.preco_venda)}</p>
+                    <div class="p-3 space-y-1">
+                        <h3 class="text-xs font-bold text-slate-800 line-clamp-1 group-hover:text-emerald-700">${item.nome}</h3>
+                        <p class="text-xs font-extrabold text-emerald-700 leading-none">${brlCompleto(item.preco_venda)}</p>
                     </div>
                 </a>
             `).join('');
@@ -601,11 +628,11 @@
 
         function obterEstiloEstado(item) {
             const mapa = {
-                novo: { texto: 'Novo', classe: 'text-emerald-700 bg-white/90' },
-                seminovo: { texto: 'Seminovo', classe: 'text-teal-700 bg-white/90' },
-                usado: { texto: 'Usado', classe: 'text-amber-700 bg-white/90' }
+                novo: { texto: 'Novo', classe: 'text-emerald-800 bg-emerald-50/95 border border-emerald-200/80' },
+                seminovo: { texto: 'Seminovo', classe: 'text-teal-800 bg-teal-50/95 border border-teal-200/80' },
+                usado: { texto: 'Usado', classe: 'text-amber-800 bg-amber-50/95 border border-amber-200/80' }
             };
-            return mapa[item.estado] || { texto: 'Venda', classe: 'text-slate-700 bg-white/90' };
+            return mapa[item.estado] || { texto: 'Venda', classe: 'text-slate-700 bg-white/95 border border-slate-200/80' };
         }
 
         function temaConservacao(nivel) {
@@ -638,25 +665,27 @@
             const alvo = temaConservacao(nivel);
             const inicial = temaConservacao(0);
             return `
-                <div class="flex items-center gap-3 rounded-xl bg-slate-50/90 border border-slate-200/70 px-3.5 py-2.5">
-                    <div class="flex items-center gap-2 shrink-0">
-                        <span id="conservacao-dot" class="w-2 h-2 rounded-full shrink-0" style="background:${inicial.cor}"></span>
-                        <span class="text-xs font-semibold text-slate-600">Estado: <strong class="text-slate-800">${alvo.label}</strong></span>
+                <div class="mt-3 rounded-2xl bg-white border border-slate-200/75 px-3.5 py-3 space-y-2 shadow-2xs">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span id="conservacao-dot" class="w-2 h-2 rounded-full shrink-0" style="background:${inicial.cor}"></span>
+                            <span class="text-xs font-medium text-slate-600 truncate">Conservação: <strong class="text-slate-900">${alvo.label}</strong></span>
+                        </div>
+                        <span
+                            id="conservacao-numero"
+                            class="text-xs font-extrabold tabular-nums shrink-0"
+                            style="color:${inicial.cor}"
+                        >
+                            0%
+                        </span>
                     </div>
-                    <div class="flex-1 h-1.5 rounded-full bg-slate-200/80 overflow-hidden min-w-[60px]">
+                    <div class="w-full h-1.5 rounded-full bg-slate-200/80 overflow-hidden">
                         <div
                             id="conservacao-barra-anim"
                             class="h-full rounded-full"
                             style="width:0%; background: linear-gradient(90deg, #dc2626 0%, #eab308 50%, ${alvo.cor} 100%);"
                         ></div>
                     </div>
-                    <span
-                        id="conservacao-numero"
-                        class="text-xs font-extrabold tabular-nums shrink-0"
-                        style="color:${inicial.cor}"
-                    >
-                        0%
-                    </span>
                 </div>
             `;
         }
@@ -701,37 +730,47 @@
 
         function obterReferenciaVenda(item) {
             const { preco_novo: precoNovo, preco_venda: precoVenda, estado } = item;
-            if (!precoNovo || precoVenda >= precoNovo) return '';
+            if (!precoNovo || precoVenda >= precoNovo) return { html: '', pct: '' };
             const economia = precoNovo - precoVenda;
-            const tagEconomia = economia > 0 ? ` · <span class="text-emerald-700 font-semibold">Economia de ${brl(economia)}</span>` : '';
-            if (estado === 'novo') return `Loja: <span class="line-through">${brl(precoNovo)}</span>${tagEconomia}`;
-            if (estado === 'seminovo' && precoVenda < precoNovo * 0.85) return `Média novo: <span class="line-through">${brl(precoNovo)}</span>${tagEconomia}`;
-            return `Novo: ~${brl(precoNovo)}${tagEconomia}`;
+            const pct = Math.round((economia / precoNovo) * 100);
+            const tagEconomia = economia > 0 ? ` · <span class="text-emerald-700 font-bold">Economia de ${brl(economia)}</span>` : '';
+            let html = '';
+            if (estado === 'novo') html = `Loja: <span class="line-through">${brl(precoNovo)}</span>${tagEconomia}`;
+            else if (estado === 'seminovo' && precoVenda < precoNovo * 0.85) html = `Média novo: <span class="line-through">${brl(precoNovo)}</span>${tagEconomia}`;
+            else html = `Novo: ~${brl(precoNovo)}${tagEconomia}`;
+
+            return { html, pct: pct > 0 ? `-${pct}%` : '' };
         }
 
         function gerarOpcoesEntrega(entrega, retirada, aceitaTroca) {
             const tags = [];
-            if (retirada) tags.push(`<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-full"><i data-lucide="package-check" class="w-3.5 h-3.5 text-emerald-600"></i>Retirar aqui</span>`);
-            if (entrega) tags.push(`<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full"><i data-lucide="truck" class="w-3.5 h-3.5 text-emerald-600"></i>Entrega em SFS</span>`);
-            if (aceitaTroca) tags.push(`<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full"><i data-lucide="repeat" class="w-3.5 h-3.5 text-teal-600"></i>Aceita troca</span>`);
-            else tags.push(`<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 bg-slate-100/80 px-2.5 py-1 rounded-full"><i data-lucide="tag" class="w-3.5 h-3.5 text-slate-400"></i>Somente venda</span>`);
-            return `<div class="flex flex-wrap items-center gap-1.5">${tags.join('')}</div>`;
+            if (retirada) tags.push(`<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 bg-slate-100/90 border border-slate-200/60 px-3 py-1.5 rounded-xl"><i data-lucide="package-check" class="w-3.5 h-3.5 text-emerald-600"></i>Retirada local</span>`);
+            if (entrega) tags.push(`<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200/70 px-3 py-1.5 rounded-xl"><i data-lucide="truck" class="w-3.5 h-3.5 text-emerald-600"></i>Entrega em SFS</span>`);
+            if (aceitaTroca) tags.push(`<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-800 bg-teal-50 border border-teal-200/70 px-3 py-1.5 rounded-xl"><i data-lucide="repeat" class="w-3.5 h-3.5 text-teal-600"></i>Aceita troca</span>`);
+            else tags.push(`<span class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 bg-slate-50 border border-slate-200/60 px-3 py-1.5 rounded-xl"><i data-lucide="tag" class="w-3.5 h-3.5 text-slate-400"></i>Somente venda</span>`);
+
+            return `
+                <div class="space-y-1.5">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Retirada e negociação</p>
+                    <div class="flex flex-wrap items-center gap-2">${tags.join('')}</div>
+                </div>
+            `;
         }
 
         function gerarResumoItens(vemCom, naoVem) {
             if (!vemCom.length && !naoVem.length) return '';
-            const listaVem = vemCom.map((item) => `<li class="flex items-start gap-1.5 text-[11px] text-slate-700"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5"></i><span>${item}</span></li>`).join('');
-            const listaNaoVem = naoVem.map((item) => `<li class="flex items-start gap-1.5 text-[11px] text-slate-500"><i data-lucide="x" class="w-3.5 h-3.5 text-rose-400 shrink-0 mt-0.5"></i><span>${item}</span></li>`).join('');
+            const listaVem = vemCom.map((item) => `<li class="flex items-start gap-2 text-xs text-slate-700"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5"></i><span>${item}</span></li>`).join('');
+            const listaNaoVem = naoVem.map((item) => `<li class="flex items-start gap-2 text-xs text-slate-500"><i data-lucide="x" class="w-3.5 h-3.5 text-rose-400 shrink-0 mt-0.5"></i><span>${item}</span></li>`).join('');
 
             return `
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <div class="rounded-2xl bg-emerald-50/60 border border-emerald-100/80 p-3 space-y-1.5">
-                        <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Vem com</p>
-                        <ul class="space-y-1">${listaVem || '<li class="text-[11px] text-slate-400">—</li>'}</ul>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="rounded-2xl bg-emerald-50/55 border border-emerald-200/60 p-3.5 space-y-2">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-800">Acompanha</p>
+                        <ul class="space-y-1.5">${listaVem || '<li class="text-xs text-slate-400">—</li>'}</ul>
                     </div>
-                    <div class="rounded-2xl bg-slate-50 border border-slate-100 p-3 space-y-1.5">
-                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Não vem</p>
-                        <ul class="space-y-1">${listaNaoVem || '<li class="text-[11px] text-slate-400">Nada faltando</li>'}</ul>
+                    <div class="rounded-2xl bg-slate-50 border border-slate-200/70 p-3.5 space-y-2">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Não acompanha</p>
+                        <ul class="space-y-1.5">${listaNaoVem || '<li class="text-xs text-slate-400">Sem pendências informadas</li>'}</ul>
                     </div>
                 </div>
             `;
@@ -741,35 +780,38 @@
             if (!pagamentos.length) return '';
             const icones = { Pix: 'qr-code', Dinheiro: 'banknote', Cartão: 'credit-card' };
             return `
-                <div class="flex flex-wrap items-center gap-1.5">
-                    ${pagamentos.map((forma) => `<span class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 bg-white border border-slate-200/80 px-2 py-0.5 rounded-md"><i data-lucide="${icones[forma] || 'wallet'}" class="w-3 h-3 text-emerald-500"></i>${forma}</span>`).join('')}
+                <div class="space-y-1.5 pt-2.5 border-t border-slate-100">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Formas de pagamento</p>
+                    <div class="flex flex-wrap items-center gap-2">
+                        ${pagamentos.map((forma) => `<span class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200/80 px-2.5 py-1.5 rounded-xl"><i data-lucide="${icones[forma] || 'wallet'}" class="w-3.5 h-3.5 text-emerald-600"></i>${forma}</span>`).join('')}
+                    </div>
                 </div>
             `;
         }
 
         function gerarAcordeoes(infoTecnica, detalhesTeste) {
             const linhasTech = infoTecnica.map((item) => `
-                <div class="grid grid-cols-[118px_1fr] sm:grid-cols-[140px_1fr] items-baseline gap-3 py-1.5 border-b border-slate-100 last:border-0 text-xs">
+                <div class="grid grid-cols-[120px_1fr] sm:grid-cols-[148px_1fr] items-baseline gap-3 py-2 border-b border-slate-100 last:border-0 text-xs">
                     <span class="font-medium text-slate-400">${item.label}</span>
                     <span class="font-semibold text-slate-800">${item.valor}</span>
                 </div>
             `).join('');
 
             return `
-                <div class="space-y-2">
-                    <div class="accordion-item aberto rounded-2xl border border-slate-100 bg-slate-50/60 overflow-hidden">
-                        <button type="button" class="accordion-trigger w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition">
-                            <span class="inline-flex items-center gap-2"><i data-lucide="list-checks" class="w-3.5 h-3.5 text-emerald-600"></i>Informações técnicas</span>
+                <div class="space-y-2.5">
+                    <div class="accordion-item aberto rounded-2xl border border-slate-200/75 bg-slate-50/50 overflow-hidden">
+                        <button type="button" class="accordion-trigger w-full px-4 py-3 flex items-center justify-between gap-2 text-xs font-bold text-slate-800 hover:bg-slate-50 transition">
+                            <span class="inline-flex items-center gap-2"><i data-lucide="list-checks" class="w-4 h-4 text-emerald-600"></i>Ficha técnica</span>
                             <i data-lucide="chevron-down" class="accordion-chevron w-4 h-4 text-slate-400"></i>
                         </button>
-                        <div class="accordion-content"><div class="accordion-inner"><div class="px-3.5 pb-2.5 pt-0.5">${linhasTech}</div></div></div>
+                        <div class="accordion-content"><div class="accordion-inner"><div class="px-4 pb-3 pt-0.5 bg-white/70">${linhasTech}</div></div></div>
                     </div>
-                    <div class="accordion-item rounded-2xl border border-slate-100 bg-slate-50/60 overflow-hidden">
-                        <button type="button" class="accordion-trigger w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition">
-                            <span class="inline-flex items-center gap-2"><i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-600"></i>Detalhes e o que foi testado</span>
+                    <div class="accordion-item rounded-2xl border border-slate-200/75 bg-slate-50/50 overflow-hidden">
+                        <button type="button" class="accordion-trigger w-full px-4 py-3 flex items-center justify-between gap-2 text-xs font-bold text-slate-800 hover:bg-slate-50 transition">
+                            <span class="inline-flex items-center gap-2"><i data-lucide="shield-check" class="w-4 h-4 text-emerald-600"></i>Verificação e testes recomendados</span>
                             <i data-lucide="chevron-down" class="accordion-chevron w-4 h-4 text-slate-400"></i>
                         </button>
-                        <div class="accordion-content"><div class="accordion-inner"><p class="px-3.5 pb-3 pt-0.5 text-xs text-slate-500 leading-relaxed">${detalhesTeste}</p></div></div>
+                        <div class="accordion-content"><div class="accordion-inner"><p class="px-4 pb-3.5 pt-1 bg-white/70 text-xs text-slate-600 leading-relaxed">${detalhesTeste}</p></div></div>
                     </div>
                 </div>
             `;
@@ -781,17 +823,19 @@
                 <button
                     type="button"
                     data-msg="${texto.replace(/"/g, '&quot;')}"
-                    class="chip-msg-pronta px-3 py-1.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200/80 hover:bg-emerald-100 transition active:scale-95"
+                    class="chip-msg-pronta px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-700 border border-slate-200/80 hover:border-emerald-300 hover:bg-emerald-50/70 hover:text-emerald-800 transition active:scale-95"
                 >
                     ${texto}
                 </button>
             `).join('');
 
             return `
-                <div class="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 space-y-3">
+                <div class="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 sm:p-5 space-y-3.5">
                     <div class="flex items-center justify-between gap-2">
-                        <p class="text-xs font-extrabold text-slate-800">Mensagens rápidas</p>
-                        <span class="text-[10px] font-semibold text-slate-400">Toque para preencher</span>
+                        <p class="text-xs font-extrabold uppercase tracking-wider text-slate-800">Negociar diretamente</p>
+                        <span class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500">
+                            <i data-lucide="lock" class="w-3 h-3 text-slate-400"></i>Sem intermediação
+                        </span>
                     </div>
 
                     <div class="flex flex-wrap gap-1.5">
@@ -807,9 +851,9 @@
                     <button
                         type="button"
                         id="btn-enviar-whatsapp"
-                        class="w-full py-3.5 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md shadow-emerald-600/20 transition-all"
+                        class="w-full py-3.5 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md shadow-emerald-600/15 transition-all"
                     >
-                        <i data-lucide="message-circle" class="w-4 h-4"></i>Comprar via WhatsApp
+                        <i data-lucide="message-circle" class="w-4 h-4"></i>Chamar no WhatsApp
                     </button>
                 </div>
             `;
@@ -817,43 +861,42 @@
 
         function gerarCardVendedor(vendedor) {
             return `
-                <div class="space-y-2">
-                    <div class="flex items-center gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-100">
-                        <img src="${vendedor.foto}" alt="${vendedor.nome}" class="w-11 h-11 rounded-full object-cover ring-2 ring-white shadow-sm shrink-0">
+                <div class="space-y-2 pt-1">
+                    <div class="flex items-center gap-3.5 p-3.5 rounded-2xl bg-slate-50/70 border border-slate-200/70">
+                        <img src="${vendedor.foto}" alt="${vendedor.nome}" class="w-11 h-11 rounded-full object-cover ring-2 ring-white shadow-2xs shrink-0">
                         <div class="min-w-0 flex-1 space-y-1">
-                            <div class="flex items-center gap-1">
-                                <p class="text-xs sm:text-sm font-bold text-slate-800 truncate leading-none">${vendedor.nome}</p>
-                                <i data-lucide="badge-check" class="w-4 h-4 text-emerald-500 fill-emerald-50 shrink-0"></i>
+                            <div class="flex items-center gap-1.5">
+                                <p class="text-sm font-bold text-slate-900 truncate leading-none">${vendedor.nome}</p>
+                                <i data-lucide="badge-check" class="w-4 h-4 text-emerald-600 shrink-0"></i>
                             </div>
-                            <p class="text-[11px] text-slate-400 leading-none truncate">${vendedor.info}</p>
-                            <div class="pt-0.5">
-                                <span class="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-100/70 px-2 py-0.5 rounded-full">
-                                    <i data-lucide="clock" class="w-3 h-3"></i>${vendedor.resposta}
-                                </span>
-                            </div>
+                            <p class="text-xs font-medium text-slate-600 leading-none truncate">${vendedor.info}</p>
+                            <p class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 pt-0.5">
+                                <i data-lucide="clock" class="w-3 h-3 text-slate-400"></i>${vendedor.resposta}
+                            </p>
                         </div>
-                        <button type="button" id="btn-seguir" class="shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold border transition-all active:scale-95">Seguir</button>
+                        <button type="button" id="btn-seguir" class="shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-all active:scale-95">Seguir</button>
                     </div>
-                    <div class="flex justify-end">
-                        <button type="button" id="btn-denunciar" class="inline-flex items-center gap-1 text-[10px] font-medium text-slate-400 hover:text-rose-500 transition">
-                            <i data-lucide="flag" class="w-3 h-3"></i>Denunciar anúncio
+                    <div class="flex items-center justify-between px-1">
+                        <span class="text-[11px] text-slate-400">Combine retirada em local público ou movimentado.</span>
+                        <button type="button" id="btn-denunciar" class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400 hover:text-rose-600 transition">
+                            <i data-lucide="flag" class="w-3 h-3"></i>Denunciar
                         </button>
                     </div>
                 </div>
             `;
         }
 
-        function gerarGaleria(fotos, nome, badge, publicado) {
+        function gerarGaleria(fotos, nome, badge, bairro, conservacao) {
             const temVarias = fotos.length > 1;
             const setas = temVarias ? `
-                <button type="button" id="btn-prev" aria-label="Foto anterior" class="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/85 hover:bg-white text-slate-700 shadow-sm backdrop-blur-sm flex items-center justify-center transition active:scale-90 z-10"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
-                <button type="button" id="btn-next" aria-label="Próxima foto" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/85 hover:bg-white text-slate-700 shadow-sm backdrop-blur-sm flex items-center justify-center transition active:scale-90 z-10"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+                <button type="button" id="btn-prev" aria-label="Foto anterior" class="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-slate-800 shadow-sm backdrop-blur-xs flex items-center justify-center transition active:scale-90 z-10"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+                <button type="button" id="btn-next" aria-label="Próxima foto" class="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-slate-800 shadow-sm backdrop-blur-xs flex items-center justify-center transition active:scale-90 z-10"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
             ` : '';
 
             const thumbs = temVarias ? `
-                <div class="flex items-center gap-2 mt-2.5 overflow-x-auto pb-0.5 no-scrollbar">
+                <div class="flex items-center gap-2.5 mt-3 overflow-x-auto pb-0.5 no-scrollbar">
                     ${fotos.map((url, idx) => `
-                        <button type="button" data-idx="${idx}" class="thumb-btn w-12 h-12 rounded-xl overflow-hidden border-2 border-transparent opacity-60 hover:opacity-100 transition shrink-0 ${idx === 0 ? 'thumb-ativa' : ''}">
+                        <button type="button" data-idx="${idx}" class="thumb-btn w-16 h-16 rounded-xl overflow-hidden border-2 border-transparent opacity-65 hover:opacity-100 transition shrink-0 ${idx === 0 ? 'thumb-ativa' : ''}">
                             <img src="${url}" alt="${nome} - foto ${idx + 1}" class="w-full h-full object-cover">
                         </button>
                     `).join('')}
@@ -861,18 +904,26 @@
             ` : '';
 
             return `
-                <div class="p-3.5 sm:p-5 flex flex-col justify-start">
-                    <div class="mb-2 flex items-center gap-1.5 text-[11px] font-medium text-slate-400 px-0.5">
-                        <i data-lucide="calendar" class="w-3.5 h-3.5 text-emerald-500"></i>
-                        <span>${publicado}</span>
-                    </div>
-                    <div class="relative w-full aspect-square rounded-2xl overflow-hidden bg-slate-100 group">
-                        <img id="foto-principal" src="${fotos[0]}" alt="${nome}" class="w-full h-full object-cover cursor-zoom-in transition-transform duration-300 group-hover:scale-[1.03]">
-                        <span class="absolute top-2.5 right-2.5 text-[10px] font-bold uppercase tracking-wide ${badge.classe} backdrop-blur-sm px-2.5 py-1 rounded-full shadow-sm pointer-events-none">${badge.texto}</span>
-                        <button type="button" id="btn-zoom" aria-label="Ampliar foto" class="absolute bottom-2.5 right-2.5 w-8 h-8 rounded-full bg-slate-900/55 hover:bg-slate-900/75 text-white backdrop-blur-sm flex items-center justify-center transition active:scale-90"><i data-lucide="maximize-2" class="w-3.5 h-3.5"></i></button>
+                <div class="p-0 sm:p-4 sm:pt-3 flex flex-col justify-start">
+                    <div class="relative w-full aspect-square sm:rounded-2xl overflow-hidden bg-slate-100 border-b sm:border border-slate-200/60 group">
+                        <img id="foto-principal" src="${fotos[0]}" alt="${nome}" class="w-full h-full object-cover cursor-zoom-in transition-transform duration-300 group-hover:scale-[1.02]">
+                        <div class="absolute top-3 left-3 flex items-center gap-1.5 pointer-events-none">
+                            <span class="inline-flex items-center gap-1 text-[11px] font-bold text-slate-900 bg-white/95 border border-slate-200/80 backdrop-blur-xs px-2.5 py-1 rounded-full shadow-2xs">
+                                <i data-lucide="map-pin" class="w-3 h-3 text-emerald-600"></i>${bairro}
+                            </span>
+                            <span class="text-[11px] font-bold uppercase tracking-wide ${badge.classe} backdrop-blur-xs px-2.5 py-1 rounded-full shadow-2xs">${badge.texto}</span>
+                        </div>
+                        <span id="contador-galeria" class="absolute top-3 right-3 text-[11px] font-bold text-white bg-slate-900/65 backdrop-blur-xs px-2.5 py-1 rounded-full pointer-events-none">1 / ${fotos.length}</span>
+                        <button type="button" id="btn-zoom" aria-label="Ampliar foto" class="absolute bottom-3 right-3 h-9 px-3 rounded-xl bg-slate-900/70 hover:bg-slate-900/85 text-white backdrop-blur-xs inline-flex items-center gap-1.5 text-xs font-semibold transition active:scale-95">
+                            <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+                            Zoom
+                        </button>
                         ${setas}
                     </div>
-                    ${thumbs}
+                    <div class="px-3.5 sm:px-0">
+                        ${gerarBlocoConservacaoDiscreto(conservacao)}
+                        ${thumbs}
+                    </div>
                 </div>
             `;
         }
@@ -887,6 +938,8 @@
             fotoAtual = (novoIdx + total) % total;
             const img = document.getElementById('foto-principal');
             if (img) img.src = p.fotos[fotoAtual];
+            const contador = document.getElementById('contador-galeria');
+            if (contador) contador.textContent = `${fotoAtual + 1} / ${total}`;
             document.querySelectorAll('.thumb-btn').forEach((btn, i) => btn.classList.toggle('thumb-ativa', i === fotoAtual));
             if (!lightbox.classList.contains('hidden')) atualizarLightbox();
         }
@@ -929,18 +982,18 @@
             return `
                 <a
                     href="produto.html?id=${encodeURIComponent(item.id)}&slug=${encodeURIComponent(item.slug)}"
-                    class="card-parecido group shrink-0 snap-start w-[62%] sm:w-[240px] lg:w-[260px] bg-white rounded-3xl overflow-hidden shadow-md shadow-emerald-900/5 border border-slate-100 flex flex-col hover:-translate-y-1 hover:shadow-lg hover:border-emerald-200/80"
+                    class="card-parecido group shrink-0 snap-start w-[66%] sm:w-[248px] lg:w-[266px] bg-white rounded-2xl overflow-hidden border border-slate-200/70 flex flex-col hover:-translate-y-0.5 hover:shadow-md hover:border-emerald-300"
                 >
                     <div class="relative aspect-square bg-slate-100 overflow-hidden">
                         <img src="${item.fotos[0]}" alt="${item.nome}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105">
-                        <span class="absolute top-2 right-2 text-[9px] font-bold uppercase tracking-wide ${badgeItem.classe} backdrop-blur-sm px-2 py-0.5 rounded-full shadow-sm">${badgeItem.texto}</span>
+                        <span class="absolute top-2.5 left-2.5 text-[10px] font-bold uppercase tracking-wide ${badgeItem.classe} backdrop-blur-xs px-2.5 py-0.5 rounded-full">${badgeItem.texto}</span>
                     </div>
-                    <div class="p-3 flex-1 flex flex-col justify-between gap-1.5">
-                        <div class="space-y-0.5">
-                            <p class="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400"><i data-lucide="map-pin" class="w-2.5 h-2.5 text-emerald-500"></i>${item.bairro}</p>
-                            <h3 class="text-xs sm:text-sm font-bold text-slate-800 line-clamp-2 leading-snug group-hover:text-emerald-700 transition-colors">${item.nome}</h3>
+                    <div class="p-3.5 flex-1 flex flex-col justify-between gap-2">
+                        <div class="space-y-1">
+                            <h3 class="text-sm font-bold text-slate-800 line-clamp-2 leading-snug group-hover:text-emerald-700 transition-colors">${item.nome}</h3>
+                            <p class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400"><i data-lucide="map-pin" class="w-3 h-3 text-emerald-600"></i>${item.bairro}</p>
                         </div>
-                        <p class="text-sm sm:text-base font-extrabold text-emerald-600 leading-none pt-1">${brlCompleto(item.preco_venda)}</p>
+                        <p class="text-sm font-extrabold text-emerald-700 leading-none pt-1">${brlCompleto(item.preco_venda)}</p>
                     </div>
                 </a>
             `;
@@ -1007,42 +1060,41 @@
             const precoTexto = brlCompleto(p.preco_venda);
 
             document.getElementById('conteudo-produto').innerHTML = `
-                <div class="flex flex-col bg-slate-50/70 lg:border-r border-slate-100 lg:self-start">
-                    ${gerarGaleria(p.fotos, p.nome, badge, p.publicado)}
+                <div class="flex flex-col bg-slate-50/75 lg:border-r border-slate-200/70">
+                    ${gerarGaleria(p.fotos, p.nome, badge, p.bairro, p.conservacao)}
                 </div>
 
-                <div class="p-5 sm:p-6 lg:p-8 flex flex-col justify-between gap-5">
-                    <div class="space-y-3.5">
-                        <div class="space-y-1">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <span class="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                                    <i data-lucide="map-pin" class="w-3 h-3 text-emerald-500"></i>${p.bairro}
+                <div class="p-4 sm:p-6 lg:pt-3 lg:px-7 lg:pb-7 flex flex-col justify-between gap-6">
+                    <div class="space-y-4">
+                        <div class="space-y-1.5">
+                            <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight leading-snug">${p.nome}</h1>
+                            <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-500">
+                                <span class="inline-flex items-center gap-1">
+                                    <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400"></i>${p.publicado}
                                 </span>
-                                <span class="inline-flex items-center text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded-full">
-                                    ${badge.texto}
-                                </span>
+                                ${p.tempo_uso ? `<span class="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200/70 px-2 py-0.5 rounded-full"><i data-lucide="calendar-clock" class="w-3 h-3"></i>${p.tempo_uso}</span>` : ''}
                             </div>
-                            <h1 class="text-lg sm:text-2xl font-bold text-slate-900 leading-snug">${p.nome}</h1>
-                            ${p.tempo_uso ? `<span class="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-100 px-2 py-0.5 rounded-full"><i data-lucide="calendar-clock" class="w-3 h-3"></i>${p.tempo_uso}</span>` : ''}
                         </div>
 
-                        <div class="pb-3 border-b border-slate-100 space-y-3">
-                            <div>
-                                ${ref ? `<p class="text-[11px] text-slate-400 leading-none mb-1">${ref}</p>` : ''}
-                                <div class="flex items-center gap-2.5">
-                                    <p id="preco-principal" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 tracking-tight leading-none">${precoTexto}</p>
-                                    <div class="flex items-center">
-                                        <button type="button" id="btn-alerta-preco" aria-label="Me avise se baixar de preço" class="w-8 h-8 rounded-full border flex items-center justify-center transition-all active:scale-90 shrink-0"><i data-lucide="bell" class="w-4 h-4"></i></button>
-                                        <span id="dica-sino" class="dica-sino ml-1.5 max-w-[190px] text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded-full">Me avise se baixar</span>
-                                    </div>
+                        <div class="pb-4 border-b border-slate-200/70 space-y-2.5">
+                            ${ref.html ? `
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <p class="text-xs text-slate-400 leading-none">${ref.html}</p>
+                                    ${ref.pct ? `<span class="text-[10px] font-bold text-emerald-800 bg-emerald-100/90 px-2 py-0.5 rounded-full">${ref.pct}</span>` : ''}
+                                </div>
+                            ` : ''}
+                            <div class="flex items-center gap-2.5">
+                                <p id="preco-principal" class="text-2xl sm:text-[28px] font-extrabold text-emerald-700 tracking-tight leading-none">${precoTexto}</p>
+                                <div class="flex items-center">
+                                    <button type="button" id="btn-alerta-preco" aria-label="Me avise se baixar de preço" class="w-8 h-8 rounded-xl border flex items-center justify-center transition-all active:scale-90 shrink-0"><i data-lucide="bell" class="w-4 h-4"></i></button>
+                                    <span id="dica-sino" class="dica-sino ml-2 max-w-[190px] text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200/70 px-2.5 py-0.5 rounded-full">Avisar se baixar</span>
                                 </div>
                             </div>
-                            ${gerarBlocoConservacaoDiscreto(p.conservacao)}
                         </div>
 
-                        <p class="text-xs sm:text-sm text-slate-500 leading-relaxed">${p.descricao}</p>
+                        <p class="text-sm text-slate-600 leading-relaxed">${p.descricao}</p>
 
-                        <div class="space-y-2">
+                        <div class="space-y-3">
                             ${gerarOpcoesEntrega(p.entrega, p.retirada, p.aceita_troca)}
                             ${gerarPagamentos(p.pagamentos)}
                         </div>
@@ -1051,7 +1103,7 @@
                         ${gerarResumoItens(p.vem_com, p.nao_vem)}
                     </div>
 
-                    <div class="space-y-3 pt-2">
+                    <div class="space-y-3.5 pt-2 border-t border-slate-100">
                         ${gerarBlocoMensagemVenda(p, precoTexto)}
                         ${gerarCardVendedor(p.vendedor)}
                     </div>
@@ -1073,7 +1125,7 @@
                 chip.addEventListener('click', () => {
                     const campo = document.getElementById('campo-msg-whatsapp');
                     if (!campo) return;
-                    campo.value = `${chip.dataset.msg} (${p.nome})`;
+                    campo.value = chip.dataset.msg;
                     campo.focus();
                 });
             });
@@ -1110,8 +1162,10 @@
 
             const atualizarIconeFav = () => {
                 const ativo = lerLista(favKey).includes(p.id);
-                btnFav.classList.toggle('text-rose-500', ativo);
-                btnFav.classList.toggle('text-slate-500', !ativo);
+                btnFav.classList.toggle('text-rose-600', ativo);
+                btnFav.classList.toggle('border-rose-200', ativo);
+                btnFav.classList.toggle('bg-rose-50/70', ativo);
+                btnFav.classList.toggle('text-slate-600', !ativo);
                 const svg = btnFav.querySelector('svg');
                 if (svg) svg.setAttribute('fill', ativo ? 'currentColor' : 'none');
             };
@@ -1120,8 +1174,8 @@
                 if (!btnAlerta) return;
                 const ativo = lerLista(alertaKey).includes(p.id);
                 btnAlerta.className = ativo
-                    ? 'w-8 h-8 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-600 flex items-center justify-center transition-all active:scale-90 shrink-0'
-                    : 'w-8 h-8 rounded-full border border-slate-200 bg-white text-slate-400 hover:border-emerald-200 hover:text-emerald-600 flex items-center justify-center transition-all active:scale-90 shrink-0';
+                    ? 'w-8 h-8 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-700 flex items-center justify-center transition-all active:scale-90 shrink-0'
+                    : 'w-8 h-8 rounded-xl border border-slate-200 bg-white text-slate-500 hover:border-emerald-300 hover:text-emerald-700 flex items-center justify-center transition-all active:scale-90 shrink-0';
                 const svg = btnAlerta.querySelector('svg');
                 if (svg) svg.setAttribute('fill', ativo ? 'currentColor' : 'none');
             };
@@ -1159,8 +1213,8 @@
                 const seguindo = lerLista(segKey).includes(p.vendedor.id);
                 btnSeguir.textContent = seguindo ? 'Seguindo' : 'Seguir';
                 btnSeguir.className = seguindo
-                    ? 'shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold border border-emerald-600 bg-emerald-600 text-white transition-all active:scale-95'
-                    : 'shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold border border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50 transition-all active:scale-95';
+                    ? 'shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-bold border border-emerald-600 bg-emerald-600 text-white transition-all active:scale-95'
+                    : 'shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-bold border border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50 transition-all active:scale-95';
             };
             btnSeguir?.addEventListener('click', () => {
                 const lista = lerLista(segKey);
