@@ -26,11 +26,16 @@
     <div id="header-slot" class="min-h-[65px] bg-white border-b border-slate-100 shrink-0"></div>
     <script>
         (async () => {
+            if (window.__sfsHeaderMontado) return;
+            window.__sfsHeaderMontado = true;
+
             const slot = document.getElementById('header-slot');
             if (!slot) return;
             const CACHE_KEY = 'sfs_header_html_v2';
 
             function montar(html) {
+                if (document.querySelector('.sfs-header')) return;
+                if (!html || !html.includes('class="sfs-header')) return;
                 const tpl = document.createElement('template');
                 tpl.innerHTML = html;
                 const scripts = [...tpl.content.querySelectorAll('script')];
@@ -49,11 +54,11 @@
             } catch (_) {}
 
             try {
-                const res = await fetch('header.html', { cache: 'no-cache' });
+                const res = await fetch('/header.html', { cache: 'no-cache' });
                 if (!res.ok) return;
                 const html = await res.text();
                 try { sessionStorage.setItem(CACHE_KEY, html); } catch (_) {}
-                if (!document.querySelector('.sfs-header')) montar(html);
+                montar(html);
             } catch (_) {}
         })();
     </script>
@@ -79,7 +84,7 @@
             <header class="px-4 py-3 bg-white border-b border-slate-100 flex items-center justify-between gap-3 shrink-0">
                 <div class="flex items-center gap-3 min-w-0">
                     <a
-                        href="mensagens.html"
+                        href="/mensagens.html"
                         aria-label="Voltar para todas as conversas"
                         class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center shrink-0 transition"
                     >
@@ -103,7 +108,7 @@
                     id="chat-btn-whatsapp"
                     href="#"
                     target="_blank"
-                    rel="noopener"
+                    rel="noopener noreferrer"
                     class="hidden items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-extrabold transition shrink-0"
                 >
                     <i data-lucide="phone" class="w-3.5 h-3.5"></i>
@@ -112,7 +117,7 @@
             </header>
 
             <!-- Faixa do anúncio relacionado -->
-            <a id="faixa-anuncio" href="index.html" class="hidden px-4 py-2.5 bg-slate-50 border-b border-slate-100 flex items-center justify-between gap-3 hover:bg-emerald-50/60 transition shrink-0">
+            <a id="faixa-anuncio" href="/" class="hidden px-4 py-2.5 bg-slate-50 border-b border-slate-100 flex items-center justify-between gap-3 hover:bg-emerald-50/60 transition shrink-0">
                 <div class="flex items-center gap-2.5 min-w-0">
                     <span class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
                         <i data-lucide="tag" class="w-4 h-4"></i>
@@ -144,7 +149,7 @@
                 <button
                     type="submit"
                     id="btn-enviar-msg"
-                    class="h-11 px-4 sm:px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-sm transition active:scale-95 shrink-0"
+                    class="h-11 px-4 sm:px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-sm transition active:scale-95 shrink-0"
                 >
                     <i data-lucide="send" class="w-4 h-4"></i>
                     <span class="hidden sm:inline">Enviar</span>
@@ -157,9 +162,6 @@
         // false = exige login e usa Supabase real | true = abre exemplo no HTML Viewer
         const MODO_PREVIEW = false;
 
-        // ============================================================
-        // Helper unificado de sessão / Supabase
-        // ============================================================
         const SUPABASE_URL = 'https://mxwitquvienajhenbalu.supabase.co';
         const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_wx-CwiU_Fjt0_cui7ovtKw_mOOHn52m';
 
@@ -193,17 +195,16 @@
             });
         }
 
-        // ============================================================
-        // Estado do Chat Individual
-        // ============================================================
         const elLoading = document.getElementById('estado-loading');
         const elJanela = document.getElementById('janela-chat');
         const elMensagens = document.getElementById('chat-mensagens');
+        const btnEnviar = document.getElementById('btn-enviar-msg');
 
         let usuarioAtual = null;
         let conversa = null;
         let mensagens = [];
         let canalRealtime = null;
+        let enviando = false;
 
         function renderIconsSafe() {
             try {
@@ -241,11 +242,18 @@
             return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
         }
 
+        function montarUrlAnuncio(c) {
+            if (c.anuncio_url) return c.anuncio_url;
+            if (c.anuncio_slug) return `/${encodeURIComponent(c.anuncio_slug)}`;
+            if (c.anuncio_id) return `/anuncio.html?id=${encodeURIComponent(c.anuncio_id)}`;
+            return '/';
+        }
+
         function aplicarCabecalho(info) {
             const avatarEl = document.getElementById('chat-avatar');
             avatarEl.innerHTML = info.outro_avatar
                 ? `<img src="${escaparHtml(info.outro_avatar)}" alt="${escaparHtml(info.outro_nome)}" class="w-full h-full object-cover">`
-                : (info.outro_nome || 'C').slice(0, 2).toUpperCase();
+                : escaparHtml((info.outro_nome || 'C').slice(0, 2).toUpperCase());
 
             document.getElementById('chat-nome').textContent = info.outro_nome || 'Cliente';
             document.getElementById('chat-selo-verificado').classList.toggle('hidden', !info.outro_verificado);
@@ -254,14 +262,15 @@
             const btnWhats = document.getElementById('chat-btn-whatsapp');
             const foneLimpo = String(info.outro_whatsapp || '').replace(/\D/g, '');
             if (foneLimpo.length >= 10) {
-                btnWhats.href = `https://wa.me/55${foneLimpo}`;
+                const foneFinal = foneLimpo.startsWith('55') ? foneLimpo : `55${foneLimpo}`;
+                btnWhats.href = `https://wa.me/${foneFinal}`;
                 btnWhats.classList.remove('hidden');
                 btnWhats.classList.add('inline-flex');
             }
 
             if (info.anuncio_titulo) {
                 const faixa = document.getElementById('faixa-anuncio');
-                faixa.href = info.anuncio_url || `produto.html?id=${encodeURIComponent(info.anuncio_id || '')}`;
+                faixa.href = montarUrlAnuncio(info);
                 document.getElementById('anuncio-titulo').textContent = info.anuncio_titulo;
                 faixa.classList.remove('hidden');
             }
@@ -306,8 +315,9 @@
             return {
                 id: c.id,
                 anuncio_id: c.anuncio_id,
+                anuncio_slug: c.anuncio_slug || '',
                 anuncio_titulo: c.anuncio_titulo || '',
-                anuncio_url: c.anuncio_url || (c.anuncio_id ? `produto.html?id=${encodeURIComponent(c.anuncio_id)}` : 'index.html'),
+                anuncio_url: montarUrlAnuncio(c),
                 outro_id: souComprador ? c.vendedor_id : c.comprador_id,
                 outro_nome: souComprador ? (c.vendedor_nome || 'Vendedor') : (c.comprador_nome || 'Cliente'),
                 outro_avatar: souComprador ? (c.vendedor_avatar || '') : (c.comprador_avatar || ''),
@@ -317,7 +327,11 @@
         }
 
         function inscreverRealtime(conversaId) {
-            if (!sb || canalRealtime) return;
+            if (!sb) return;
+            if (canalRealtime) {
+                sb.removeChannel(canalRealtime);
+                canalRealtime = null;
+            }
             canalRealtime = sb
                 .channel(`sfs-chat-${conversaId}`)
                 .on(
@@ -328,11 +342,17 @@
                         table: 'mensagens',
                         filter: `conversa_id=eq.${conversaId}`
                     },
-                    (payload) => {
+                    async (payload) => {
                         const msg = payload.new;
-                        if (!mensagens.some((m) => m.id === msg.id)) {
-                            mensagens.push(msg);
-                            renderizarMensagens();
+                        if (!msg || mensagens.some((m) => m.id === msg.id)) return;
+                        mensagens.push(msg);
+                        renderizarMensagens();
+
+                        if (msg.remetente_id !== usuarioAtual.id) {
+                            await sb
+                                .from('mensagens')
+                                .update({ lida: true })
+                                .eq('id', msg.id);
                         }
                     }
                 )
@@ -341,12 +361,14 @@
 
         document.getElementById('form-enviar-msg').addEventListener('submit', async (e) => {
             e.preventDefault();
-            if (!conversa) return;
+            if (!conversa || enviando) return;
 
             const input = document.getElementById('input-msg');
             const texto = input.value.trim();
             if (!texto) return;
 
+            enviando = true;
+            btnEnviar.disabled = true;
             input.value = '';
             const agora = new Date().toISOString();
 
@@ -359,6 +381,8 @@
                     created_at: agora
                 });
                 renderizarMensagens();
+                enviando = false;
+                btnEnviar.disabled = false;
                 return;
             }
 
@@ -371,6 +395,9 @@
                 })
                 .select()
                 .single();
+
+            enviando = false;
+            btnEnviar.disabled = false;
 
             if (error) {
                 mostrarToast('Erro ao enviar mensagem.');
@@ -389,13 +416,20 @@
                 .eq('id', conversa.id);
         });
 
+        window.addEventListener('beforeunload', () => {
+            if (sb && canalRealtime) {
+                sb.removeChannel(canalRealtime);
+                canalRealtime = null;
+            }
+        });
+
         async function iniciar() {
             if (MODO_PREVIEW) {
                 usuarioAtual = { id: 'preview-user', email: 'vendedor@achadossfs.com' };
                 conversa = {
                     id: 'conv-1',
                     anuncio_titulo: 'Bicicleta Caloi Aro 29',
-                    anuncio_url: 'produto.html',
+                    anuncio_url: '/anuncio.html',
                     outro_nome: 'Marcos Oliveira',
                     outro_avatar: '',
                     outro_whatsapp: '47999991111',
@@ -412,10 +446,15 @@
                 return;
             }
 
+            if (!sb) {
+                elLoading.innerHTML = `<p class="text-sm font-bold text-rose-600">Falha ao iniciar Supabase.</p>`;
+                return;
+            }
+
             const { data: { session } } = await sb.auth.getSession();
             if (!session?.user) {
-                const next = encodeURIComponent(`chat.html${window.location.search}`);
-                window.location.replace(`entrar.html?next=${next}`);
+                const next = encodeURIComponent(`/chat.html${window.location.search}`);
+                window.location.replace(`/login.html?next=${next}`);
                 return;
             }
 
@@ -430,10 +469,9 @@
             let row = null;
 
             if (conversaId) {
-                const { data } = await sb.from('conversas').select('*').eq('id', conversaId).single();
+                const { data } = await sb.from('conversas').select('*').eq('id', conversaId).maybeSingle();
                 row = data;
             } else if (anuncioId && vendedorId) {
-                // Busca conversa existente ou cria uma nova para este anúncio/vendedor
                 const { data: existente } = await sb
                     .from('conversas')
                     .select('*')
@@ -452,6 +490,7 @@
                             comprador_id: usuarioAtual.id,
                             vendedor_id: vendedorId,
                             anuncio_titulo: params.get('titulo') || 'Anúncio',
+                            anuncio_url: params.get('url') || `/anuncio.html?id=${encodeURIComponent(anuncioId)}`,
                             vendedor_nome: params.get('nome') || 'Vendedor',
                             comprador_nome: usuarioAtual.user_metadata?.full_name || usuarioAtual.email.split('@')[0]
                         })
@@ -464,7 +503,7 @@
             if (!row) {
                 elLoading.innerHTML = `
                     <p class="text-sm font-bold text-slate-600">Conversa não encontrada.</p>
-                    <a href="mensagens.html" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Voltar para mensagens</a>
+                    <a href="/mensagens.html" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Voltar para mensagens</a>
                 `;
                 return;
             }
