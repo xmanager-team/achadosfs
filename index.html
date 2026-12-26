@@ -139,7 +139,7 @@
             } catch (_) {}
 
             try {
-                const res = await fetch('header.html', { cache: 'no-cache' });
+                const res = await fetch('/header.html', { cache: 'no-cache' });
                 if (!res.ok) return;
                 const html = await res.text();
                 try { sessionStorage.setItem(CACHE_KEY, html); } catch (_) {}
@@ -492,7 +492,7 @@
         }
 
         function irParaCategoria(cat = '', sub = '') {
-            const url = new URL('categoria.html', window.location.href);
+            const url = new URL('/categoria.html', window.location.origin);
             if (cat) url.searchParams.set('cat', cat);
             if (sub) url.searchParams.set('sub', sub);
             if (tipoAtivo) url.searchParams.set('tipo', tipoAtivo);
