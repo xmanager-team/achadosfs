@@ -613,10 +613,11 @@
             return lista[hash % lista.length];
         }
 
-        function destinoAnuncio(item) {
-            const slug = slugTitulo(item.nome || item.slug || '', item.bairro || '');
-            return slug ? `/${encodeURIComponent(slug)}` : '/';
-        }
+function destinoAnuncio(item) {
+    const slug = slugTitulo(item.nome || item.slug || '', item.bairro || '');
+    if (slug) return `/${encodeURIComponent(slug)}`;
+    return item.id ? `/anuncio.html?id=${encodeURIComponent(item.id)}` : '/';
+}
 
         function isExpirado(createdAt) {
             if (!createdAt) return false;
