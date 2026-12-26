@@ -22,7 +22,7 @@
         .chat-scroll::-webkit-scrollbar-track { background: transparent; }
     </style>
 </head>
-<body class="h-screen overflow-hidden bg-slate-50 text-slate-800 antialiased flex flex-col">
+<body class="h-[100dvh] overflow-hidden bg-slate-50 text-slate-800 antialiased flex flex-col">
 
     <!-- Header compartilhado via fetch -->
     <div id="header-slot" class="min-h-[65px] bg-white border-b border-slate-100 shrink-0"></div>
@@ -65,13 +65,24 @@
         })();
     </script>
 
+    <!-- Banner de conexão / reconexão -->
+    <div id="banner-conexao" class="hidden bg-amber-50 border-b border-amber-200 px-4 py-2 text-xs font-bold text-amber-900 flex items-center justify-between gap-3 shrink-0">
+        <span id="texto-conexao" class="flex items-center gap-2">
+            <i data-lucide="wifi-off" class="w-4 h-4 text-amber-600 shrink-0"></i>
+            Conexão em tempo real instável.
+        </span>
+        <button type="button" id="btn-reconectar" class="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-extrabold transition shrink-0">
+            Reconectar
+        </button>
+    </div>
+
     <!-- Toast -->
     <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-2xl bg-slate-900 text-white text-xs sm:text-sm font-bold shadow-xl">
         <i data-lucide="info" class="w-4 h-4 text-emerald-400"></i>
         <span id="toast-msg">Aviso</span>
     </div>
 
-    <!-- Container Principal (split chat desktop / empilhado mobile) -->
+    <!-- Container Principal -->
     <main class="flex-1 min-h-0 w-full max-w-[1400px] mx-auto px-0 sm:px-4 lg:px-8 py-0 sm:py-5 flex flex-col">
 
         <!-- Loading -->
@@ -101,10 +112,8 @@
                     </div>
                 </div>
 
-                <!-- Lista rolável -->
                 <div id="lista-conversas" class="flex-1 min-h-0 overflow-y-auto chat-scroll divide-y divide-slate-100"></div>
 
-                <!-- Estado vazio da lista -->
                 <div id="lista-vazia" class="hidden flex-1 flex flex-col items-center justify-center p-8 text-center gap-2 text-slate-400">
                     <span class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-1">
                         <i data-lucide="message-square-off" class="w-6 h-6"></i>
@@ -115,9 +124,9 @@
             </aside>
 
             <!-- COLUNA DIREITA: CHAT ATIVO -->
-            <section id="painel-chat" class="hidden md:flex md:col-span-7 lg:col-span-8 min-h-0 flex-col bg-slate-50/60">
+            <section id="painel-chat" class="hidden md:flex md:col-span-7 lg:col-span-8 min-h-0 flex-col bg-slate-50/60 relative">
 
-                <!-- Placeholder quando nenhuma conversa está selecionada (desktop) -->
+                <!-- Placeholder -->
                 <div id="chat-placeholder" class="flex-1 flex flex-col items-center justify-center p-8 text-center gap-3 text-slate-400">
                     <span class="w-16 h-16 rounded-3xl bg-white border border-slate-200/80 shadow-sm text-emerald-600 flex items-center justify-center">
                         <i data-lucide="messages-square" class="w-8 h-8"></i>
@@ -129,9 +138,9 @@
                 </div>
 
                 <!-- Conversa aberta -->
-                <div id="chat-ativo" class="hidden flex-1 min-h-0 flex flex-col">
-                    <!-- Cabeçalho do chat -->
-                    <div class="px-4 py-3 bg-white border-b border-slate-100 flex items-center justify-between gap-3 shrink-0">
+                <div id="chat-ativo" class="hidden flex-1 min-h-0 flex flex-col relative">
+                    <!-- Cabeçalho -->
+                    <div class="px-4 py-3 bg-white border-b border-slate-100 flex items-center justify-between gap-2 shrink-0">
                         <div class="flex items-center gap-3 min-w-0">
                             <button
                                 type="button"
@@ -141,9 +150,7 @@
                             >
                                 <i data-lucide="arrow-left" class="w-4 h-4"></i>
                             </button>
-                            <div id="chat-avatar" class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white text-sm font-extrabold flex items-center justify-center overflow-hidden shrink-0">
-                                ?
-                            </div>
+                            <div id="chat-avatar" class="relative w-12 h-12 shrink-0"></div>
                             <div class="min-w-0">
                                 <div class="flex items-center gap-1.5">
                                     <h2 id="chat-nome" class="text-sm font-extrabold text-slate-900 truncate">Vendedor</h2>
@@ -151,29 +158,77 @@
                                         <i data-lucide="badge-check" class="w-4 h-4"></i>
                                     </span>
                                 </div>
-                                <a id="chat-anuncio-link" href="/" class="text-[11px] font-semibold text-emerald-600 hover:underline truncate block">
+                                <a id="chat-anuncio-link" href="/" target="_blank" rel="noopener noreferrer" class="text-[11px] font-semibold text-emerald-600 hover:underline truncate block">
                                     Anúncio
                                 </a>
                             </div>
                         </div>
 
-                        <a
-                            id="chat-btn-whatsapp"
-                            href="#"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="hidden items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-extrabold transition shrink-0"
-                        >
-                            <i data-lucide="phone" class="w-3.5 h-3.5"></i>
-                            <span class="hidden sm:inline">WhatsApp</span>
-                        </a>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button
+                                type="button"
+                                id="btn-copiar-whats"
+                                class="hidden items-center gap-1 px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition"
+                                title="Copiar WhatsApp"
+                            >
+                                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                <span class="hidden sm:inline">Copiar</span>
+                            </button>
+                            <a
+                                id="chat-btn-whatsapp"
+                                href="#"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="hidden items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-extrabold transition"
+                            >
+                                <i data-lucide="phone" class="w-3.5 h-3.5"></i>
+                                <span class="hidden sm:inline">WhatsApp</span>
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Ações rápidas -->
+                    <div class="px-4 py-2 bg-white/90 border-b border-slate-100 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+                        <button type="button" data-chip="Oi! Ainda está disponível?" class="chip-acao px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-600 transition shrink-0">
+                            Ainda disponível?
+                        </button>
+                        <button type="button" data-chip="Podemos combinar a retirada em SFS?" class="chip-acao px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-600 transition shrink-0">
+                            Combinar retirada em SFS
+                        </button>
+                        <button type="button" data-chip="Aceita Pix na hora?" class="chip-acao px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-600 transition shrink-0">
+                            Aceita Pix?
+                        </button>
                     </div>
 
                     <!-- Área de mensagens -->
                     <div id="chat-mensagens" class="flex-1 min-h-0 overflow-y-auto chat-scroll p-4 sm:p-5 space-y-2.5"></div>
 
+                    <!-- Indicador digitando -->
+                    <div id="indicador-digitando" class="hidden px-4 py-1.5 text-[11px] font-semibold text-emerald-700 bg-emerald-50/70 border-t border-emerald-100 shrink-0">
+                        Digitando...
+                    </div>
+
+                    <!-- Popover de emojis -->
+                    <div id="popover-emoji" class="hidden absolute bottom-[74px] left-3 sm:left-4 z-30 bg-white border border-slate-200 rounded-2xl shadow-xl p-2 flex items-center gap-1.5">
+                        <button type="button" class="emoji-item w-8 h-8 rounded-lg hover:bg-slate-100 text-lg flex items-center justify-center">😊</button>
+                        <button type="button" class="emoji-item w-8 h-8 rounded-lg hover:bg-slate-100 text-lg flex items-center justify-center">👍</button>
+                        <button type="button" class="emoji-item w-8 h-8 rounded-lg hover:bg-slate-100 text-lg flex items-center justify-center">🤝</button>
+                        <button type="button" class="emoji-item w-8 h-8 rounded-lg hover:bg-slate-100 text-lg flex items-center justify-center">💰</button>
+                        <button type="button" class="emoji-item w-8 h-8 rounded-lg hover:bg-slate-100 text-lg flex items-center justify-center">📍</button>
+                        <button type="button" class="emoji-item w-8 h-8 rounded-lg hover:bg-slate-100 text-lg flex items-center justify-center">✅</button>
+                        <button type="button" class="emoji-item w-8 h-8 rounded-lg hover:bg-slate-100 text-lg flex items-center justify-center">🙏</button>
+                    </div>
+
                     <!-- Barra de envio -->
                     <form id="form-enviar-msg" class="p-3 sm:p-4 bg-white border-t border-slate-100 flex items-center gap-2 shrink-0">
+                        <button
+                            type="button"
+                            id="btn-emoji"
+                            aria-label="Inserir emoji"
+                            class="w-11 h-11 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition shrink-0"
+                        >
+                            <i data-lucide="smile" class="w-5 h-5"></i>
+                        </button>
                         <input
                             id="input-msg"
                             type="text"
@@ -198,6 +253,7 @@
 
     <script>
         const MODO_PREVIEW = false;
+        const LIMITE_PAGINA = 30;
 
         const SUPABASE_URL = 'https://mxwitquvienajhenbalu.supabase.co';
         const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_wx-CwiU_Fjt0_cui7ovtKw_mOOHn52m';
@@ -243,14 +299,22 @@
         const elChatMensagens = document.getElementById('chat-mensagens');
         const elBusca = document.getElementById('busca-conversa');
         const elBadgeNaoLidas = document.getElementById('badge-nao-lidas');
+        const elBannerConexao = document.getElementById('banner-conexao');
+        const elIndicadorDigitando = document.getElementById('indicador-digitando');
+        const elPopoverEmoji = document.getElementById('popover-emoji');
+        const inputMsg = document.getElementById('input-msg');
         const btnEnviar = document.getElementById('btn-enviar-msg');
 
         let usuarioAtual = null;
         let conversas = [];
         let mensagensPorConversa = new Map();
+        let temMaisPorConversa = new Map();
+        let carregandoAntigas = false;
         let conversaAtivaId = null;
         let canalRealtime = null;
         let enviando = false;
+        let typingTimeout = null;
+        let ultimoTypingBroadcast = 0;
 
         function renderIconsSafe() {
             try {
@@ -278,8 +342,7 @@
             const d = new Date(iso);
             if (Number.isNaN(d.getTime())) return '';
             const hoje = new Date();
-            const mesmoDia = d.toDateString() === hoje.toDateString();
-            if (mesmoDia) {
+            if (d.toDateString() === hoje.toDateString()) {
                 return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
             }
             return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
@@ -298,6 +361,34 @@
             if (c.anuncio_slug) return `/${encodeURIComponent(c.anuncio_slug)}`;
             if (c.anuncio_id) return `/anuncio.html?id=${encodeURIComponent(c.anuncio_id)}`;
             return '/';
+        }
+
+        // Foto grande do anúncio + miniatura do usuário sobreposta
+        function renderAvatarDuplo(c, tamanho = 'md') {
+            const box = tamanho === 'lg' ? 'w-12 h-12 rounded-2xl' : 'w-11 h-11 rounded-2xl';
+            const mini = tamanho === 'lg'
+                ? 'w-6 h-6 -bottom-1 -right-1 text-[9px]'
+                : 'w-5 h-5 -bottom-0.5 -right-0.5 text-[8px]';
+            const iniciaisUser = escaparHtml((c.outro_nome || 'U').slice(0, 2).toUpperCase());
+
+            const fotoAnuncio = c.anuncio_foto
+                ? `<img src="${escaparHtml(c.anuncio_foto)}" alt="${escaparHtml(c.anuncio_titulo || 'Anúncio')}" class="w-full h-full object-cover">`
+                : `<div class="w-full h-full bg-slate-100 text-emerald-700 flex items-center justify-center"><i data-lucide="package" class="w-5 h-5"></i></div>`;
+
+            const fotoUsuario = c.outro_avatar
+                ? `<img src="${escaparHtml(c.outro_avatar)}" alt="${escaparHtml(c.outro_nome || 'Usuário')}" class="w-full h-full object-cover">`
+                : iniciaisUser;
+
+            return `
+                <div class="relative ${box} shrink-0">
+                    <div class="w-full h-full rounded-2xl overflow-hidden border border-slate-200/90 bg-slate-100">
+                        ${fotoAnuncio}
+                    </div>
+                    <div class="absolute ${mini} rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-white font-extrabold ring-2 ring-white overflow-hidden flex items-center justify-center shadow-sm">
+                        ${fotoUsuario}
+                    </div>
+                </div>
+            `;
         }
 
         function renderizarLista() {
@@ -330,10 +421,6 @@
 
             elListaConversas.innerHTML = filtradas.map((c) => {
                 const ativa = c.id === conversaAtivaId;
-                const iniciais = escaparHtml((c.outro_nome || 'V').slice(0, 2).toUpperCase());
-                const avatarHtml = c.outro_avatar
-                    ? `<img src="${escaparHtml(c.outro_avatar)}" alt="${escaparHtml(c.outro_nome)}" class="w-full h-full object-cover">`
-                    : iniciais;
                 const naoLidas = Number(c.nao_lidas) || 0;
 
                 return `
@@ -342,9 +429,7 @@
                         data-id="${escaparHtml(c.id)}"
                         class="item-conversa w-full px-4 py-3.5 flex items-center gap-3 text-left transition ${ativa ? 'bg-emerald-50/90' : 'hover:bg-slate-50'}"
                     >
-                        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white text-xs font-extrabold flex items-center justify-center overflow-hidden shrink-0">
-                            ${avatarHtml}
-                        </div>
+                        ${renderAvatarDuplo(c, 'md')}
                         <div class="min-w-0 flex-1 space-y-0.5">
                             <div class="flex items-center justify-between gap-2">
                                 <p class="text-sm font-extrabold text-slate-900 truncate flex items-center gap-1">
@@ -366,8 +451,11 @@
             renderIconsSafe();
         }
 
-        function renderizarMensagens(conversaId) {
+        function renderizarMensagens(conversaId, manterScroll = false) {
             const lista = mensagensPorConversa.get(conversaId) || [];
+            const temMais = Boolean(temMaisPorConversa.get(conversaId));
+            const alturaAnterior = elChatMensagens.scrollHeight;
+
             if (!lista.length) {
                 elChatMensagens.innerHTML = `
                     <div class="h-full flex items-center justify-center text-xs text-slate-400">
@@ -377,8 +465,17 @@
                 return;
             }
 
-            elChatMensagens.innerHTML = lista.map((m) => {
+            const botaoAntigas = temMais ? `
+                <div class="flex justify-center pb-1">
+                    <button type="button" id="btn-carregar-antigas" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-[11px] font-bold text-slate-600 hover:text-emerald-700 transition">
+                        Carregar mensagens antigas
+                    </button>
+                </div>
+            ` : '';
+
+            elChatMensagens.innerHTML = botaoAntigas + lista.map((m) => {
                 const minha = m.remetente_id === usuarioAtual.id;
+                const statusLeitura = minha ? (m.lida ? '✓✓' : '✓') : '';
                 return `
                     <div class="flex ${minha ? 'justify-end' : 'justify-start'}">
                         <div class="max-w-[78%] sm:max-w-[68%] px-4 py-2.5 rounded-2xl text-xs sm:text-sm leading-relaxed shadow-sm ${
@@ -387,22 +484,53 @@
                                 : 'bg-white border border-slate-200/80 text-slate-800 rounded-bl-sm'
                         }">
                             <p class="break-words whitespace-pre-wrap">${escaparHtml(m.conteudo)}</p>
-                            <p class="text-[10px] mt-1 ${minha ? 'text-emerald-100 text-right' : 'text-slate-400'}">
-                                ${formatarHora(m.created_at)}
+                            <p class="text-[10px] mt-1 flex items-center justify-end gap-1 ${minha ? 'text-emerald-100' : 'text-slate-400'}">
+                                <span>${formatarHora(m.created_at)}</span>
+                                ${minha ? `<span class="font-bold tracking-tighter">${statusLeitura}</span>` : ''}
                             </p>
                         </div>
                     </div>
                 `;
             }).join('');
 
-            elChatMensagens.scrollTop = elChatMensagens.scrollHeight;
+            if (manterScroll) {
+                elChatMensagens.scrollTop = elChatMensagens.scrollHeight - alturaAnterior;
+            } else {
+                elChatMensagens.scrollTop = elChatMensagens.scrollHeight;
+            }
         }
 
-        async function abrirConversa(id) {
+        async function carregarMensagensPagina(conversaId, antesDe = null) {
+            let query = sb
+                .from('mensagens')
+                .select('id,conversa_id,remetente_id,conteudo,created_at,lida')
+                .eq('conversa_id', conversaId)
+                .order('created_at', { ascending: false })
+                .limit(LIMITE_PAGINA);
+
+            if (antesDe) query = query.lt('created_at', antesDe);
+
+            const { data, error } = await query;
+            if (error) return;
+
+            const lote = Array.isArray(data) ? data.reverse() : [];
+            const atual = mensagensPorConversa.get(conversaId) || [];
+            const idsExistentes = new Set(atual.map((m) => m.id));
+            const novos = lote.filter((m) => !idsExistentes.has(m.id));
+
+            const combinadas = antesDe ? [...novos, ...atual] : [...atual, ...novos];
+            mensagensPorConversa.set(conversaId, combinadas);
+            temMaisPorConversa.set(conversaId, data.length === LIMITE_PAGINA);
+        }
+
+        async function abrirConversa(id, pushState = true) {
             const conv = conversas.find((c) => c.id === id);
             if (!conv) return;
 
             conversaAtivaId = id;
+            elIndicadorDigitando.classList.add('hidden');
+            elPopoverEmoji.classList.add('hidden');
+
             const souComprador = conv.comprador_id === usuarioAtual.id;
             conv.nao_lidas = 0;
 
@@ -413,10 +541,14 @@
             elPainelChat.classList.remove('hidden');
             elPainelChat.classList.add('flex');
 
+            if (pushState) {
+                const url = new URL(window.location.href);
+                url.searchParams.set('conversa', id);
+                history.pushState({ conversaId: id }, '', url.toString());
+            }
+
             const avatarEl = document.getElementById('chat-avatar');
-            avatarEl.innerHTML = conv.outro_avatar
-                ? `<img src="${escaparHtml(conv.outro_avatar)}" alt="${escaparHtml(conv.outro_nome)}" class="w-full h-full object-cover">`
-                : escaparHtml((conv.outro_nome || 'V').slice(0, 2).toUpperCase());
+            avatarEl.innerHTML = renderAvatarDuplo(conv, 'lg');
 
             document.getElementById('chat-nome').textContent = conv.outro_nome || 'Vendedor';
             document.getElementById('chat-selo-verificado').classList.toggle('hidden', !conv.outro_verificado);
@@ -426,45 +558,50 @@
             linkAnuncio.href = montarUrlAnuncio(conv);
 
             const btnWhats = document.getElementById('chat-btn-whatsapp');
+            const btnCopiar = document.getElementById('btn-copiar-whats');
             const foneLimpo = String(conv.outro_whatsapp || '').replace(/\D/g, '');
             if (foneLimpo.length >= 10) {
                 const foneFinal = foneLimpo.startsWith('55') ? foneLimpo : `55${foneLimpo}`;
                 btnWhats.href = `https://wa.me/${foneFinal}`;
                 btnWhats.classList.remove('hidden');
                 btnWhats.classList.add('inline-flex');
+                btnCopiar.classList.remove('hidden');
+                btnCopiar.classList.add('inline-flex');
+                btnCopiar.onclick = async () => {
+                    try {
+                        await navigator.clipboard.writeText(foneFinal);
+                        mostrarToast('WhatsApp copiado!');
+                    } catch {
+                        mostrarToast('Não foi possível copiar.');
+                    }
+                };
             } else {
                 btnWhats.classList.add('hidden');
                 btnWhats.classList.remove('inline-flex');
+                btnCopiar.classList.add('hidden');
+                btnCopiar.classList.remove('inline-flex');
             }
 
             renderizarLista();
 
             if (!MODO_PREVIEW) {
-                const { data, error } = await sb
+                await carregarMensagensPagina(id);
+                const { error: errLida } = await sb
                     .from('mensagens')
-                    .select('id,conversa_id,remetente_id,conteudo,created_at,lida')
+                    .update({ lida: true })
                     .eq('conversa_id', id)
-                    .order('created_at', { ascending: true });
+                    .neq('remetente_id', usuarioAtual.id)
+                    .eq('lida', false);
 
-                if (!error && Array.isArray(data)) {
-                    mensagensPorConversa.set(id, data);
-                    await sb
-                        .from('mensagens')
-                        .update({ lida: true })
-                        .eq('conversa_id', id)
-                        .neq('remetente_id', usuarioAtual.id)
-                        .eq('lida', false);
-
+                if (!errLida) {
                     const campoNaoLidas = souComprador ? 'nao_lidas_comprador' : 'nao_lidas_vendedor';
-                    await sb
-                        .from('conversas')
-                        .update({ [campoNaoLidas]: 0 })
-                        .eq('id', id);
+                    await sb.from('conversas').update({ [campoNaoLidas]: 0 }).eq('id', id);
                 }
             }
 
             renderizarMensagens(id);
             renderIconsSafe();
+            inputMsg.focus();
         }
 
         async function carregarConversasReais() {
@@ -490,6 +627,7 @@
                     anuncio_id: c.anuncio_id,
                     anuncio_slug: c.anuncio_slug || '',
                     anuncio_titulo: c.anuncio_titulo || 'Anúncio',
+                    anuncio_foto: c.anuncio_foto || c.anuncio_imagem || '',
                     anuncio_url: montarUrlAnuncio(c),
                     outro_id: souComprador ? c.vendedor_id : c.comprador_id,
                     outro_nome: souComprador ? (c.vendedor_nome || 'Vendedor') : (c.comprador_nome || 'Comprador'),
@@ -504,10 +642,9 @@
 
             renderizarLista();
 
-            const params = new URLSearchParams(window.location.search);
-            const idUrl = params.get('conversa');
+            const idUrl = new URLSearchParams(window.location.search).get('conversa');
             if (idUrl && conversas.some((c) => c.id === idUrl)) {
-                abrirConversa(idUrl);
+                abrirConversa(idUrl, false);
             }
         }
 
@@ -517,28 +654,32 @@
                     id: 'conv-1',
                     comprador_id: 'outro',
                     vendedor_id: usuarioAtual.id,
-                    anuncio_titulo: 'Bicicleta Caloi Aro 29',
-                    anuncio_url: '/anuncio.html',
-                    outro_nome: 'Marcos Oliveira',
+                    anuncio_titulo: 'Furadeira de Impacto Bosch GSB 13 RE',
+                    anuncio_foto: '',
+                    anuncio_url: '/furadeira-de-impacto-bosch-gsb-13-re',
+                    outro_nome: 'Lucas SFS',
                     outro_avatar: '',
-                    outro_whatsapp: '47999991111',
+                    outro_whatsapp: '47999990001',
                     outro_verificado: true,
-                    ultima_mensagem: 'Ainda está disponível para retirar hoje?',
+                    ultima_mensagem: 'Oi! Ainda está disponível para retirada no Centro?',
                     ultima_data: new Date().toISOString(),
-                    nao_lidas: 2
+                    nao_lidas: 1
                 }
             ];
-
             mensagensPorConversa.set('conv-1', [
-                { id: 'm1', remetente_id: 'outro', conteudo: 'Olá! Vi o anúncio da bicicleta.', created_at: new Date(Date.now() - 600000).toISOString() },
-                { id: 'm2', remetente_id: usuarioAtual.id, conteudo: 'Oi Marcos! Está disponível sim.', created_at: new Date(Date.now() - 300000).toISOString() }
+                { id: 'm1', remetente_id: 'outro', conteudo: 'Oi! Ainda está disponível para retirada no Centro?', created_at: new Date(Date.now() - 600000).toISOString(), lida: true },
+                { id: 'm2', remetente_id: usuarioAtual.id, conteudo: 'Oi! Está sim, pode retirar hoje.', created_at: new Date(Date.now() - 300000).toISOString(), lida: true }
             ]);
-
             renderizarLista();
         }
 
         function inscreverRealtime() {
-            if (!sb || canalRealtime) return;
+            if (!sb) return;
+            if (canalRealtime) {
+                sb.removeChannel(canalRealtime);
+                canalRealtime = null;
+            }
+
             canalRealtime = sb
                 .channel('sfs-mensagens-realtime')
                 .on(
@@ -562,6 +703,7 @@
                         conv.ultima_data = msg.created_at;
 
                         if (msg.conversa_id === conversaAtivaId) {
+                            elIndicadorDigitando.classList.add('hidden');
                             renderizarMensagens(msg.conversa_id);
                             if (msg.remetente_id !== usuarioAtual.id) {
                                 await sb.from('mensagens').update({ lida: true }).eq('id', msg.id);
@@ -572,34 +714,144 @@
                         renderizarLista();
                     }
                 )
-                .subscribe();
+                .on(
+                    'postgres_changes',
+                    { event: 'UPDATE', schema: 'public', table: 'mensagens' },
+                    (payload) => {
+                        const atualizada = payload.new;
+                        const lista = mensagensPorConversa.get(atualizada.conversa_id);
+                        if (!lista) return;
+                        const idx = lista.findIndex((m) => m.id === atualizada.id);
+                        if (idx >= 0) {
+                            lista[idx] = { ...lista[idx], ...atualizada };
+                            if (atualizada.conversa_id === conversaAtivaId) {
+                                renderizarMensagens(atualizada.conversa_id, true);
+                            }
+                        }
+                    }
+                )
+                .on('broadcast', { event: 'typing' }, ({ payload }) => {
+                    if (!payload || payload.user_id === usuarioAtual.id) return;
+                    if (payload.conversa_id !== conversaAtivaId) return;
+                    elIndicadorDigitando.textContent = `${payload.nome || 'Contato'} está digitando...`;
+                    elIndicadorDigitando.classList.remove('hidden');
+                    clearTimeout(typingTimeout);
+                    typingTimeout = setTimeout(() => {
+                        elIndicadorDigitando.classList.add('hidden');
+                    }, 2500);
+                })
+                .subscribe((status) => {
+                    if (status === 'SUBSCRIBED') {
+                        elBannerConexao.classList.add('hidden');
+                    } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+                        elBannerConexao.classList.remove('hidden');
+                        renderIconsSafe();
+                    }
+                });
+        }
+
+        function voltarParaLista() {
+            conversaAtivaId = null;
+            elPopoverEmoji.classList.add('hidden');
+            elPainelChat.classList.add('hidden');
+            elPainelChat.classList.remove('flex');
+            elPainelLista.classList.remove('hidden');
+            renderizarLista();
         }
 
         elListaConversas.addEventListener('click', (e) => {
             const btn = e.target.closest('.item-conversa');
             if (!btn) return;
-            abrirConversa(btn.dataset.id);
+            abrirConversa(btn.dataset.id, true);
         });
 
         document.getElementById('btn-voltar-lista').addEventListener('click', () => {
-            elPainelChat.classList.add('hidden');
-            elPainelChat.classList.remove('flex');
-            elPainelLista.classList.remove('hidden');
+            voltarParaLista();
+            const url = new URL(window.location.href);
+            url.searchParams.delete('conversa');
+            history.replaceState({}, '', url.toString());
+        });
+
+        window.addEventListener('popstate', () => {
+            const idUrl = new URLSearchParams(window.location.search).get('conversa');
+            if (idUrl && conversas.some((c) => c.id === idUrl)) {
+                abrirConversa(idUrl, false);
+            } else {
+                voltarParaLista();
+            }
+        });
+
+        elChatMensagens.addEventListener('click', async (e) => {
+            if (!e.target.closest('#btn-carregar-antigas')) return;
+            if (!conversaAtivaId || carregandoAntigas || MODO_PREVIEW) return;
+            const lista = mensagensPorConversa.get(conversaAtivaId) || [];
+            if (!lista.length) return;
+            carregandoAntigas = true;
+            await carregarMensagensPagina(conversaAtivaId, lista[0].created_at);
+            renderizarMensagens(conversaAtivaId, true);
+            carregandoAntigas = false;
+        });
+
+        document.querySelectorAll('.chip-acao').forEach((chip) => {
+            chip.addEventListener('click', () => {
+                inputMsg.value = chip.dataset.chip || '';
+                inputMsg.focus();
+            });
+        });
+
+        document.getElementById('btn-emoji').addEventListener('click', (e) => {
+            e.stopPropagation();
+            elPopoverEmoji.classList.toggle('hidden');
+        });
+
+        document.querySelectorAll('.emoji-item').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                inputMsg.value = `${inputMsg.value}${btn.textContent}`;
+                elPopoverEmoji.classList.add('hidden');
+                inputMsg.focus();
+            });
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('#popover-emoji') && !e.target.closest('#btn-emoji')) {
+                elPopoverEmoji.classList.add('hidden');
+            }
+        });
+
+        inputMsg.addEventListener('input', () => {
+            if (!canalRealtime || !conversaAtivaId || !usuarioAtual || MODO_PREVIEW) return;
+            const agora = Date.now();
+            if (agora - ultimoTypingBroadcast < 900) return;
+            ultimoTypingBroadcast = agora;
+            canalRealtime.send({
+                type: 'broadcast',
+                event: 'typing',
+                payload: {
+                    conversa_id: conversaAtivaId,
+                    user_id: usuarioAtual.id,
+                    nome: usuarioAtual.user_metadata?.full_name || 'Usuário'
+                }
+            });
         });
 
         elBusca.addEventListener('input', renderizarLista);
+
+        document.getElementById('btn-reconectar').addEventListener('click', async () => {
+            elBannerConexao.classList.add('hidden');
+            await carregarConversasReais();
+            inscreverRealtime();
+        });
 
         document.getElementById('form-enviar-msg').addEventListener('submit', async (e) => {
             e.preventDefault();
             if (!conversaAtivaId || enviando) return;
 
-            const input = document.getElementById('input-msg');
-            const texto = input.value.trim();
+            const texto = inputMsg.value.trim().slice(0, 600);
             if (!texto) return;
 
             enviando = true;
             btnEnviar.disabled = true;
-            input.value = '';
+            inputMsg.value = '';
             const agora = new Date().toISOString();
 
             if (MODO_PREVIEW) {
@@ -608,7 +860,8 @@
                     conversa_id: conversaAtivaId,
                     remetente_id: usuarioAtual.id,
                     conteudo: texto,
-                    created_at: agora
+                    created_at: agora,
+                    lida: false
                 };
                 const lista = mensagensPorConversa.get(conversaAtivaId) || [];
                 lista.push(nova);
@@ -623,6 +876,7 @@
                 renderizarLista();
                 enviando = false;
                 btnEnviar.disabled = false;
+                inputMsg.focus();
                 return;
             }
 
@@ -641,7 +895,8 @@
 
             if (error) {
                 mostrarToast('Erro ao enviar mensagem.');
-                input.value = texto;
+                inputMsg.value = texto;
+                inputMsg.focus();
                 return;
             }
 
@@ -656,7 +911,7 @@
                 conv.ultima_mensagem = texto;
                 conv.ultima_data = data.created_at;
                 const campoOutroNaoLidas = conv.comprador_id === usuarioAtual.id ? 'nao_lidas_vendedor' : 'nao_lidas_comprador';
-                await sb
+                const { error: errConv } = await sb
                     .from('conversas')
                     .update({
                         ultima_mensagem: texto,
@@ -664,10 +919,17 @@
                         [campoOutroNaoLidas]: (Number(conv.nao_lidas) || 0) + 1
                     })
                     .eq('id', conversaAtivaId);
+                if (errConv) {
+                    await sb
+                        .from('conversas')
+                        .update({ ultima_mensagem: texto, updated_at: agora })
+                        .eq('id', conversaAtivaId);
+                }
             }
 
             renderizarMensagens(conversaAtivaId);
             renderizarLista();
+            inputMsg.focus();
         });
 
         window.addEventListener('beforeunload', () => {
