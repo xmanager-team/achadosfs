@@ -165,7 +165,7 @@
 
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Título *</label>
-                    <input id="edit-nome" type="text" required maxlength="60" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm uppercase focus:outline-none focus:border-emerald-500">
+                    <input id="edit-nome" type="text" required maxlength="60" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -218,9 +218,9 @@
     <script>
         const SUPABASE_URL = 'https://mxwitquvienajhenbalu.supabase.co';
         const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_wx-CwiU_Fjt0_cui7ovtKw_mOOHn52m';
-        const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+        const sb = window.sfsSupabase || (window.sfsSupabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
             auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
-        });
+        }));
 
         let usuarioAtual = null;
         let anuncios = [];
@@ -276,7 +276,7 @@
         }
 
         function obterCapa(item) {
-            if (item.foto_capa) return item.foto_capa;
+            if (typeof item.foto_capa === 'string' && item.foto_capa) return item.foto_capa;
             if (Array.isArray(item.fotos) && item.fotos.length) return item.fotos[0];
             return '';
         }
@@ -323,7 +323,7 @@
             elLista.innerHTML = filtrados.map((item) => {
                 const ativo = item.ativo !== false;
                 const capa = obterCapa(item);
-                const urlVer = item.slug ? `/${encodeURIComponent(item.slug)}` : `/anuncio.html?id=${encodeURIComponent(item.id)}`;
+                const urlVer = `/anuncio.html?id=${encodeURIComponent(item.slug || item.id)}`;
                 const badgeTipo = item.tipo === 'venda'
                     ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                     : item.tipo === 'aluguel'
@@ -344,14 +344,14 @@
                                     <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${ativo ? 'bg-emerald-600 text-white' : 'bg-amber-100 text-amber-800'}">
                                         ${ativo ? 'Ativo' : 'Pausado'}
                                     </span>
-                                    <span class="text-[11px] font-semibold text-slate-400">Atualizado em ${formatarData(item.updated_at || item.created_at)}</span>
+                                    <span class="text-[11px] font-semibold text-slate-400">Criado em ${formatarData(item.created_at)}</span>
                                 </div>
                                 <a href="${urlVer}" class="text-sm sm:text-base font-extrabold text-slate-900 hover:text-emerald-700 truncate block">
                                     ${escaparHtml(item.nome || 'Sem título')}
                                 </a>
                                 <p class="text-xs font-bold text-emerald-700">
                                     ${formatarPreco(item)}
-                                    <span class="text-slate-400 font-semibold">· ${escaparHtml(item.bairro || 'SFS')} · ${Number(item.conservacao ?? 0)}%</span>
+                                    <span class="text-slate-400 font-semibold">· ${escaparHtml(item.bairro || 'Reta')} · ${Number(item.conservacao ?? 80)}%</span>
                                 </p>
                             </div>
                         </div>
@@ -389,7 +389,7 @@
                 .from('anuncios')
                 .select('*')
                 .eq('user_id', usuarioAtual.id)
-                .order('updated_at', { ascending: false });
+                .order('created_at', { ascending: false });
 
             if (error) {
                 mostrarToast('Erro ao carregar seus anúncios.');
@@ -411,7 +411,7 @@
             document.getElementById('edit-retirada').checked = item.retirada !== false;
             document.getElementById('edit-entrega').checked = Boolean(item.entrega);
 
-            const cons = Number(item.conservacao ?? 85);
+            const cons = Number(item.conservacao ?? 80);
             document.getElementById('edit-conservacao').value = String(cons);
             document.getElementById('edit-conservacao-val').textContent = `${cons}%`;
 
@@ -455,7 +455,7 @@
             const atual = anuncios.find((a) => String(a.id) === String(id));
             if (!atual) return;
 
-            const nome = document.getElementById('edit-nome').value.trim().slice(0, 60).toUpperCase();
+            const nome = document.getElementById('edit-nome').value.trim().slice(0, 60);
             const bairro = document.getElementById('edit-bairro').value.trim().slice(0, 60);
             const descricao = document.getElementById('edit-descricao').value.trim().slice(0, 1200);
             const conservacao = Number(document.getElementById('edit-conservacao').value) || 0;
@@ -468,8 +468,7 @@
                 descricao,
                 conservacao,
                 retirada,
-                entrega,
-                updated_at: new Date().toISOString()
+                entrega
             };
 
             const precoNum = Number(document.getElementById('edit-preco').value);
@@ -504,7 +503,7 @@
                 const novoEstado = item.ativo === false;
                 const { error } = await sb
                     .from('anuncios')
-                    .update({ ativo: novoEstado, updated_at: new Date().toISOString() })
+                    .update({ ativo: novoEstado })
                     .eq('id', id)
                     .eq('user_id', usuarioAtual.id);
                 if (error) return mostrarToast('Erro ao alterar status.');
@@ -514,44 +513,52 @@
             }
 
             if (acao === 'renovar') {
-                const agora = new Date().toISOString();
                 const { error } = await sb
                     .from('anuncios')
-                    .update({ ativo: true, updated_at: agora })
+                    .update({ ativo: true })
                     .eq('id', id)
                     .eq('user_id', usuarioAtual.id);
                 if (error) return mostrarToast('Erro ao renovar anúncio.');
-                mostrarToast('Anúncio renovado no topo!');
+                mostrarToast('Anúncio renovado!');
                 await carregarAnuncios();
                 return;
             }
 
             if (acao === 'duplicar') {
-                const slugBase = `${item.slug || 'anuncio'}-copia-${Date.now().toString().slice(-4)}`;
+                const sufixo = Date.now().toString().slice(-4);
+                const slugBase = `${item.slug || 'anuncio'}-copia-${sufixo}`;
+                const baseNome = String(item.nome || 'Anúncio').slice(0, 51);
                 const copia = {
                     user_id: usuarioAtual.id,
-                    autor_nome: item.autor_nome,
-                    whatsapp: item.whatsapp,
+                    autor_nome: item.autor_nome || 'Anunciante',
+                    whatsapp: item.whatsapp || '',
                     tipo: item.tipo,
-                    nome: `${item.nome} (CÓPIA)`.slice(0, 60),
+                    nome: `${baseNome} (cópia)`,
                     slug: slugBase,
                     categoria: item.categoria,
-                    subcategoria: item.subcategoria,
-                    categoria_id: item.categoria_id,
-                    bairro: item.bairro,
-                    descricao: item.descricao,
+                    subcategoria: item.subcategoria ?? null,
+                    categoria_id: item.categoria_id ?? null,
+                    bairro: item.bairro || 'Reta',
+                    descricao: item.descricao || '',
                     info_tecnica: item.info_tecnica || [],
                     vem_com: item.vem_com || [],
                     nao_vem: item.nao_vem || [],
-                    fotos: item.fotos || [],
-                    foto_capa: item.foto_capa || null,
-                    preco_venda: item.preco_venda,
-                    precos_aluguel: item.precos_aluguel,
-                    caucao: item.caucao,
-                    estado: item.estado,
-                    conservacao: item.conservacao,
-                    retirada: item.retirada,
-                    entrega: item.entrega,
+                    pagamentos: item.pagamentos || [],
+                    preco_venda: item.preco_venda ?? null,
+                    preco_novo: item.preco_novo ?? null,
+                    precos_aluguel: item.precos_aluguel ?? null,
+                    caucao: item.caucao ?? 0,
+                    estado: item.estado ?? null,
+                    conservacao: item.conservacao ?? 80,
+                    tempo_uso: item.tempo_uso ?? null,
+                    aceita_troca: Boolean(item.aceita_troca),
+                    retirada: item.retirada !== false,
+                    entrega: Boolean(item.entrega),
+                    janela_retirada: item.janela_retirada ?? null,
+                    criterio: item.criterio ?? null,
+                    transporte: item.transporte ?? null,
+                    regras_locacao: item.regras_locacao ?? null,
+                    como_retirada: item.como_retirada ?? null,
                     ativo: false
                 };
                 const { error } = await sb.from('anuncios').insert(copia);
@@ -592,6 +599,7 @@
                 return;
             }
             usuarioAtual = session.user;
+            document.dispatchEvent(new CustomEvent('sfs:auth-changed', { detail: { user: usuarioAtual } }));
             await carregarAnuncios();
             renderIconsSafe();
         })();
