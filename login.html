@@ -29,7 +29,7 @@
         (async () => {
             const slot = document.getElementById('header-slot');
             if (!slot) return;
-            const CACHE_KEY = 'sfs_header_html_v1';
+            const CACHE_KEY = 'sfs_header_html_v2';
 
             function montar(html) {
                 const tpl = document.createElement('template');
@@ -44,12 +44,13 @@
             }
 
             try {
+                sessionStorage.removeItem('sfs_header_html_v1');
                 const cached = sessionStorage.getItem(CACHE_KEY);
                 if (cached) montar(cached);
             } catch (_) {}
 
             try {
-                const res = await fetch('header.html', { cache: 'no-cache' });
+                const res = await fetch('/header.html', { cache: 'no-cache' });
                 if (!res.ok) return;
                 const html = await res.text();
                 try { sessionStorage.setItem(CACHE_KEY, html); } catch (_) {}
@@ -177,7 +178,7 @@
                             <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
                             <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
                         </svg>
-                        Continuar com Google
+                        <span>Continuar com Google</span>
                     </button>
 
                     <div class="flex items-center gap-3">
@@ -275,21 +276,29 @@
 
         const SUPABASE_URL = 'https://mxwitquvienajhenbalu.supabase.co';
         const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_wx-CwiU_Fjt0_cui7ovtKw_mOOHn52m';
-        const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-            auth: {
-                detectSessionInUrl: true,
-                persistSession: true
-            }
-        });
 
-        // Ajuste aqui apenas se o arquivo da sua página de perfil tiver outro nome (ex.: 'conta.html' ou 'perfil.html')
+        const sb = window.sfsSupabase || (window.sfsSupabase = window.supabase.createClient(
+            SUPABASE_URL,
+            SUPABASE_PUBLISHABLE_KEY,
+            {
+                auth: {
+                    detectSessionInUrl: true,
+                    persistSession: true,
+                    autoRefreshToken: true
+                }
+            }
+        ));
+
         const PAGINA_CONTA_PADRAO = 'minha-conta.html';
         const ROTAS_INTERNAS_PERMITIDAS = new Set([
             'minha-conta.html',
             'conta.html',
             'perfil.html',
             'index.html',
-            'anunciar.html'
+            'anunciar.html',
+            'meus-anuncios.html',
+            'mensagens.html',
+            'notificacoes.html'
         ]);
 
         function resolverDestinoSeguro(rawNext) {
@@ -305,6 +314,7 @@
 
         const params = new URLSearchParams(window.location.search);
         const destinoNext = resolverDestinoSeguro(params.get('next'));
+        const destinoLimpo = destinoNext.replace(/^\/+/, '');
 
         let modoAtual = 'entrar';
         let redirecionando = false;
@@ -314,6 +324,8 @@
         const campoNome = document.getElementById('campo-nome');
         const tituloForm = document.getElementById('titulo-form');
         const subtituloForm = document.getElementById('subtitulo-form');
+        const btnGoogle = document.getElementById('btn-google');
+        const btnGoogleTexto = btnGoogle.querySelector('span');
         const btnEnviar = document.getElementById('btn-enviar');
         const btnEnviarTexto = btnEnviar.querySelector('span');
         const btnEsqueci = document.getElementById('btn-esqueci');
@@ -329,7 +341,10 @@
         function irParaDestino() {
             if (redirecionando) return;
             redirecionando = true;
-            const urlDestino = new URL(destinoNext, window.location.origin).href;
+            btnEnviar.disabled = true;
+            btnGoogle.disabled = true;
+            btnEnviarTexto.textContent = 'Redirecionando...';
+            const urlDestino = new URL(`/${destinoLimpo}`, window.location.origin).href;
             window.location.replace(urlDestino);
         }
 
@@ -364,9 +379,10 @@
             input.type = input.type === 'password' ? 'text' : 'password';
         });
 
-        // Escuta sessão ativa ou retorno imediato do OAuth
-        sb.auth.onAuthStateChange((_event, session) => {
-            if (session?.user) irParaDestino();
+        sb.auth.onAuthStateChange((event, session) => {
+            if (session?.user && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED')) {
+                irParaDestino();
+            }
         });
 
         (async () => {
@@ -374,15 +390,24 @@
             if (session?.user) irParaDestino();
         })();
 
-        // Login com Google (sempre volta para a origem do site, evitando 404 em subrotas inexistentes)
-        document.getElementById('btn-google').addEventListener('click', async () => {
+        // Login com Google
+        btnGoogle.addEventListener('click', async () => {
             msgFeedback.className = 'hidden';
-            const redirectTo = `${window.location.origin}/`;
+            btnGoogle.disabled = true;
+            btnGoogle.classList.add('opacity-70');
+            btnGoogleTexto.textContent = 'Conectando ao Google...';
+
+            const redirectTo = `${window.location.origin}/login.html?next=${encodeURIComponent('/' + destinoLimpo)}`;
             const { error } = await sb.auth.signInWithOAuth({
                 provider: 'google',
                 options: { redirectTo }
             });
-            if (error) mostrarFeedback(error.message || 'Erro ao iniciar login com Google.', 'erro');
+            if (error) {
+                btnGoogle.disabled = false;
+                btnGoogle.classList.remove('opacity-70');
+                btnGoogleTexto.textContent = 'Continuar com Google';
+                mostrarFeedback(error.message || 'Erro ao iniciar login com Google.', 'erro');
+            }
         });
 
         // Entrar / Criar conta com E-mail e Senha
@@ -404,7 +429,7 @@
                         password,
                         options: {
                             data: { full_name: nome || email.split('@')[0] },
-                            emailRedirectTo: `${window.location.origin}/${destinoNext}`
+                            emailRedirectTo: `${window.location.origin}/${destinoLimpo}`
                         }
                     });
                     if (error) throw error;
@@ -421,8 +446,10 @@
             } catch (err) {
                 mostrarFeedback(err.message || 'E-mail ou senha inválidos.', 'erro');
             } finally {
-                btnEnviar.disabled = false;
-                btnEnviar.classList.remove('opacity-70');
+                if (!redirecionando) {
+                    btnEnviar.disabled = false;
+                    btnEnviar.classList.remove('opacity-70');
+                }
             }
         });
 
@@ -434,7 +461,7 @@
                 return;
             }
             const { error } = await sb.auth.resetPasswordForEmail(email, {
-                redirectTo: `${window.location.origin}/entrar.html`
+                redirectTo: `${window.location.origin}/login.html`
             });
             if (error) mostrarFeedback(error.message || 'Erro ao enviar e-mail de recuperação.', 'erro');
             else mostrarFeedback('Link de recuperação enviado! Confira sua caixa de entrada.', 'info');
