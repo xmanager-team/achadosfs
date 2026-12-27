@@ -9,6 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
@@ -194,7 +195,7 @@
                 </button>
             </div>
 
-            <!-- Guias das 4 etapas (responsivas: scroll suave no mobile, 4 colunas no desktop) -->
+            <!-- Guias das 4 etapas -->
             <div class="bg-white rounded-2xl border border-slate-100 shadow-xs p-2.5 sm:p-3">
                 <div id="stepper-etapas" class="flex sm:grid sm:grid-cols-4 gap-2 overflow-x-auto no-scrollbar">
                     <button type="button" data-step="1" class="step-pill shrink-0 sm:shrink flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold transition whitespace-nowrap">
@@ -217,7 +218,7 @@
             </div>
 
             <form id="form-anuncio" class="bg-white rounded-3xl border border-slate-100 shadow-md shadow-emerald-900/5 p-5 sm:p-7 space-y-6">
-                <!-- PASSO 1: Título, categoria e bairro -->
+                <!-- PASSO 1 -->
                 <div data-step-panel="1" class="space-y-6 fade-up">
                     <div>
                         <div class="flex items-center justify-between mb-1.5">
@@ -271,7 +272,7 @@
                     </div>
                 </div>
 
-                <!-- PASSO 2: Oferta (preço/períodos) + conservação -->
+                <!-- PASSO 2 -->
                 <div data-step-panel="2" class="hidden space-y-6 fade-up">
                     <div id="campos-especificos" class="space-y-4"></div>
 
@@ -293,7 +294,7 @@
                     </div>
                 </div>
 
-                <!-- PASSO 3: Copy, fichas técnicas, vem com / não vem -->
+                <!-- PASSO 3 -->
                 <div data-step-panel="3" class="hidden space-y-6 fade-up">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                         <label for="f-descricao" class="block text-xs font-bold text-slate-700">Descrição *</label>
@@ -349,7 +350,7 @@
                     </div>
                 </div>
 
-                <!-- PASSO 4: Fotos e logística -->
+                <!-- PASSO 4 -->
                 <div data-step-panel="4" class="hidden space-y-6 fade-up">
                     <div class="space-y-2.5">
                         <div class="flex items-center justify-between gap-2">
@@ -418,6 +419,9 @@
     <script>
         const SUPABASE_URL = 'https://mxwitquvienajhenbalu.supabase.co';
         const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_wx-CwiU_Fjt0_cui7ovtKw_mOOHn52m';
+        const sb = window.sfsSupabase || (window.sfsSupabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+            auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+        }));
 
         const MAX_TITULO = 60;
         const MAX_DESCRICAO = 1200;
@@ -463,26 +467,12 @@
         ];
 
         const META = {
-            venda: {
-                titulo: 'Vender Item',
-                sub: 'Preço justo, estado real e retirada rápida',
-                icone: 'tag',
-                cor: 'bg-emerald-600 text-white'
-            },
-            aluguel: {
-                titulo: 'Alugar Item',
-                sub: 'Diária, fim de semana, caução e regras',
-                icone: 'calendar-range',
-                cor: 'bg-teal-600 text-white'
-            },
-            doacao: {
-                titulo: 'Doar Item',
-                sub: 'Repasse gratuito para quem precisa em SFS',
-                icone: 'gift',
-                cor: 'bg-emerald-100 text-emerald-700'
-            }
+            venda: { titulo: 'Vender Item', sub: 'Preço justo, estado real e retirada rápida', icone: 'tag', cor: 'bg-emerald-600 text-white' },
+            aluguel: { titulo: 'Alugar Item', sub: 'Diária, fim de semana, caução e regras', icone: 'calendar-range', cor: 'bg-teal-600 text-white' },
+            doacao: { titulo: 'Doar Item', sub: 'Repasse gratuito para quem precisa em SFS', icone: 'gift', cor: 'bg-emerald-100 text-emerald-700' }
         };
 
+        let sessaoAtual = null;
         let tipoAtual = 'venda';
         let etapaAtual = 1;
         let itensVem = [];
@@ -535,17 +525,14 @@
 
         async function gerarSlugUnico(titulo, sufixoExtra = 0) {
             const base = gerarSlugBase(titulo);
-            const url = new URL(`${SUPABASE_URL}/rest/v1/anuncios`);
-            url.searchParams.set('select', 'slug');
-            url.searchParams.set('or', `(slug.eq.${base},slug.like.${base}-*)`);
+            const { data, error } = await sb
+                .from('anuncios')
+                .select('slug')
+                .or(`slug.eq.${base},slug.like.${base}-*`);
 
-            const res = await fetch(url.toString(), {
-                headers: { apikey: SUPABASE_PUBLISHABLE_KEY }
-            });
-            if (!res.ok) return sufixoExtra > 0 ? `${base}-${sufixoExtra}` : base;
+            if (error) return sufixoExtra > 0 ? `${base}-${sufixoExtra}` : base;
 
-            const rows = await res.json();
-            const existentes = new Set((Array.isArray(rows) ? rows : []).map((r) => r.slug));
+            const existentes = new Set((Array.isArray(data) ? data : []).map((r) => r.slug));
             if (sufixoExtra === 0 && !existentes.has(base)) return base;
 
             let contador = Math.max(2, sufixoExtra);
@@ -668,14 +655,14 @@
             } catch (_) {}
 
             try {
-                const url = new URL(`${SUPABASE_URL}/rest/v1/categorias`);
-                url.searchParams.set('select', 'id,nome,slug,parent_id,ordem,ativa');
-                url.searchParams.set('ativa', 'eq.true');
-                url.searchParams.set('order', 'ordem.asc,nome.asc');
-                const res = await fetch(url.toString(), { headers: { apikey: SUPABASE_PUBLISHABLE_KEY } });
-                if (!res.ok) throw new Error('Falha');
-                const rows = await res.json();
-                categoriasLista = Array.isArray(rows) && rows.length ? rows : CATEGORIAS_FALLBACK;
+                const { data, error } = await sb
+                    .from('categorias')
+                    .select('id,nome,slug,parent_id,ordem,ativa')
+                    .eq('ativa', true)
+                    .order('ordem', { ascending: true })
+                    .order('nome', { ascending: true });
+                if (error) throw error;
+                categoriasLista = Array.isArray(data) && data.length ? data : CATEGORIAS_FALLBACK;
                 try { sessionStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), itens: categoriasLista })); } catch (_) {}
             } catch (_) {
                 if (!categoriasLista.length) categoriasLista = CATEGORIAS_FALLBACK;
@@ -1060,7 +1047,7 @@
             }
         });
 
-        async function publicarNoSupabase(payload, tituloBase) {
+        async function publicarNoSupabase(payload, tituloBase, accessToken) {
             let candidato = payload;
             for (let tentativa = 0; tentativa < 5; tentativa++) {
                 const res = await fetch(`${SUPABASE_URL}/rest/v1/anuncios`, {
@@ -1068,6 +1055,7 @@
                     headers: {
                         'Content-Type': 'application/json',
                         apikey: SUPABASE_PUBLISHABLE_KEY,
+                        Authorization: `Bearer ${accessToken}`,
                         Prefer: 'return=representation'
                     },
                     body: JSON.stringify(candidato)
@@ -1086,6 +1074,14 @@
         document.getElementById('form-anuncio').addEventListener('submit', async (e) => {
             e.preventDefault();
             if (!validarEtapaAtual()) return;
+
+            const { data: { session } } = await sb.auth.getSession();
+            if (!session?.user || !session?.access_token) {
+                window.location.replace('/login.html?next=/anunciar.html');
+                return;
+            }
+            sessaoAtual = session;
+
             const btn = document.getElementById('btn-publicar');
             btn.disabled = true;
             btn.textContent = 'Publicando...';
@@ -1098,6 +1094,7 @@
                 const catInfo = obterCategoriaSelecionada();
 
                 const payload = {
+                    user_id: sessaoAtual.user.id,
                     tipo: tipoAtual,
                     nome,
                     slug,
@@ -1137,7 +1134,7 @@
                     payload.janela_retirada = document.getElementById('f-janela').value.trim().slice(0, 60) || null;
                 }
 
-                const criado = await publicarNoSupabase(payload, nome);
+                const criado = await publicarNoSupabase(payload, nome, sessaoAtual.access_token);
                 const slugFinal = criado?.slug || slug;
                 mostrarToast('Publicado no Supabase!');
                 setTimeout(() => {
@@ -1151,14 +1148,24 @@
             }
         });
 
-        atualizarSliderQualidade();
-        atualizarPreviaSlug();
-        renderizarPresetsTech();
-        renderizarListaTech();
-        renderizarListasItens();
-        renderizarPreviewFotos();
-        carregarCategoriasSupabase();
-        renderIconsSafe();
+        (async () => {
+            const { data: { session } } = await sb.auth.getSession();
+            if (!session?.user) {
+                window.location.replace('/login.html?next=/anunciar.html');
+                return;
+            }
+            sessaoAtual = session;
+            document.dispatchEvent(new CustomEvent('sfs:auth-changed', { detail: { user: sessaoAtual.user } }));
+
+            atualizarSliderQualidade();
+            atualizarPreviaSlug();
+            renderizarPresetsTech();
+            renderizarListaTech();
+            renderizarListasItens();
+            renderizarPreviewFotos();
+            carregarCategoriasSupabase();
+            renderIconsSafe();
+        })();
     </script>
 </body>
 </html>
