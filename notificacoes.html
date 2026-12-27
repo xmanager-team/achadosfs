@@ -27,7 +27,7 @@
         (async () => {
             const slot = document.getElementById('header-slot');
             if (!slot) return;
-            const CACHE_KEY = 'sfs_header_html_v2';
+            const CACHE_KEY = 'sfs_header_html_v3';
 
             function montar(html) {
                 const tpl = document.createElement('template');
@@ -43,12 +43,13 @@
 
             try {
                 sessionStorage.removeItem('sfs_header_html_v1');
+                sessionStorage.removeItem('sfs_header_html_v2');
                 const cached = sessionStorage.getItem(CACHE_KEY);
                 if (cached) montar(cached);
             } catch (_) {}
 
             try {
-                const res = await fetch('header.html', { cache: 'no-cache' });
+                const res = await fetch('/header.html', { cache: 'no-cache' });
                 if (!res.ok) return;
                 const html = await res.text();
                 try { sessionStorage.setItem(CACHE_KEY, html); } catch (_) {}
@@ -85,7 +86,7 @@
                             <h1 class="text-xl font-extrabold text-slate-900">Notificações</h1>
                             <span id="badge-nao-lidas" class="hidden text-[11px] font-extrabold bg-emerald-600 text-white px-2.5 py-0.5 rounded-full">0</span>
                         </div>
-                        <p class="text-xs sm:text-sm text-slate-500">Avisos de mensagens, anúncios e verificação da sua conta.</p>
+                        <p class="text-xs sm:text-sm text-slate-500">Avisos de mensagens, anúncios, aluguéis e segurança da conta.</p>
                     </div>
                 </div>
 
@@ -103,9 +104,10 @@
             <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
                 <button type="button" data-filtro="todas" class="btn-filtro shrink-0 px-4 py-2 rounded-2xl text-xs font-extrabold transition">Todas</button>
                 <button type="button" data-filtro="nao_lidas" class="btn-filtro shrink-0 px-4 py-2 rounded-2xl text-xs font-extrabold transition">Não lidas</button>
-                <button type="button" data-filtro="mensagem" class="btn-filtro shrink-0 px-4 py-2 rounded-2xl text-xs font-extrabold transition">Mensagens</button>
+                <button type="button" data-filtro="mensagem" class="btn-filtro shrink-0 px-4 py-2 rounded-2xl text-xs font-extrabold transition">Mensagens &amp; Ofertas</button>
                 <button type="button" data-filtro="anuncio" class="btn-filtro shrink-0 px-4 py-2 rounded-2xl text-xs font-extrabold transition">Anúncios</button>
-                <button type="button" data-filtro="verificacao" class="btn-filtro shrink-0 px-4 py-2 rounded-2xl text-xs font-extrabold transition">Verificação</button>
+                <button type="button" data-filtro="aluguel" class="btn-filtro shrink-0 px-4 py-2 rounded-2xl text-xs font-extrabold transition">Aluguéis</button>
+                <button type="button" data-filtro="sistema" class="btn-filtro shrink-0 px-4 py-2 rounded-2xl text-xs font-extrabold transition">Sistema</button>
             </div>
 
             <!-- Lista -->
@@ -125,12 +127,8 @@
     </main>
 
     <script>
-        // false = exige login e usa Supabase real | true = dados de exemplo no HTML Viewer
         const MODO_PREVIEW = false;
 
-        // ============================================================
-        // Helper unificado de sessão / Supabase
-        // ============================================================
         const SUPABASE_URL = 'https://mxwitquvienajhenbalu.supabase.co';
         const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_wx-CwiU_Fjt0_cui7ovtKw_mOOHn52m';
 
@@ -164,9 +162,6 @@
             });
         }
 
-        // ============================================================
-        // Estado da página de Notificações
-        // ============================================================
         const elLoading = document.getElementById('estado-loading');
         const elApp = document.getElementById('app-notificacoes');
         const elLista = document.getElementById('lista-notificacoes');
@@ -218,12 +213,26 @@
             return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
         }
 
+        function categoriaFiltro(tipo) {
+            const t = String(tipo || 'sistema').toLowerCase();
+            if (t === 'mensagem_whatsapp' || t === 'oferta_recebida' || t === 'mensagem') return 'mensagem';
+            if (t.startsWith('anuncio') || t === 'novo_anuncio' || t === 'favorito_atualizado') return 'anuncio';
+            if (t.startsWith('aluguel')) return 'aluguel';
+            return 'sistema';
+        }
+
         function metaTipo(tipo) {
             const t = String(tipo || 'sistema').toLowerCase();
-            if (t === 'mensagem') return { icon: 'message-circle', bg: 'bg-blue-50 text-blue-600' };
-            if (t === 'anuncio') return { icon: 'tag', bg: 'bg-amber-50 text-amber-600' };
+            if (t === 'mensagem_whatsapp' || t === 'mensagem') return { icon: 'message-circle', bg: 'bg-green-50 text-green-600' };
+            if (t === 'oferta_recebida') return { icon: 'tag', bg: 'bg-sky-50 text-sky-600' };
+            if (t === 'anuncio_aprovado' || t === 'novo_anuncio') return { icon: 'check-circle-2', bg: 'bg-emerald-50 text-emerald-600' };
+            if (t === 'anuncio_pausado') return { icon: 'pause-circle', bg: 'bg-amber-50 text-amber-600' };
+            if (t === 'anuncio_expirando') return { icon: 'clock', bg: 'bg-orange-50 text-orange-600' };
+            if (t === 'favorito_atualizado') return { icon: 'heart', bg: 'bg-rose-50 text-rose-600' };
+            if (t === 'aluguel_solicitado') return { icon: 'calendar-range', bg: 'bg-teal-50 text-teal-600' };
+            if (t === 'aluguel_devolucao') return { icon: 'clipboard-check', bg: 'bg-indigo-50 text-indigo-600' };
             if (t === 'verificacao') return { icon: 'badge-check', bg: 'bg-emerald-50 text-emerald-600' };
-            return { icon: 'bell', bg: 'bg-slate-100 text-slate-600' };
+            return { icon: 'shield-alert', bg: 'bg-slate-100 text-slate-600' };
         }
 
         function atualizarBotoesFiltro() {
@@ -243,11 +252,12 @@
             } else {
                 elBadge.classList.add('hidden');
             }
+            window.setSfsHeaderBadges?.({ notificacoes: naoLidas });
 
             const filtradas = notificacoes.filter((n) => {
                 if (filtroAtual === 'todas') return true;
                 if (filtroAtual === 'nao_lidas') return !n.lida;
-                return String(n.tipo || '').toLowerCase() === filtroAtual;
+                return categoriaFiltro(n.tipo) === filtroAtual;
             });
 
             if (!filtradas.length) {
@@ -264,6 +274,7 @@
             elLista.innerHTML = filtradas.map((n) => {
                 const meta = metaTipo(n.tipo);
                 const naoLida = !n.lida;
+                const bairro = n.metadata?.bairro ? ` · ${escaparHtml(n.metadata.bairro)}` : '';
                 return `
                     <div
                         data-id="${escaparHtml(n.id)}"
@@ -279,7 +290,7 @@
                                     ${naoLida ? '<span class="w-2 h-2 rounded-full bg-emerald-600 shrink-0"></span>' : ''}
                                     <span>${escaparHtml(n.titulo || 'Notificação')}</span>
                                 </p>
-                                <span class="text-[11px] font-semibold text-slate-400 shrink-0">${tempoRelativo(n.created_at)}</span>
+                                <span class="text-[11px] font-semibold text-slate-400 shrink-0">${tempoRelativo(n.created_at)}${bairro}</span>
                             </div>
                             <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${escaparHtml(n.mensagem || '')}</p>
                             <div class="flex items-center gap-3 pt-1 flex-wrap">
@@ -313,7 +324,11 @@
             renderizar();
 
             if (!MODO_PREVIEW) {
-                await sb.from('notificacoes').update({ lida: true }).eq('id', id).eq('user_id', usuarioAtual.id);
+                await sb
+                    .from('notificacoes')
+                    .update({ lida: true, lida_em: new Date().toISOString() })
+                    .eq('id', id)
+                    .eq('user_id', usuarioAtual.id);
             }
         }
 
@@ -345,7 +360,11 @@
             renderizar();
 
             if (!MODO_PREVIEW) {
-                await sb.from('notificacoes').update({ lida: true }).eq('user_id', usuarioAtual.id).eq('lida', false);
+                await sb
+                    .from('notificacoes')
+                    .update({ lida: true, lida_em: new Date().toISOString() })
+                    .eq('user_id', usuarioAtual.id)
+                    .eq('lida', false);
             }
             mostrarToast('Todas marcadas como lidas!');
         });
@@ -371,17 +390,21 @@
                 .on(
                     'postgres_changes',
                     {
-                        event: 'INSERT',
+                        event: '*',
                         schema: 'public',
                         table: 'notificacoes',
                         filter: `user_id=eq.${usuarioAtual.id}`
                     },
-                    (payload) => {
-                        const nova = payload.new;
-                        if (!notificacoes.some((n) => n.id === nova.id)) {
-                            notificacoes.unshift(nova);
+                    async () => {
+                        const { data } = await sb
+                            .from('notificacoes')
+                            .select('id,user_id,tipo,titulo,mensagem,anuncio_id,link,metadata,lida,created_at')
+                            .eq('user_id', usuarioAtual.id)
+                            .order('created_at', { ascending: false })
+                            .limit(100);
+                        if (Array.isArray(data)) {
+                            notificacoes = data;
                             renderizar();
-                            mostrarToast('Nova notificação recebida!');
                         }
                     }
                 )
@@ -396,30 +419,13 @@
                 notificacoes = [
                     {
                         id: 'n1',
-                        tipo: 'mensagem',
-                        titulo: 'Nova mensagem de Marcos Oliveira',
-                        mensagem: 'Ainda está disponível para retirar hoje?',
-                        link: 'mensagens.html',
+                        tipo: 'mensagem_whatsapp',
+                        titulo: 'Novo contato no WhatsApp',
+                        mensagem: 'Alguém clicou para falar sobre o item e pediu confirmação de retirada.',
+                        link: '/meus-anuncios.html',
+                        metadata: { bairro: 'Reta' },
                         lida: false,
                         created_at: new Date(Date.now() - 5 * 60000).toISOString()
-                    },
-                    {
-                        id: 'n2',
-                        tipo: 'anuncio',
-                        titulo: 'Anúncio vencendo em 7 dias',
-                        mensagem: 'Sua Bicicleta Caloi Aro 29 expira em breve. Renove em Meus Anúncios para continuar na vitrine.',
-                        link: 'meus-anuncios.html',
-                        lida: false,
-                        created_at: new Date(Date.now() - 2 * 3600000).toISOString()
-                    },
-                    {
-                        id: 'n3',
-                        tipo: 'verificacao',
-                        titulo: 'WhatsApp vinculado com sucesso',
-                        mensagem: 'Seu número já aparece nos seus anúncios para contato direto.',
-                        link: 'minha-conta.html',
-                        lida: true,
-                        created_at: new Date(Date.now() - 86400000).toISOString()
                     }
                 ];
                 elLoading.classList.add('hidden');
@@ -430,7 +436,7 @@
 
             const { data: { session } } = await sb.auth.getSession();
             if (!session?.user) {
-                window.location.replace('entrar.html?next=notificacoes.html');
+                window.location.replace('/login.html?next=%2Fnotificacoes.html');
                 return;
             }
 
@@ -439,12 +445,13 @@
 
             const { data, error } = await sb
                 .from('notificacoes')
-                .select('id,user_id,tipo,titulo,mensagem,link,lida,created_at')
+                .select('id,user_id,tipo,titulo,mensagem,anuncio_id,link,metadata,lida,created_at')
                 .eq('user_id', usuarioAtual.id)
                 .order('created_at', { ascending: false })
                 .limit(100);
 
             if (error) {
+                console.error('Erro ao carregar notificações:', error);
                 mostrarToast('Erro ao carregar notificações.');
             } else {
                 notificacoes = Array.isArray(data) ? data : [];
