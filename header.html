@@ -480,6 +480,8 @@
 
         const LOGIN_CONTA_URL = '/login.html?next=%2Fminha-conta.html';
         const LOGIN_ANUNCIAR_URL = '/login.html?next=%2Fanunciar.html';
+        const AVATAR_CACHE_KEY = 'sfs_avatar_cache_v1';
+        const CANAL_AUTH = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('sfs_auth_sync') : null;
 
         function obterSupabaseHeader() {
             if (!window.sfsSupabase && window.supabase?.createClient) {
@@ -512,6 +514,39 @@
             return String(str || '').replace(/[&<>"']/g, (m) => ({
                 '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
             }[m]));
+        }
+
+        function salvarCacheAvatar(user) {
+            try {
+                if (!user) {
+                    localStorage.removeItem(AVATAR_CACHE_KEY);
+                    return;
+                }
+                const meta = user.user_metadata || {};
+                const foto = meta.avatar_url || meta.picture || '';
+                const nome = String(meta.full_name || meta.name || user.email || 'U').trim();
+                localStorage.setItem(AVATAR_CACHE_KEY, JSON.stringify({
+                    id: user.id,
+                    email: user.email || '',
+                    foto,
+                    nome,
+                    ts: Date.now()
+                }));
+            } catch (_) {}
+        }
+
+        function lerCacheAvatar() {
+            try {
+                const raw = JSON.parse(localStorage.getItem(AVATAR_CACHE_KEY) || 'null');
+                if (!raw || Date.now() - Number(raw.ts || 0) > 5 * 60 * 1000) return null;
+                return {
+                    id: raw.id,
+                    email: raw.email || raw.nome,
+                    user_metadata: { full_name: raw.nome, avatar_url: raw.foto }
+                };
+            } catch (_) {
+                return null;
+            }
         }
 
         // Estado de Login (Foto real / Inicial do nome / Entrar vs Sair em vermelho)
@@ -560,28 +595,62 @@
             }
         }
 
-        // Garante fallback seguro caso o SDK não esteja presente na página
-        aplicarEstadoAuth(null);
+        function sincronizarUsuario(user, broadcast = false) {
+            salvarCacheAvatar(user);
+            aplicarEstadoAuth(user);
+            if (broadcast && CANAL_AUTH) {
+                CANAL_AUTH.postMessage({
+                    type: 'auth',
+                    user: user ? { id: user.id, email: user.email, user_metadata: user.user_metadata } : null
+                });
+            }
+        }
 
+        // 1. Pintar na hora com cache recente (evita piscar sem foto)
+        const cachedUser = lerCacheAvatar();
+        aplicarEstadoAuth(cachedUser || null);
+
+        // 2. Confirmar com Supabase e ouvir mudanças
         const sb = obterSupabaseHeader();
         if (sb) {
             sb.auth.getSession().then(({ data: { session } }) => {
-                aplicarEstadoAuth(session?.user || null);
+                sincronizarUsuario(session?.user || null, false);
             }).catch(() => {});
 
-            sb.auth.onAuthStateChange((_event, session) => {
-                aplicarEstadoAuth(session?.user || null);
+            sb.auth.onAuthStateChange((event, session) => {
+                const broadcast = event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED';
+                sincronizarUsuario(session?.user || null, broadcast);
             });
         }
 
         document.addEventListener('sfs:auth-changed', (e) => {
-            aplicarEstadoAuth(e.detail?.user || null);
+            sincronizarUsuario(e.detail?.user || null, true);
+        });
+
+        // 3. Atualizar outras abas/páginas instantaneamente
+        CANAL_AUTH?.addEventListener('message', (ev) => {
+            if (ev.data?.type === 'auth') {
+                aplicarEstadoAuth(ev.data.user || null);
+            }
+        });
+
+        window.addEventListener('storage', (ev) => {
+            if (ev.key === AVATAR_CACHE_KEY) {
+                aplicarEstadoAuth(lerCacheAvatar() || null);
+            }
+        });
+
+        // 4. Revalidar ao voltar pelo histórico ou focar a aba
+        window.addEventListener('pageshow', () => {
+            sb?.auth.getSession().then(({ data: { session } }) => {
+                sincronizarUsuario(session?.user || null, false);
+            }).catch(() => {});
         });
 
         menuBtnSair?.addEventListener('click', async () => {
             try { sessionStorage.removeItem('sfs_header_html_v2'); } catch (_) {}
             if (sb) await sb.auth.signOut();
-            aplicarEstadoAuth(null);
+            sincronizarUsuario(null, true);
             window.location.replace('/login.html');
         });
 
