@@ -61,6 +61,13 @@
             box-shadow: 0 4px 12px rgba(15, 23, 42, 0.22);
             cursor: pointer;
         }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
     </style>
 </head>
 <body class="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-teal-50 text-slate-800 antialiased flex flex-col">
@@ -103,7 +110,7 @@
 
     <div class="w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 flex-1 flex flex-col">
         <!-- Barra de retorno rápida -->
-        <div class="flex items-center justify-between gap-2 mb-5">
+        <div class="flex items-center justify-between gap-2 mb-6">
             <a
                 href="index.html"
                 class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-600 hover:text-emerald-700 bg-white/90 hover:bg-white border border-slate-200/70 px-3.5 py-2 rounded-full shadow-sm transition active:scale-95"
@@ -111,34 +118,20 @@
                 <i data-lucide="arrow-left" class="w-4 h-4"></i>
                 Voltar ao catálogo
             </a>
-            <div class="flex items-center gap-2">
-                <span class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100/80 text-emerald-800 text-[11px] font-bold">
-                    <i data-lucide="zap" class="w-3 h-3"></i>
-                    Publicação em 4 passos
-                </span>
-            </div>
+            <span id="indicador-etapa-topo" class="hidden text-xs font-bold text-slate-500">Passo 1 de 4</span>
         </div>
 
-        <!-- ETAPA 1: Escolha do tipo + gancho de marketing -->
+        <!-- ETAPA 1: Escolha do tipo -->
         <main id="tela-escolha" class="my-auto pb-10 max-w-3xl w-full mx-auto space-y-6 fade-up">
-            <div class="text-center space-y-2">
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-emerald-200/80 text-emerald-700 text-xs font-bold shadow-xs">
-                    <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
-                    São Francisco do Sul · Alcance local sem taxa
-                </span>
-                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-                    Transforme o que está parado em oportunidade
-                </h1>
-                <p class="text-xs sm:text-sm text-slate-500 max-w-xl mx-auto">
-                    Anúncios claros, com preço justo e retirada no bairro vendem ou fecham locação muito mais rápido.
-                </p>
-            </div>
+            <h1 class="text-center text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                O que você quer anunciar?
+            </h1>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <button
                     type="button"
                     data-tipo="venda"
-                    class="tipo-card text-center p-6 rounded-3xl bg-white border border-slate-200/80 hover:border-emerald-400 shadow-sm hover:shadow-md shadow-emerald-900/5 flex sm:flex-col items-center sm:justify-center gap-4 sm:gap-3"
+                    class="tipo-card text-center p-5 sm:p-6 rounded-3xl bg-white border border-slate-200/80 hover:border-emerald-400 shadow-sm hover:shadow-md shadow-emerald-900/5 flex sm:flex-col items-center sm:justify-center gap-4 sm:gap-3"
                 >
                     <span class="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
                         <i data-lucide="tag" class="w-5 h-5"></i>
@@ -152,28 +145,28 @@
                 <button
                     type="button"
                     data-tipo="aluguel"
-                    class="tipo-card text-center p-6 rounded-3xl bg-white border border-slate-200/80 hover:border-teal-400 shadow-sm hover:shadow-md shadow-emerald-900/5 flex sm:flex-col items-center sm:justify-center gap-4 sm:gap-3"
+                    class="tipo-card text-center p-5 sm:p-6 rounded-3xl bg-white border border-slate-200/80 hover:border-teal-400 shadow-sm hover:shadow-md shadow-emerald-900/5 flex sm:flex-col items-center sm:justify-center gap-4 sm:gap-3"
                 >
                     <span class="w-12 h-12 rounded-2xl bg-teal-600 text-white flex items-center justify-center shrink-0 shadow-sm">
                         <i data-lucide="calendar-range" class="w-5 h-5"></i>
                     </span>
                     <div class="text-left sm:text-center">
                         <h2 class="text-sm sm:text-base font-extrabold text-slate-900">Alugar Item</h2>
-                        <p class="text-[11px] text-slate-500 mt-0.5">Renda recorrente por dia, fds ou semana</p>
+                        <p class="text-[11px] text-slate-500 mt-0.5">Diária, fim de semana ou semana</p>
                     </div>
                 </button>
 
                 <button
                     type="button"
                     data-tipo="doacao"
-                    class="tipo-card text-center p-6 rounded-3xl bg-white border border-slate-200/80 hover:border-emerald-400 shadow-sm hover:shadow-md shadow-emerald-900/5 flex sm:flex-col items-center sm:justify-center gap-4 sm:gap-3"
+                    class="tipo-card text-center p-5 sm:p-6 rounded-3xl bg-white border border-slate-200/80 hover:border-emerald-400 shadow-sm hover:shadow-md shadow-emerald-900/5 flex sm:flex-col items-center sm:justify-center gap-4 sm:gap-3"
                 >
                     <span class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
                         <i data-lucide="gift" class="w-5 h-5"></i>
                     </span>
                     <div class="text-left sm:text-center">
                         <h2 class="text-sm sm:text-base font-extrabold text-slate-900">Doar Item</h2>
-                        <p class="text-[11px] text-slate-500 mt-0.5">Repasse útil para quem precisa em SFS</p>
+                        <p class="text-[11px] text-slate-500 mt-0.5">Gratuito para quem precisa em SFS</p>
                     </div>
                 </button>
             </div>
@@ -201,58 +194,53 @@
                 </button>
             </div>
 
-            <!-- Barra de progresso das 4 etapas -->
-            <div class="bg-white rounded-2xl border border-slate-100 shadow-xs p-3 sm:p-4">
-                <div class="grid grid-cols-4 gap-2" id="stepper-etapas">
-                    <button type="button" data-step="1" class="step-pill flex flex-col items-start gap-1 p-2 rounded-xl text-left transition">
-                        <span class="text-[10px] font-extrabold uppercase tracking-wide">1. Identidade</span>
-                        <span class="w-full h-1.5 rounded-full bg-emerald-600 step-bar"></span>
+            <!-- Guias das 4 etapas (responsivas: scroll suave no mobile, 4 colunas no desktop) -->
+            <div class="bg-white rounded-2xl border border-slate-100 shadow-xs p-2.5 sm:p-3">
+                <div id="stepper-etapas" class="flex sm:grid sm:grid-cols-4 gap-2 overflow-x-auto no-scrollbar">
+                    <button type="button" data-step="1" class="step-pill shrink-0 sm:shrink flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold transition whitespace-nowrap">
+                        <span class="w-5 h-5 rounded-full text-[11px] font-extrabold flex items-center justify-center step-num">1</span>
+                        <span>Identidade</span>
                     </button>
-                    <button type="button" data-step="2" class="step-pill flex flex-col items-start gap-1 p-2 rounded-xl text-left transition">
-                        <span class="text-[10px] font-extrabold uppercase tracking-wide">2. Oferta</span>
-                        <span class="w-full h-1.5 rounded-full bg-slate-200 step-bar"></span>
+                    <button type="button" data-step="2" class="step-pill shrink-0 sm:shrink flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold transition whitespace-nowrap">
+                        <span class="w-5 h-5 rounded-full text-[11px] font-extrabold flex items-center justify-center step-num">2</span>
+                        <span>Oferta</span>
                     </button>
-                    <button type="button" data-step="3" class="step-pill flex flex-col items-start gap-1 p-2 rounded-xl text-left transition">
-                        <span class="text-[10px] font-extrabold uppercase tracking-wide">3. Detalhes</span>
-                        <span class="w-full h-1.5 rounded-full bg-slate-200 step-bar"></span>
+                    <button type="button" data-step="3" class="step-pill shrink-0 sm:shrink flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold transition whitespace-nowrap">
+                        <span class="w-5 h-5 rounded-full text-[11px] font-extrabold flex items-center justify-center step-num">3</span>
+                        <span>Detalhes</span>
                     </button>
-                    <button type="button" data-step="4" class="step-pill flex flex-col items-start gap-1 p-2 rounded-xl text-left transition">
-                        <span class="text-[10px] font-extrabold uppercase tracking-wide">4. Fotos & Publicar</span>
-                        <span class="w-full h-1.5 rounded-full bg-slate-200 step-bar"></span>
+                    <button type="button" data-step="4" class="step-pill shrink-0 sm:shrink flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold transition whitespace-nowrap">
+                        <span class="w-5 h-5 rounded-full text-[11px] font-extrabold flex items-center justify-center step-num">4</span>
+                        <span>Fotos & Publicar</span>
                     </button>
                 </div>
             </div>
 
             <form id="form-anuncio" class="bg-white rounded-3xl border border-slate-100 shadow-md shadow-emerald-900/5 p-5 sm:p-7 space-y-6">
                 <!-- PASSO 1: Título, categoria e bairro -->
-                <div data-step-panel="1" class="space-y-5 fade-up">
-                    <div class="space-y-1">
-                        <h3 class="text-base sm:text-lg font-extrabold text-slate-900">O que você está anunciando?</h3>
-                        <p class="text-xs text-slate-500">Títulos objetivos com marca, modelo e condição aparecem melhor nas buscas.</p>
-                    </div>
-
+                <div data-step-panel="1" class="space-y-6 fade-up">
                     <div>
-                        <div class="flex items-center justify-between mb-1">
-                            <label class="block text-xs font-bold text-slate-700">Título do anúncio *</label>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="f-nome" class="block text-xs font-bold text-slate-700">Título do anúncio *</label>
                             <span id="contador-nome" class="text-[11px] font-semibold text-slate-400">0 / 60</span>
                         </div>
-                        <input id="f-nome" type="text" required maxlength="60" placeholder="EX: TV BRASTEMP NOVA / FURADEIRA BOSCH 650W" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm uppercase focus:outline-none focus:border-emerald-500">
-                        <p id="previa-slug" class="text-[11px] text-slate-400 mt-1.5">Link: achadosfs.xmanager-company.workers.dev/<span class="font-semibold text-emerald-700">seu-anuncio</span></p>
+                        <input id="f-nome" type="text" required maxlength="60" placeholder="Ex: Furadeira Bosch 650W" class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
+                        <p id="previa-slug" class="text-[11px] text-slate-400 mt-1.5 break-all">Link: achadosfs.xmanager-company.workers.dev/<span class="font-semibold text-emerald-700">seu-anuncio</span></p>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                         <div class="space-y-2">
-                            <label class="block text-xs font-bold text-slate-700">Categoria *</label>
-                            <div id="cascata-categorias" class="space-y-2">
-                                <select id="f-categoria-raiz" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-500">
+                            <label class="block text-xs font-bold text-slate-700">Categoria e subcategoria *</label>
+                            <div id="cascata-categorias" class="space-y-2.5">
+                                <select id="f-categoria-raiz" class="w-full px-3 py-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-500">
                                     <option value="">Carregando categorias...</option>
                                 </select>
                             </div>
                         </div>
 
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">Bairro em SFS</label>
-                            <select id="f-bairro" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-500">
+                            <label for="f-bairro" class="block text-xs font-bold text-slate-700 mb-1.5">Bairro em SFS</label>
+                            <select id="f-bairro" class="w-full px-3 py-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-500">
                                 <option value="Acaraí">Acaraí</option>
                                 <option value="Água Branca">Água Branca</option>
                                 <option value="Capri">Capri</option>
@@ -285,20 +273,15 @@
 
                 <!-- PASSO 2: Oferta (preço/períodos) + conservação -->
                 <div data-step-panel="2" class="hidden space-y-6 fade-up">
-                    <div class="space-y-1">
-                        <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Condições comerciais e conservação</h3>
-                        <p class="text-xs text-slate-500">Transparência no valor e no estado real evita perguntas repetidas no WhatsApp.</p>
-                    </div>
+                    <div id="campos-especificos" class="space-y-4"></div>
 
-                    <div id="campos-especificos" class="space-y-3"></div>
-
-                    <div class="space-y-2.5 pt-4 border-t border-slate-100">
+                    <div class="space-y-3 pt-5 border-t border-slate-100">
                         <div class="flex items-center justify-between gap-2">
                             <label for="f-qualidade" class="block text-xs font-bold text-slate-700">Qualidade / conservação do item</label>
                             <span id="qualidade-valor" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">85%</span>
                         </div>
                         <input id="f-qualidade" type="range" min="0" max="100" step="1" value="85" class="slider-qualidade">
-                        <div id="qualidade-descricao-box" class="rounded-2xl border p-3 transition-colors duration-200">
+                        <div id="qualidade-descricao-box" class="rounded-2xl border p-3.5 transition-colors duration-200">
                             <p id="qualidade-titulo" class="text-xs font-extrabold tracking-tight"></p>
                             <p id="qualidade-texto" class="text-[11px] mt-0.5 leading-snug"></p>
                         </div>
@@ -312,79 +295,68 @@
 
                 <!-- PASSO 3: Copy, fichas técnicas, vem com / não vem -->
                 <div data-step-panel="3" class="hidden space-y-6 fade-up">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <div>
-                            <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Descrição que convence</h3>
-                            <p class="text-xs text-slate-500">Destaque o benefício principal, o que acompanha e o motivo do repasse.</p>
-                        </div>
-                        <button type="button" id="btn-sugerir-copy" class="inline-flex items-center gap-1.5 self-start sm:self-auto px-3 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold transition">
-                            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-                            Gerar rascunho
-                        </button>
-                    </div>
-
-                    <div>
-                        <div class="flex items-center justify-between mb-1">
-                            <label class="block text-xs font-bold text-slate-700">Descrição *</label>
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                        <label for="f-descricao" class="block text-xs font-bold text-slate-700">Descrição *</label>
+                        <div class="flex items-center gap-3">
                             <span id="contador-desc" class="text-[11px] font-semibold text-slate-400">0 / 1200</span>
+                            <button type="button" id="btn-sugerir-copy" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold transition">
+                                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                                Gerar rascunho
+                            </button>
                         </div>
-                        <textarea id="f-descricao" rows="4" required maxlength="1200" placeholder="Conte o estado real, se funciona tudo certinho e como combinar a retirada." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500"></textarea>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div class="space-y-2">
+                    <textarea id="f-descricao" rows="4" required maxlength="1200" placeholder="Conte o estado real, se funciona tudo certinho e como combinar a retirada." class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500"></textarea>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        <div class="space-y-2.5">
                             <div class="flex items-center justify-between">
                                 <label class="block text-xs font-bold text-emerald-700">Vem com</label>
                                 <span id="contador-vem" class="text-[11px] font-semibold text-slate-400">0 / 12</span>
                             </div>
                             <div class="flex gap-2">
-                                <input id="inp-vem" type="text" maxlength="50" placeholder="Ex: Cabo USB-C" class="flex-1 px-3 py-2 rounded-xl border border-emerald-200/80 bg-emerald-50/30 text-xs sm:text-sm focus:outline-none focus:border-emerald-500">
-                                <button type="button" id="btn-add-vem" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0">Add</button>
+                                <input id="inp-vem" type="text" maxlength="50" placeholder="Ex: Cabo USB-C" class="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-emerald-200/80 bg-emerald-50/30 text-xs sm:text-sm focus:outline-none focus:border-emerald-500">
+                                <button type="button" id="btn-add-vem" class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0">Add</button>
                             </div>
                             <div id="lista-vem" class="flex flex-wrap gap-1.5"></div>
                         </div>
 
-                        <div class="space-y-2">
+                        <div class="space-y-2.5">
                             <div class="flex items-center justify-between">
                                 <label class="block text-xs font-bold text-slate-500">Não vem</label>
                                 <span id="contador-nao-vem" class="text-[11px] font-semibold text-slate-400">0 / 12</span>
                             </div>
                             <div class="flex gap-2">
-                                <input id="inp-nao-vem" type="text" maxlength="50" placeholder="Ex: Nota fiscal" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/60 text-xs sm:text-sm focus:outline-none focus:border-emerald-500">
-                                <button type="button" id="btn-add-nao-vem" class="px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold shrink-0">Add</button>
+                                <input id="inp-nao-vem" type="text" maxlength="50" placeholder="Ex: Nota fiscal" class="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50/60 text-xs sm:text-sm focus:outline-none focus:border-emerald-500">
+                                <button type="button" id="btn-add-nao-vem" class="px-3.5 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold shrink-0">Add</button>
                             </div>
                             <div id="lista-nao-vem" class="flex flex-wrap gap-1.5"></div>
                         </div>
                     </div>
 
-                    <div class="space-y-3 pt-4 border-t border-slate-100">
+                    <div class="space-y-3 pt-5 border-t border-slate-100">
                         <div class="flex items-center justify-between gap-2">
                             <label class="block text-xs font-bold text-slate-700">Informações técnicas</label>
                             <span id="contador-tech" class="text-[11px] font-semibold text-slate-400">0 / 15</span>
                         </div>
                         <div id="presets-tech" class="flex flex-wrap gap-1.5"></div>
-                        <div class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2">
-                            <input id="inp-tech-label" type="text" maxlength="40" placeholder="Ex: Modelo, Mandril..." class="px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:border-emerald-500">
-                            <input id="inp-tech-valor" type="text" maxlength="80" placeholder="Ex: GSB 650 RE, 13mm" class="px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:border-emerald-500">
-                            <button type="button" id="btn-add-tech" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0">Adicionar</button>
+                        <div class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2.5">
+                            <input id="inp-tech-label" type="text" maxlength="40" placeholder="Ex: Modelo, Mandril..." class="px-3 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:border-emerald-500">
+                            <input id="inp-tech-valor" type="text" maxlength="80" placeholder="Ex: GSB 650 RE, 13mm" class="px-3 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:border-emerald-500">
+                            <button type="button" id="btn-add-tech" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0">Adicionar</button>
                         </div>
                         <div id="lista-tech" class="space-y-1.5"></div>
                     </div>
                 </div>
 
-                <!-- PASSO 4: Fotos, logística e resumo final -->
+                <!-- PASSO 4: Fotos e logística -->
                 <div data-step-panel="4" class="hidden space-y-6 fade-up">
-                    <div class="space-y-1">
-                        <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Fotos, retirada e revisão final</h3>
-                        <p class="text-xs text-slate-500">Fotos nítidas sob luz natural multiplicam os cliques no catálogo.</p>
-                    </div>
-
                     <div class="space-y-2.5">
                         <div class="flex items-center justify-between gap-2">
                             <label class="block text-xs font-bold text-slate-700">Fotos do item (prévia comprimida)</label>
                             <span id="contador-fotos" class="text-[11px] font-semibold text-slate-400">0 / 4</span>
                         </div>
-                        <label for="f-fotos-upload" class="flex flex-col items-center justify-center gap-1.5 p-5 rounded-2xl border-2 border-dashed border-slate-200 hover:border-emerald-400 bg-slate-50/70 hover:bg-emerald-50/40 cursor-pointer transition text-center">
+                        <label for="f-fotos-upload" class="flex flex-col items-center justify-center gap-1.5 p-6 rounded-2xl border-2 border-dashed border-slate-200 hover:border-emerald-400 bg-slate-50/70 hover:bg-emerald-50/40 cursor-pointer transition text-center">
                             <span class="w-10 h-10 rounded-full bg-white shadow-sm border border-slate-200/80 text-emerald-600 flex items-center justify-center">
                                 <i data-lucide="upload-cloud" class="w-5 h-5"></i>
                             </span>
@@ -392,21 +364,19 @@
                             <span class="text-[11px] text-slate-400">Máx. 4 fotos · até 8 MB cada antes de comprimir</span>
                         </label>
                         <input id="f-fotos-upload" type="file" accept="image/*" multiple class="hidden">
-                        <div id="preview-fotos" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+                        <div id="preview-fotos" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
                     </div>
 
-                    <div class="flex flex-wrap gap-3 text-xs font-semibold text-slate-600">
-                        <label class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+                    <div class="flex flex-col sm:flex-row gap-2.5 text-xs font-semibold text-slate-600">
+                        <label class="inline-flex items-center gap-2.5 px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
                             <input id="f-retirada" type="checkbox" checked class="accent-emerald-600">
                             Retirada no local
                         </label>
-                        <label class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+                        <label class="inline-flex items-center gap-2.5 px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
                             <input id="f-entrega" type="checkbox" class="accent-emerald-600">
                             Entrega em SFS
                         </label>
                     </div>
-
-                    <div id="resumo-anuncio" class="rounded-2xl bg-emerald-50/60 border border-emerald-200/70 p-4 text-xs text-slate-700 space-y-1"></div>
                 </div>
 
                 <!-- Navegação entre etapas -->
@@ -474,10 +444,18 @@
 
         const CATEGORIAS_FALLBACK = [
             { id: 'fb-1', nome: 'Eletrônicos', parent_id: null, ordem: 1 },
+            { id: 'fb-1-1', nome: 'TVs e Áudio', parent_id: 'fb-1', ordem: 1 },
+            { id: 'fb-1-2', nome: 'Informática', parent_id: 'fb-1', ordem: 2 },
             { id: 'fb-2', nome: 'Celulares', parent_id: null, ordem: 2 },
+            { id: 'fb-2-1', nome: 'Smartphones', parent_id: 'fb-2', ordem: 1 },
+            { id: 'fb-2-2', nome: 'Acessórios', parent_id: 'fb-2', ordem: 2 },
             { id: 'fb-3', nome: 'Ferramentas', parent_id: null, ordem: 3 },
+            { id: 'fb-3-1', nome: 'Elétricas', parent_id: 'fb-3', ordem: 1 },
+            { id: 'fb-3-2', nome: 'Manuais', parent_id: 'fb-3', ordem: 2 },
             { id: 'fb-4', nome: 'Bebês', parent_id: null, ordem: 4 },
+            { id: 'fb-4-1', nome: 'Carrinhos e Cadeirinhas', parent_id: 'fb-4', ordem: 1 },
             { id: 'fb-5', nome: 'Móveis', parent_id: null, ordem: 5 },
+            { id: 'fb-5-1', nome: 'Sala e Quarto', parent_id: 'fb-5', ordem: 1 },
             { id: 'fb-6', nome: 'Roupas', parent_id: null, ordem: 6 },
             { id: 'fb-7', nome: 'Livros', parent_id: null, ordem: 7 },
             { id: 'fb-8', nome: 'Praia e Esporte', parent_id: null, ordem: 8 },
@@ -655,7 +633,7 @@
                 const placeholder = nivel === 0 ? 'Categoria principal' : `Subcategoria (nível ${nivel + 1})`;
 
                 niveis.push(`
-                    <select data-nivel="${nivel}" class="cat-nivel-select w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-500">
+                    <select data-nivel="${nivel}" class="cat-nivel-select w-full px-3 py-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-500">
                         ${nivel > 0 ? `<option value="">${escapeHtml(placeholder)} (opcional)</option>` : ''}
                         ${opcoes.map((c) => `<option value="${escapeHtml(c.id)}" ${String(c.id) === String(selecionado) ? 'selected' : ''}>${escapeHtml(c.nome)}</option>`).join('')}
                     </select>
@@ -677,7 +655,7 @@
         }
 
         async function carregarCategoriasSupabase() {
-            const cacheKey = 'achados_sfs_categorias_v1';
+            const cacheKey = 'achados_sfs_categorias_v2';
             try {
                 const raw = sessionStorage.getItem(cacheKey);
                 if (raw) {
@@ -740,26 +718,26 @@
             const box = document.getElementById('campos-especificos');
             if (tipo === 'venda') {
                 box.innerHTML = `
-                    <div class="grid grid-cols-2 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">Preço de venda (R$) *</label>
-                            <input id="f-preco" type="text" inputmode="numeric" maxlength="9" required placeholder="0,00" class="input-moeda w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">Preço de venda (R$) *</label>
+                            <input id="f-preco" type="text" inputmode="numeric" maxlength="9" required placeholder="0,00" class="input-moeda w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">Estado</label>
-                            <select id="f-estado" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-500">
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">Estado</label>
+                            <select id="f-estado" class="w-full px-3 py-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-500">
                                 <option value="novo">Novo</option>
                                 <option value="seminovo" selected>Seminovo</option>
                                 <option value="usado">Usado</option>
                             </select>
                         </div>
                     </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">Tempo de uso</label>
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">Tempo de uso</label>
                             <div class="flex gap-2">
-                                <input id="f-tempo-num" type="text" inputmode="numeric" maxlength="2" placeholder="Ex: 6" class="w-24 px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
-                                <select id="f-tempo-unid" class="flex-1 px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-500">
+                                <input id="f-tempo-num" type="text" inputmode="numeric" maxlength="2" placeholder="Ex: 6" class="w-24 px-3 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
+                                <select id="f-tempo-unid" class="flex-1 px-3 py-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-500">
                                     <option value="dias">Dia(s)</option>
                                     <option value="semanas">Semana(s)</option>
                                     <option value="meses" selected>Mês(es)</option>
@@ -767,7 +745,7 @@
                                 </select>
                             </div>
                         </div>
-                        <label class="inline-flex items-center gap-2 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 self-end cursor-pointer">
+                        <label class="inline-flex items-center gap-2.5 px-3.5 py-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 sm:self-end cursor-pointer">
                             <input id="f-troca" type="checkbox" class="accent-emerald-600">
                             Aceita troca
                         </label>
@@ -777,41 +755,41 @@
                 inpTempo.addEventListener('input', () => { inpTempo.value = inpTempo.value.replace(/\D/g, '').slice(0, 2); });
             } else if (tipo === 'aluguel') {
                 box.innerHTML = `
-                    <div class="grid grid-cols-3 gap-2.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">Diária (R$) *</label>
-                            <input id="f-diaria" type="text" inputmode="numeric" maxlength="9" required placeholder="0,00" class="input-moeda w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">Diária (R$) *</label>
+                            <input id="f-diaria" type="text" inputmode="numeric" maxlength="9" required placeholder="0,00" class="input-moeda w-full px-3 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">Fds (R$)</label>
-                            <input id="f-fds" type="text" inputmode="numeric" maxlength="9" placeholder="0,00" class="input-moeda w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">Fds (R$)</label>
+                            <input id="f-fds" type="text" inputmode="numeric" maxlength="9" placeholder="0,00" class="input-moeda w-full px-3 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">Semana (R$)</label>
-                            <input id="f-semanal" type="text" inputmode="numeric" maxlength="9" placeholder="0,00" class="input-moeda w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">Semana (R$)</label>
+                            <input id="f-semanal" type="text" inputmode="numeric" maxlength="9" placeholder="0,00" class="input-moeda w-full px-3 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
                         </div>
                     </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">Caução (R$)</label>
-                            <input id="f-caucao" type="text" inputmode="numeric" maxlength="9" value="100,00" placeholder="0,00" class="input-moeda w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">Caução (R$)</label>
+                            <input id="f-caucao" type="text" inputmode="numeric" maxlength="9" value="100,00" placeholder="0,00" class="input-moeda w-full px-3 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">Horário de retirada</label>
-                            <input id="f-janela" type="text" maxlength="60" placeholder="Ex: Seg a sex após 18h" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">Horário de retirada</label>
+                            <input id="f-janela" type="text" maxlength="60" placeholder="Ex: Seg a sex após 18h" class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
                         </div>
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Regras de locação e devolução</label>
-                        <textarea id="f-regras-locacao" rows="2" maxlength="300" placeholder="Ex: Devolver limpo, no mesmo horário combinado e sem avarias." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500"></textarea>
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5">Regras de locação e devolução</label>
+                        <textarea id="f-regras-locacao" rows="2" maxlength="300" placeholder="Ex: Devolver limpo, no mesmo horário combinado e sem avarias." class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500"></textarea>
                     </div>
                 `;
             } else {
                 box.innerHTML = `
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">Como funciona a retirada</label>
-                            <select id="f-como-retirada" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-500">
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">Como funciona a retirada</label>
+                            <select id="f-como-retirada" class="w-full px-3 py-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-500">
                                 <option value="Retirada no local com agendamento" selected>Retirada no local com agendamento</option>
                                 <option value="Busca por ordem de chegada">Busca por ordem de chegada</option>
                                 <option value="Retirada em ponto de referência em SFS">Retirada em ponto de referência em SFS</option>
@@ -819,59 +797,49 @@
                             </select>
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">Horário de retirada</label>
-                            <input id="f-janela" type="text" maxlength="60" placeholder="Ex: Todos os dias, 14h às 19h" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">Horário de retirada</label>
+                            <input id="f-janela" type="text" maxlength="60" placeholder="Ex: Todos os dias, 14h às 19h" class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
                         </div>
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Prioridade</label>
-                        <input id="f-criterio" type="text" maxlength="80" placeholder="Ex: Famílias / quem buscar primeiro" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5">Prioridade</label>
+                        <input id="f-criterio" type="text" maxlength="80" placeholder="Ex: Famílias / quem buscar primeiro" class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
                     </div>
                 `;
             }
             aplicarMascarasMoeda();
         }
 
-        function atualizarResumo() {
-            const box = document.getElementById('resumo-anuncio');
-            if (!box) return;
-            const nome = document.getElementById('f-nome').value.trim() || 'Sem título';
-            const bairro = document.getElementById('f-bairro').value;
-            const cat = obterCategoriaSelecionada().categoria;
-            const qual = document.getElementById('f-qualidade').value;
-            const slug = gerarSlugBase(nome);
-
-            let precoTexto = '';
-            if (tipoAtual === 'venda') {
-                const preco = document.getElementById('f-preco')?.value || '0,00';
-                precoTexto = `R$ ${preco}`;
-            } else if (tipoAtual === 'aluguel') {
-                const diaria = document.getElementById('f-diaria')?.value || '0,00';
-                precoTexto = `R$ ${diaria}/dia`;
-            } else {
-                precoTexto = 'Gratuito (Doação)';
-            }
-
-            box.innerHTML = `
-                <p class="font-extrabold text-emerald-950">${escapeHtml(nome)} · <span class="text-emerald-700">${escapeHtml(precoTexto)}</span></p>
-                <p>Categoria: <strong>${escapeHtml(cat)}</strong> · Bairro: <strong>${escapeHtml(bairro)}</strong> · Conservação: <strong>${escapeHtml(qual)}%</strong></p>
-                <p class="text-[11px] text-slate-500">URL final: /${escapeHtml(slug)}</p>
-            `;
-        }
-
         function irParaEtapa(step) {
             etapaAtual = Math.max(1, Math.min(TOTAL_ETAPAS, step));
+            const indicador = document.getElementById('indicador-etapa-topo');
+            if (indicador) {
+                indicador.textContent = `Passo ${etapaAtual} de ${TOTAL_ETAPAS}`;
+                indicador.classList.remove('hidden');
+            }
+
             document.querySelectorAll('[data-step-panel]').forEach((panel) => {
                 panel.classList.toggle('hidden', Number(panel.dataset.stepPanel) !== etapaAtual);
             });
             document.querySelectorAll('.step-pill').forEach((pill) => {
                 const s = Number(pill.dataset.step);
-                const bar = pill.querySelector('.step-bar');
-                const label = pill.querySelector('span');
+                const num = pill.querySelector('.step-num');
                 const ativo = s === etapaAtual;
                 const concluido = s < etapaAtual;
-                label.className = `text-[10px] font-extrabold uppercase tracking-wide ${ativo ? 'text-emerald-700' : concluido ? 'text-slate-700' : 'text-slate-400'}`;
-                bar.className = `w-full h-1.5 rounded-full step-bar ${ativo ? 'bg-emerald-600' : concluido ? 'bg-emerald-300' : 'bg-slate-200'}`;
+                pill.className = `step-pill shrink-0 sm:shrink flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold transition whitespace-nowrap ${
+                    ativo
+                        ? 'bg-emerald-600 text-white shadow-xs'
+                        : concluido
+                            ? 'bg-emerald-50 text-emerald-800 border border-emerald-200/80'
+                            : 'bg-slate-50 text-slate-500 border border-slate-200/70'
+                }`;
+                num.className = `w-5 h-5 rounded-full text-[11px] font-extrabold flex items-center justify-center step-num ${
+                    ativo
+                        ? 'bg-white text-emerald-700'
+                        : concluido
+                            ? 'bg-emerald-600 text-white'
+                            : 'bg-slate-200 text-slate-600'
+                }`;
             });
 
             document.getElementById('btn-voltar-etapa').classList.toggle('invisible', etapaAtual === 1);
@@ -879,7 +847,6 @@
             document.getElementById('btn-proxima-etapa').classList.toggle('hidden', isUltima);
             document.getElementById('btn-publicar').classList.toggle('hidden', !isUltima);
 
-            if (isUltima) atualizarResumo();
             renderIconsSafe();
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
@@ -953,16 +920,14 @@
         document.getElementById('btn-trocar-tipo').addEventListener('click', () => {
             document.getElementById('tela-form').classList.add('hidden');
             document.getElementById('tela-escolha').classList.remove('hidden');
+            document.getElementById('indicador-etapa-topo').classList.add('hidden');
         });
 
-        // Inputs & listas
         const inputNome = document.getElementById('f-nome');
         inputNome.addEventListener('input', () => {
-            const pos = inputNome.selectionStart;
-            inputNome.value = inputNome.value.slice(0, MAX_TITULO).toUpperCase();
+            if (inputNome.value.length > MAX_TITULO) inputNome.value = inputNome.value.slice(0, MAX_TITULO);
             document.getElementById('contador-nome').textContent = `${inputNome.value.length} / ${MAX_TITULO}`;
             atualizarPreviaSlug();
-            try { inputNome.setSelectionRange(pos, pos); } catch (_) {}
         });
 
         const inputDesc = document.getElementById('f-descricao');
@@ -1126,7 +1091,7 @@
             btn.textContent = 'Publicando...';
 
             try {
-                const nome = document.getElementById('f-nome').value.trim().slice(0, MAX_TITULO).toUpperCase();
+                const nome = document.getElementById('f-nome').value.trim().slice(0, MAX_TITULO);
                 const bairro = document.getElementById('f-bairro').value;
                 const slug = await gerarSlugUnico(nome);
                 const qualidade = Math.max(0, Math.min(100, Number(document.getElementById('f-qualidade').value) || 0));
