@@ -256,6 +256,22 @@
                 .replace(/"/g, '&quot;');
         }
 
+        function gerarSlugBase(texto = '', maxLen = 36) {
+            const base = String(texto)
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase()
+                .replace(/[^a-z0-9\s-]/g, '')
+                .trim()
+                .replace(/\s+/g, '-')
+                .replace(/-+/g, '-')
+                .replace(/^-+|-+$/g, '');
+
+            if (!base || base.length <= maxLen) return base || 'anuncio';
+            const cortado = base.slice(0, maxLen);
+            return cortado.includes('-') ? cortado.slice(0, cortado.lastIndexOf('-')) : cortado;
+        }
+
         function formatarPreco(item) {
             if (item.tipo === 'venda') {
                 const v = Number(item.preco_venda || 0);
@@ -323,7 +339,7 @@
             elLista.innerHTML = filtrados.map((item) => {
                 const ativo = item.ativo !== false;
                 const capa = obterCapa(item);
-                const urlVer = `/anuncio.html?id=${encodeURIComponent(item.slug || item.id)}`;
+                const urlVer = `/anuncio.html?id=${encodeURIComponent(item.id)}`;
                 const badgeTipo = item.tipo === 'venda'
                     ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                     : item.tipo === 'aluguel'
@@ -360,19 +376,19 @@
                             <a href="${urlVer}" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 inline-flex items-center gap-1">
                                 <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Ver
                             </a>
-                            <button type="button" data-acao="editar" data-id="${item.id}" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-xs font-bold text-emerald-700 inline-flex items-center gap-1">
+                            <button type="button" data-acao="editar" data-id="${escaparHtml(item.id)}" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-xs font-bold text-emerald-700 inline-flex items-center gap-1">
                                 <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Editar
                             </button>
-                            <button type="button" data-acao="toggle" data-id="${item.id}" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-xs font-bold text-amber-800 inline-flex items-center gap-1">
+                            <button type="button" data-acao="toggle" data-id="${escaparHtml(item.id)}" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-xs font-bold text-amber-800 inline-flex items-center gap-1">
                                 <i data-lucide="${ativo ? 'pause' : 'play'}" class="w-3.5 h-3.5"></i> ${ativo ? 'Pausar' : 'Ativar'}
                             </button>
-                            <button type="button" data-acao="renovar" data-id="${item.id}" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 inline-flex items-center gap-1">
+                            <button type="button" data-acao="renovar" data-id="${escaparHtml(item.id)}" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 inline-flex items-center gap-1">
                                 <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Renovar
                             </button>
-                            <button type="button" data-acao="duplicar" data-id="${item.id}" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 inline-flex items-center gap-1">
+                            <button type="button" data-acao="duplicar" data-id="${escaparHtml(item.id)}" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 inline-flex items-center gap-1">
                                 <i data-lucide="copy" class="w-3.5 h-3.5"></i> Duplicar
                             </button>
-                            <button type="button" data-acao="excluir" data-id="${item.id}" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-xs font-bold text-rose-700 inline-flex items-center gap-1">
+                            <button type="button" data-acao="excluir" data-id="${escaparHtml(item.id)}" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-xs font-bold text-rose-700 inline-flex items-center gap-1">
                                 <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Excluir
                             </button>
                         </div>
@@ -525,16 +541,17 @@
             }
 
             if (acao === 'duplicar') {
-                const sufixo = Date.now().toString().slice(-4);
-                const slugBase = `${item.slug || 'anuncio'}-copia-${sufixo}`;
+                const novoId = crypto.randomUUID();
+                const slugUnico = `${gerarSlugBase(item.slug || item.nome, 36)}-${novoId.slice(0, 8)}`;
                 const baseNome = String(item.nome || 'Anúncio').slice(0, 51);
                 const copia = {
+                    id: novoId,
                     user_id: usuarioAtual.id,
                     autor_nome: item.autor_nome || 'Anunciante',
                     whatsapp: item.whatsapp || '',
                     tipo: item.tipo,
                     nome: `${baseNome} (cópia)`,
-                    slug: slugBase,
+                    slug: slugUnico,
                     categoria: item.categoria,
                     subcategoria: item.subcategoria ?? null,
                     categoria_id: item.categoria_id ?? null,
