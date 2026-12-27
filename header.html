@@ -718,7 +718,8 @@
 
         // 4. Revalidar ao voltar pelo histórico ou focar a aba
         window.addEventListener('pageshow', () => {
-            sb?.auth.getSession().then(({ data: { session } }) => {
+            const client = obterSupabaseHeader();
+            client?.auth.getSession().then(({ data: { session } }) => {
                 sincronizarUsuario(session?.user || null, false);
             }).catch(() => {});
         });
@@ -726,7 +727,8 @@
         menuBtnSair?.addEventListener('click', async () => {
             try { sessionStorage.removeItem('sfs_header_html_v2'); } catch (_) {}
             cancelarRealtimeNotificacoes();
-            if (sb) await sb.auth.signOut();
+            const client = obterSupabaseHeader();
+            if (client) await client.auth.signOut();
             sincronizarUsuario(null, true);
             window.location.replace('/login.html');
         });
@@ -888,9 +890,11 @@
                 return;
             }
 
-            if (!sb) return;
+            const client = obterSupabaseHeader();
+            if (!client) return;
+
             try {
-                const { data, error } = await sb.rpc('buscar_anuncios_inteligente', {
+                const { data, error } = await client.rpc('buscar_anuncios_inteligente', {
                     termo,
                     bairro_usuario: '',
                     limite: 6
