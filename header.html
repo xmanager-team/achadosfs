@@ -503,6 +503,9 @@
         const menuAuthLink = document.getElementById('sfs-menu-auth-link');
         const menuBtnSair = document.getElementById('sfs-menu-btn-sair');
 
+        let realtimeNotifCanal = null;
+        let realtimeUserId = null;
+
         const ICONE_PERFIL_PADRAO = `
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
@@ -549,6 +552,73 @@
             }
         }
 
+        // Badge de notificações via Supabase + Realtime
+        window.setSfsHeaderBadges = function ({ mensagens, notificacoes } = {}) {
+            if (typeof mensagens === 'number') {
+                const bMsg = document.getElementById('sfs-badge-msg');
+                if (bMsg) {
+                    bMsg.textContent = mensagens > 99 ? '99+' : String(mensagens);
+                    bMsg.classList.toggle('hidden', mensagens <= 0);
+                }
+            }
+            if (typeof notificacoes === 'number') {
+                const bNotif = document.getElementById('sfs-badge-notif');
+                if (bNotif) {
+                    bNotif.textContent = notificacoes > 99 ? '99+' : String(notificacoes);
+                    bNotif.classList.toggle('hidden', notificacoes <= 0);
+                }
+            }
+        };
+
+        async function atualizarBadgeNotificacoes(userId) {
+            const sb = obterSupabaseHeader();
+            if (!sb || !userId) {
+                window.setSfsHeaderBadges({ notificacoes: 0 });
+                return;
+            }
+            try {
+                const { count, error } = await sb
+                    .from('notificacoes')
+                    .select('id', { count: 'exact', head: true })
+                    .eq('user_id', userId)
+                    .eq('lida', false);
+                if (!error) {
+                    window.setSfsHeaderBadges({ notificacoes: Number(count || 0) });
+                }
+            } catch (_) {}
+        }
+
+        function cancelarRealtimeNotificacoes() {
+            const sb = obterSupabaseHeader();
+            if (sb && realtimeNotifCanal) {
+                try { sb.removeChannel(realtimeNotifCanal); } catch (_) {}
+            }
+            realtimeNotifCanal = null;
+            realtimeUserId = null;
+        }
+
+        function assinarRealtimeNotificacoes(userId) {
+            const sb = obterSupabaseHeader();
+            if (!sb || !userId) return;
+            if (realtimeNotifCanal && realtimeUserId === userId) return;
+
+            cancelarRealtimeNotificacoes();
+            realtimeUserId = userId;
+            realtimeNotifCanal = sb
+                .channel(`sfs-notif-badge-${userId}`)
+                .on(
+                    'postgres_changes',
+                    {
+                        event: '*',
+                        schema: 'public',
+                        table: 'notificacoes',
+                        filter: `user_id=eq.${userId}`
+                    },
+                    () => { atualizarBadgeNotificacoes(userId); }
+                )
+                .subscribe();
+        }
+
         // Estado de Login (Foto real / Inicial do nome / Entrar vs Sair em vermelho)
         function aplicarEstadoAuth(user) {
             if (user) {
@@ -578,7 +648,13 @@
                 if (linkAnunciar) linkAnunciar.href = '/anunciar.html';
                 if (menuAuthLink) menuAuthLink.style.display = 'none';
                 if (menuBtnSair) menuBtnSair.style.display = 'block';
+
+                atualizarBadgeNotificacoes(user.id);
+                assinarRealtimeNotificacoes(user.id);
             } else {
+                cancelarRealtimeNotificacoes();
+                window.setSfsHeaderBadges({ mensagens: 0, notificacoes: 0 });
+
                 if (linkConta) {
                     linkConta.href = LOGIN_CONTA_URL;
                     linkConta.title = 'Entrar / Conta';
@@ -649,6 +725,7 @@
 
         menuBtnSair?.addEventListener('click', async () => {
             try { sessionStorage.removeItem('sfs_header_html_v2'); } catch (_) {}
+            cancelarRealtimeNotificacoes();
             if (sb) await sb.auth.signOut();
             sincronizarUsuario(null, true);
             window.location.replace('/login.html');
@@ -785,7 +862,7 @@
 
             html += `<div class="sfs-sd-titulo"><span>Anúncios encontrados</span></div>`;
             html += itens.slice(0, 4).map((item) => `
-                <a class="sfs-sd-item" href="/anuncio.html?id=${encodeURIComponent(item.slug || item.id)}">
+                <a class="sfs-sd-item" href="/anuncio.html?id=${encodeURIComponent(item.id)}">
                     <span class="sfs-sd-thumb">${escapar((item.nome || 'A').slice(0, 2).toUpperCase())}</span>
                     <span>
                         ${escapar(item.nome || 'Anúncio')}
@@ -843,19 +920,6 @@
                 salvarHistorico(buscaInput.value);
             });
         }
-
-        window.setSfsHeaderBadges = function ({ mensagens = 0, notificacoes = 0 } = {}) {
-            const bMsg = document.getElementById('sfs-badge-msg');
-            const bNotif = document.getElementById('sfs-badge-notif');
-            if (bMsg) {
-                bMsg.textContent = String(mensagens);
-                bMsg.classList.toggle('hidden', mensagens <= 0);
-            }
-            if (bNotif) {
-                bNotif.textContent = String(notificacoes);
-                bNotif.classList.toggle('hidden', notificacoes <= 0);
-            }
-        };
 
         document.dispatchEvent(new CustomEvent('sfs:header-ready'));
     })();
