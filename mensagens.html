@@ -150,10 +150,14 @@
                             >
                                 <i data-lucide="arrow-left" class="w-4 h-4"></i>
                             </button>
-                            <div id="chat-avatar" class="relative w-12 h-12 shrink-0"></div>
+                            <a id="chat-avatar-link" href="/vendedor.html" class="relative w-12 h-12 shrink-0 hover:opacity-90 transition" title="Ver perfil do vendedor">
+                                <div id="chat-avatar" class="relative w-12 h-12 shrink-0"></div>
+                            </a>
                             <div class="min-w-0">
                                 <div class="flex items-center gap-1.5">
-                                    <h2 id="chat-nome" class="text-sm font-extrabold text-slate-900 truncate">Vendedor</h2>
+                                    <a id="chat-nome-link" href="/vendedor.html" class="text-sm font-extrabold text-slate-900 hover:text-emerald-700 hover:underline truncate" title="Ver perfil do vendedor">
+                                        Vendedor
+                                    </a>
                                     <span id="chat-selo-verificado" class="hidden text-emerald-600 shrink-0" title="Perfil verificado">
                                         <i data-lucide="badge-check" class="w-4 h-4"></i>
                                     </span>
@@ -363,6 +367,12 @@
             return '/';
         }
 
+        function montarUrlVendedor(c) {
+            if (c?.outro_id) return `/vendedor.html?id=${encodeURIComponent(c.outro_id)}`;
+            if (c?.outro_nome) return `/vendedor.html?autor=${encodeURIComponent(c.outro_nome)}`;
+            return '/vendedor.html';
+        }
+
         function renderAvatarDuplo(c, tamanho = 'md') {
             const box = tamanho === 'lg' ? 'w-12 h-12 rounded-2xl' : 'w-11 h-11 rounded-2xl';
             const mini = tamanho === 'lg'
@@ -546,10 +556,18 @@
                 history.pushState({ conversaId: id }, '', url.toString());
             }
 
+            const urlVendedor = montarUrlVendedor(conv);
+            const avatarLink = document.getElementById('chat-avatar-link');
+            const nomeLink = document.getElementById('chat-nome-link');
+            if (avatarLink) avatarLink.href = urlVendedor;
+            if (nomeLink) {
+                nomeLink.href = urlVendedor;
+                nomeLink.textContent = conv.outro_nome || 'Vendedor';
+            }
+
             const avatarEl = document.getElementById('chat-avatar');
             avatarEl.innerHTML = renderAvatarDuplo(conv, 'lg');
 
-            document.getElementById('chat-nome').textContent = conv.outro_nome || 'Vendedor';
             document.getElementById('chat-selo-verificado').classList.toggle('hidden', !conv.outro_verificado);
 
             const linkAnuncio = document.getElementById('chat-anuncio-link');
@@ -761,6 +779,7 @@
                     anuncio_titulo: 'Furadeira de Impacto Bosch GSB 13 RE',
                     anuncio_foto: '',
                     anuncio_url: '/furadeira-de-impacto-bosch-gsb-13-re',
+                    outro_id: 'outro',
                     outro_nome: 'Lucas SFS',
                     outro_avatar: '',
                     outro_whatsapp: '47999990001',
