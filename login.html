@@ -8,8 +8,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous"></script>
+    <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
@@ -64,12 +64,11 @@
     </script>
 
     <!-- Área principal split-screen -->
-    <main class="relative z-10 flex-1 w-full max-w-[1120px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-10 flex items-center">
-        <div class="w-full grid grid-cols-1 lg:grid-cols-12 bg-white rounded-[28px] border border-slate-200/70 shadow-2xl shadow-emerald-950/10 overflow-hidden">
+    <main class="relative z-10 flex-1 w-full max-w-[1120px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-10 lg:py-10 flex items-start lg:items-center">
+        <div class="w-full my-auto grid grid-cols-1 lg:grid-cols-12 bg-white rounded-[28px] border border-slate-200/70 shadow-2xl shadow-emerald-950/10 overflow-hidden">
 
-            <!-- LADO ESQUERDO: PAINEL VERDE (estilo do print, cor do site) -->
+            <!-- LADO ESQUERDO: PAINEL VERDE -->
             <aside class="hidden lg:flex lg:col-span-6 relative sfs-hero-panel p-10 xl:p-12 text-white flex-col justify-between overflow-hidden">
-                <!-- Ondas sutis no fundo -->
                 <svg class="absolute inset-0 w-full h-full opacity-[0.14] pointer-events-none" viewBox="0 0 600 720" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
                     <path d="M260 -40C310 90 430 100 500 200C570 300 520 430 620 510" stroke="#A7F3D0" stroke-width="1.5"/>
                     <path d="M210 -40C270 110 400 130 470 230C540 330 490 460 610 550" stroke="#A7F3D0" stroke-width="1.5"/>
@@ -95,7 +94,6 @@
                     </div>
                 </div>
 
-                <!-- 3 cards translúcidos (legibilidade reforçada) -->
                 <div class="relative z-10 space-y-3.5 mt-10">
                     <div class="sfs-feature-card rounded-2xl p-4 flex items-center gap-4">
                         <span class="w-11 h-11 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
@@ -322,6 +320,32 @@
                 : 'px-4 py-3 rounded-xl text-xs font-semibold bg-emerald-50 border border-emerald-200 text-emerald-700';
         }
 
+        function carregarScriptFallback(urls) {
+            return new Promise((resolve) => {
+                if (window.supabase && typeof window.supabase.createClient === 'function') {
+                    resolve(true);
+                    return;
+                }
+                let idx = 0;
+                const tentar = () => {
+                    if (idx >= urls.length) {
+                        resolve(false);
+                        return;
+                    }
+                    const s = document.createElement('script');
+                    s.src = urls[idx++];
+                    s.async = true;
+                    s.onload = () => {
+                        if (window.supabase && typeof window.supabase.createClient === 'function') resolve(true);
+                        else tentar();
+                    };
+                    s.onerror = tentar;
+                    document.head.appendChild(s);
+                };
+                tentar();
+            });
+        }
+
         function obterSupabase() {
             if (!window.supabase || typeof window.supabase.createClient !== 'function') {
                 return null;
@@ -383,21 +407,30 @@
             input.type = input.type === 'password' ? 'text' : 'password';
         });
 
-        const sb = obterSupabase();
-        if (!sb) {
-            mostrarFeedback('Erro ao carregar o serviço de login. Recarregue a página (Ctrl+Shift+R).', 'erro');
-        } else {
+        async function iniciarAuth() {
+            const ok = await carregarScriptFallback([
+                'https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js',
+                'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js'
+            ]);
+            const sb = ok ? obterSupabase() : null;
+            if (!sb) {
+                mostrarFeedback('Erro ao carregar o serviço de login. Se o bloqueio persistir, sirva o supabase-js no seu Worker.', 'erro');
+                return;
+            }
+
             sb.auth.onAuthStateChange((event, session) => {
                 if (session?.user && event === 'SIGNED_IN') {
                     irParaDestino();
                 }
             });
 
-            (async () => {
+            try {
                 const { data: { session } } = await sb.auth.getSession();
                 if (session?.user) irParaDestino();
-            })();
+            } catch (_) {}
         }
+
+        iniciarAuth();
 
         // Login com Google
         btnGoogle.addEventListener('click', async () => {
