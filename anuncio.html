@@ -304,7 +304,7 @@
                 <svg class="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true">
                     <path fill="#4285F4" d="M23.49 12.27c0-.82-.07-1.64-.22-2.44H12v4.62h6.45c-.28 1.5-1.13 2.77-2.4 3.62v3h3.88c2.27-2.09 3.56-5.17 3.56-8.8z"/>
                     <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.88-3c-1.07.72-2.45 1.15-4.05 1.15-3.12 0-5.77-2.11-6.71-4.95H1.28v3.1C3.25 21.3 7.31 24 12 24z"/>
-                    <path fill="#FBBC05" d="M5.29 14.29A7.2 7.2 0 0 1 4.91 12c0-.8.14-1.57.38-2.29V6.61H1.28A11.99 11.99 0 0 0 0 12c0 1.93.46 3.76 1.28 5.39l4.01-3.1z"/>
+                    <path fill="#FBBC05" d="M5.29 14.29A7.2 0 0 1 4.91 12c0-.8.14-1.57.38-2.29V6.61H1.28A11.99 11.99 0 0 0 0 12c0 1.93.46 3.76 1.28 5.39l4.01-3.1z"/>
                     <path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0 7.31 0 3.25 2.7 1.28 6.61l4.01 3.1c.94-2.84 3.59-4.95 6.71-4.95z"/>
                 </svg>
                 Continuar com Google
@@ -381,6 +381,7 @@
             const SUPABASE_URL = 'https://mxwitquvienajhenbalu.supabase.co';
             const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_wx-CwiU_Fjt0_cui7ovtKw_mOOHn52m';
             const LIMITE_MESES_ANUNCIO = 3;
+            const MSGS_ENVIADAS_KEY = 'achados_sfs_msgs_enviadas_v1';
 
             const CONFIG_CONTATO_PADRAO = {
                 exigir_login_contato: true
@@ -397,6 +398,8 @@
 
             const sb = obterSupabase();
             let usuarioAtual = null;
+            let jaEnviouMensagem = false;
+            let forcarFormularioContato = false;
 
             async function atualizarSessaoAtual() {
                 if (!sb) return null;
@@ -407,6 +410,52 @@
                     usuarioAtual = null;
                 }
                 return usuarioAtual;
+            }
+
+            function lerMapaMsgsEnviadas() {
+                try {
+                    const raw = localStorage.getItem(MSGS_ENVIADAS_KEY);
+                    const parsed = raw ? JSON.parse(raw) : {};
+                    return parsed && typeof parsed === 'object' ? parsed : {};
+                } catch (_) {
+                    return {};
+                }
+            }
+
+            function registrarMensagemEnviada(anuncioId, canal = 'chat') {
+                if (!anuncioId) return;
+                const mapa = lerMapaMsgsEnviadas();
+                mapa[String(anuncioId)] = { canal, enviadoEm: Date.now() };
+                try {
+                    localStorage.setItem(MSGS_ENVIADAS_KEY, JSON.stringify(mapa));
+                } catch (_) {}
+                jaEnviouMensagem = true;
+            }
+
+            function temRascunhoOuRegistroLocal(anuncioId) {
+                if (!anuncioId) return false;
+                const mapa = lerMapaMsgsEnviadas();
+                if (mapa[String(anuncioId)]) return true;
+                try {
+                    return Boolean(sessionStorage.getItem(`sfs_chat_draft_${anuncioId}`));
+                } catch (_) {
+                    return false;
+                }
+            }
+
+            async function verificarMensagemExistente(anuncioId) {
+                if (temRascunhoOuRegistroLocal(anuncioId)) return true;
+                if (!sb || !usuarioAtual?.id || !anuncioId) return false;
+                try {
+                    const { data, error } = await sb
+                        .from('mensagens')
+                        .select('id')
+                        .eq('anuncio_id', anuncioId)
+                        .eq('remetente_id', usuarioAtual.id)
+                        .limit(1);
+                    if (!error && Array.isArray(data) && data.length > 0) return true;
+                } catch (_) {}
+                return false;
             }
 
             const modalLogin = document.getElementById('modal-login-rapido');
@@ -888,6 +937,8 @@
                     return;
                 }
 
+                forcarFormularioContato = false;
+                jaEnviouMensagem = await verificarMensagemExistente(p.id);
                 renderizarPagina();
             }
 
@@ -1162,6 +1213,41 @@
             }
 
             function gerarBlocoMensagem(item, precoTexto) {
+                if (jaEnviouMensagem && !forcarFormularioContato) {
+                    const urlChat = `/mensagens.html?anuncio=${encodeURIComponent(item.id)}`;
+                    return `
+                        <div id="bloco-contato-anuncio" class="rounded-2xl border border-emerald-200/80 bg-emerald-50/55 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+                            <div class="flex items-start gap-3 min-w-0">
+                                <span class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+                                    <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                                </span>
+                                <div class="min-w-0 space-y-0.5">
+                                    <p class="text-xs font-extrabold uppercase tracking-wider text-emerald-900">Mensagem enviada</p>
+                                    <p class="text-xs sm:text-sm text-slate-600 leading-snug">
+                                        Você já iniciou conversa com <strong class="text-slate-900">${item.vendedor.nome}</strong> sobre este anúncio.
+                                    </p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0 flex-wrap">
+                                <a
+                                    href="${urlChat}"
+                                    class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition active:scale-95"
+                                >
+                                    <i data-lucide="messages-square" class="w-4 h-4"></i>
+                                    Abrir conversa
+                                </a>
+                                <button
+                                    type="button"
+                                    id="btn-reabrir-contato"
+                                    class="inline-flex items-center justify-center px-3 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-600 text-xs font-semibold transition active:scale-95"
+                                >
+                                    Nova mensagem
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }
+
                 const cfg = configDoTipo(item.tipo);
                 const msgPadrao = cfg.msgPadrao(item, precoTexto, obterPlanoAtivo(item));
                 const vaiParaWhatsapp = Boolean(item.permite_whatsapp);
@@ -1182,7 +1268,7 @@
                 `).join('');
 
                 return `
-                    <div class="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 sm:p-5 space-y-3.5">
+                    <div id="bloco-contato-anuncio" class="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 sm:p-5 space-y-3.5">
                         <div class="flex items-center justify-between gap-2">
                             <p class="text-xs font-extrabold uppercase tracking-wider text-slate-800">${cfg.tituloNegociar}</p>
                             <span class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500">
@@ -1414,6 +1500,69 @@
                 document.getElementById('rec-next').onclick = () => slider.scrollBy({ left: passo(), behavior: 'smooth' });
             }
 
+            function ligarEventosContato(cfg) {
+                document.querySelectorAll('.chip-msg-pronta').forEach((chip) => {
+                    chip.addEventListener('click', () => {
+                        const campo = document.getElementById('campo-msg-contato');
+                        if (!campo) return;
+                        campo.value = chip.dataset.msg;
+                        campo.focus();
+                    });
+                });
+
+                document.getElementById('btn-reabrir-contato')?.addEventListener('click', () => {
+                    forcarFormularioContato = true;
+                    const slotContato = document.getElementById('bloco-contato-anuncio');
+                    if (slotContato) {
+                        slotContato.outerHTML = gerarBlocoMensagem(p, formatarPrecoPrincipal(p));
+                        renderIconsSafe();
+                        ligarEventosContato(cfg);
+                    }
+                });
+
+                // Envio: WhatsApp se o vendedor permitir; senão, rascunho em sessionStorage + chat no app
+                document.getElementById('btn-enviar-contato')?.addEventListener('click', async () => {
+                    const campo = document.getElementById('campo-msg-contato');
+                    const texto = (campo?.value || '').trim() || cfg.msgPadrao(p, formatarPrecoPrincipal(p), obterPlanoAtivo(p));
+
+                    if (p.permite_whatsapp && p.whatsapp) {
+                        registrarMensagemEnviada(p.id, 'whatsapp');
+                        const url = `https://wa.me/${p.whatsapp}?text=${encodeURIComponent(texto)}`;
+                        window.open(url, '_blank', 'noopener,noreferrer');
+                        const slotContato = document.getElementById('bloco-contato-anuncio');
+                        if (slotContato) {
+                            forcarFormularioContato = false;
+                            slotContato.outerHTML = gerarBlocoMensagem(p, formatarPrecoPrincipal(p));
+                            renderIconsSafe();
+                            ligarEventosContato(cfg);
+                        }
+                        return;
+                    }
+
+                    const draftKey = `sfs_chat_draft_${p.id}`;
+                    try {
+                        sessionStorage.setItem(draftKey, JSON.stringify({
+                            anuncioId: p.id,
+                            anuncioNome: p.nome,
+                            anuncioSlug: p.slug,
+                            vendedorId: p.user_id,
+                            mensagem: texto,
+                            criadoEm: Date.now()
+                        }));
+                    } catch (_) {}
+
+                    const urlChat = `/mensagens.html?anuncio=${encodeURIComponent(p.id)}&draft=${encodeURIComponent(draftKey)}`;
+
+                    if (p.exigir_login_contato) {
+                        const user = await exigirLogin('enviar mensagem ao anunciante');
+                        if (!user) return;
+                    }
+
+                    registrarMensagemEnviada(p.id, 'chat');
+                    window.location.href = urlChat;
+                });
+            }
+
             function renderizarPagina() {
                 fotoAtual = 0;
                 planoAluguelAtual = 'diaria';
@@ -1518,47 +1667,7 @@
                 document.getElementById('foto-principal')?.addEventListener('click', abrirLightbox);
                 document.getElementById('btn-zoom')?.addEventListener('click', abrirLightbox);
 
-                document.querySelectorAll('.chip-msg-pronta').forEach((chip) => {
-                    chip.addEventListener('click', () => {
-                        const campo = document.getElementById('campo-msg-contato');
-                        if (!campo) return;
-                        campo.value = chip.dataset.msg;
-                        campo.focus();
-                    });
-                });
-
-                // Envio: WhatsApp se o vendedor permitir; senão, rascunho em sessionStorage + chat no app
-                document.getElementById('btn-enviar-contato')?.addEventListener('click', async () => {
-                    const campo = document.getElementById('campo-msg-contato');
-                    const texto = (campo?.value || '').trim() || cfg.msgPadrao(p, formatarPrecoPrincipal(p), obterPlanoAtivo(p));
-
-                    if (p.permite_whatsapp && p.whatsapp) {
-                        const url = `https://wa.me/${p.whatsapp}?text=${encodeURIComponent(texto)}`;
-                        window.open(url, '_blank', 'noopener,noreferrer');
-                        return;
-                    }
-
-                    const draftKey = `sfs_chat_draft_${p.id}`;
-                    try {
-                        sessionStorage.setItem(draftKey, JSON.stringify({
-                            anuncioId: p.id,
-                            anuncioNome: p.nome,
-                            anuncioSlug: p.slug,
-                            vendedorId: p.user_id,
-                            mensagem: texto,
-                            criadoEm: Date.now()
-                        }));
-                    } catch (_) {}
-
-                    const urlChat = `/mensagens.html?anuncio=${encodeURIComponent(p.id)}&draft=${encodeURIComponent(draftKey)}`;
-
-                    if (p.exigir_login_contato) {
-                        const user = await exigirLogin('enviar mensagem ao anunciante');
-                        if (!user) return;
-                    }
-
-                    window.location.href = urlChat;
-                });
+                ligarEventosContato(cfg);
 
                 document.querySelectorAll('.accordion-trigger').forEach((btn) => {
                     btn.addEventListener('click', () => btn.closest('.accordion-item').classList.toggle('aberto'));
