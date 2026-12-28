@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vendedor — Achados SFS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .card-anuncio {
+            transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+        .card-anuncio:hover {
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-[#f4f8f6] text-slate-800 antialiased flex flex-col">
+
+    <!-- Header compartilhado -->
+    <div id="header-slot" class="min-h-[65px] bg-white border-b border-slate-200/70"></div>
+    <script>
+        (async () => {
+            if (window.__sfsHeaderMontado) return;
+            window.__sfsHeaderMontado = true;
+
+            const slot = document.getElementById('header-slot');
+            if (!slot) return;
+            const CACHE_KEY = 'sfs_header_html_v3';
+
+            function montar(html) {
+                if (document.querySelector('.sfs-header')) return;
+                if (!html || !html.includes('sfs-header')) return;
+                const tpl = document.createElement('template');
+                tpl.innerHTML = html;
+                const scripts = [...tpl.content.querySelectorAll('script')];
+                slot.replaceWith(tpl.content);
+                scripts.forEach((oldScript) => {
+                    const s = document.createElement('script');
+                    s.textContent = oldScript.textContent;
+                    document.body.appendChild(s);
+                });
+            }
+
+            try {
+                const cached = sessionStorage.getItem(CACHE_KEY);
+                if (cached) montar(cached);
+            } catch (_) {}
+
+            try {
+                const res = await fetch('/header.html', { cache: 'no-cache' });
+                if (!res.ok) return;
+                const html = await res.text();
+                if (!html.includes('sfs-header')) return;
+                try { sessionStorage.setItem(CACHE_KEY, html); } catch (_) {}
+                montar(html);
+            } catch (_) {}
+        })();
+    </script>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 translate-y-4 opacity-0 pointer-events-none bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl transition-all duration-200 z-50"></div>
+
+    <main class="flex-1 w-full max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 space-y-6">
+        <!-- Barra superior -->
+        <div class="flex items-center justify-between gap-3">
+            <a href="/" class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-700 hover:text-emerald-700 bg-white border border-slate-200/80 px-3.5 py-2 rounded-xl shadow-2xs transition">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                Voltar ao catálogo
+            </a>
+
+            <button type="button" id="btn-compartilhar-perfil" class="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-white hover:bg-emerald-50 border border-slate-200/80 text-xs font-bold text-slate-700 hover:text-emerald-700 transition cursor-pointer">
+                <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+                Compartilhar perfil
+            </button>
+        </div>
+
+        <!-- Cartão principal do vendedor -->
+        <section class="bg-white rounded-[28px] border border-slate-200/80 shadow-sm overflow-hidden">
+            <!-- Capa genérica / gerável -->
+            <div id="capa-vendedor" class="relative h-44 sm:h-56 w-full overflow-hidden bg-gradient-to-r from-emerald-700 via-emerald-600 to-teal-700">
+                <svg id="capa-svg" class="absolute inset-0 w-full h-full opacity-35 pointer-events-none" viewBox="0 0 1200 320" fill="none" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950/45 via-transparent to-transparent"></div>
+
+                <div class="absolute top-3.5 left-3.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/35 backdrop-blur-xs text-[11px] font-bold text-white border border-white/15">
+                    <i data-lucide="map-pin" class="w-3.5 h-3.5 text-emerald-300"></i>
+                    São Francisco do Sul · SC
+                </div>
+
+                <button
+                    type="button"
+                    id="btn-gerar-capa"
+                    class="absolute top-3.5 right-3.5 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/95 hover:bg-white text-slate-900 text-xs font-extrabold shadow-md transition active:scale-95 cursor-pointer"
+                >
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5 text-emerald-600"></i>
+                    Gerar nova capa
+                </button>
+            </div>
+
+            <!-- Cabeçalho e ações -->
+            <div class="px-5 sm:px-8 pb-6">
+                <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 -mt-12 sm:-mt-14 relative z-10">
+                    <div class="flex flex-col sm:flex-row sm:items-end gap-4 min-w-0">
+                        <div id="avatar-vendedor" class="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-emerald-600 text-white font-extrabold text-2xl flex items-center justify-center ring-4 ring-white shadow-lg overflow-hidden shrink-0">
+                            SF
+                        </div>
+
+                        <div class="space-y-1.5 pt-1 min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h1 id="nome-vendedor" class="text-2xl sm:text-[28px] font-extrabold text-slate-900 tracking-tight truncate">
+                                    Carregando vendedor...
+                                </h1>
+                                <span id="badge-verificado-geral" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-extrabold">
+                                    <i data-lucide="badge-check" class="w-3.5 h-3.5 text-emerald-600"></i>
+                                    Vendedor verificado
+                                </span>
+                            </div>
+                            <p id="meta-vendedor" class="text-xs sm:text-sm text-slate-500 font-medium">
+                                Morador de São Francisco do Sul · SC
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                        <button type="button" id="btn-abrir-chat" class="h-11 px-5 rounded-xl bg-[#048f5a] hover:bg-[#037a4c] text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-2 shadow-sm transition active:scale-95 cursor-pointer">
+                            <i data-lucide="messages-square" class="w-4 h-4"></i>
+                            Enviar mensagem
+                        </button>
+                        <a id="btn-whatsapp-vendedor" href="#" target="_blank" rel="noopener noreferrer" class="hidden h-11 px-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs sm:text-sm font-extrabold inline-flex items-center gap-2 transition">
+                            <i data-lucide="message-circle" class="w-4 h-4"></i>
+                            WhatsApp
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Grade de verificações -->
+                <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" id="grade-verificacoes">
+                    <div class="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3.5 flex items-center gap-3" data-check="cpf">
+                        <span class="w-9 h-9 rounded-xl bg-slate-200/70 text-slate-500 flex items-center justify-center shrink-0">
+                            <i data-lucide="id-card" class="w-4 h-4"></i>
+                        </span>
+                        <div class="min-w-0">
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">CPF</p>
+                            <p class="text-xs font-extrabold text-slate-700 truncate">Verificando...</p>
+                        </div>
+                    </div>
+
+                    <div class="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3.5 flex items-center gap-3" data-check="telefone">
+                        <span class="w-9 h-9 rounded-xl bg-slate-200/70 text-slate-500 flex items-center justify-center shrink-0">
+                            <i data-lucide="phone" class="w-4 h-4"></i>
+                        </span>
+                        <div class="min-w-0">
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Telefone</p>
+                            <p class="text-xs font-extrabold text-slate-700 truncate">Verificando...</p>
+                        </div>
+                    </div>
+
+                    <div class="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3.5 flex items-center gap-3" data-check="email">
+                        <span class="w-9 h-9 rounded-xl bg-slate-200/70 text-slate-500 flex items-center justify-center shrink-0">
+                            <i data-lucide="mail" class="w-4 h-4"></i>
+                        </span>
+                        <div class="min-w-0">
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">E-mail</p>
+                            <p class="text-xs font-extrabold text-slate-700 truncate">Verificando...</p>
+                        </div>
+                    </div>
+
+                    <div class="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3.5 flex items-center gap-3" data-check="endereco">
+                        <span class="w-9 h-9 rounded-xl bg-slate-200/70 text-slate-500 flex items-center justify-center shrink-0">
+                            <i data-lucide="home" class="w-4 h-4"></i>
+                        </span>
+                        <div class="min-w-0">
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Endereço</p>
+                            <p class="text-xs font-extrabold text-slate-700 truncate">Verificando...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Resumo / Bio -->
+                <div id="bio-vendedor" class="mt-4 text-sm text-slate-600 leading-relaxed hidden"></div>
+            </div>
+        </section>
+
+        <!-- Anúncios do vendedor -->
+        <section class="space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">
+                        Anúncios do vendedor <span id="contador-anuncios" class="text-emerald-700">(0)</span>
+                    </h2>
+                    <p class="text-xs text-slate-500">Itens ativos publicados em São Francisco do Sul</p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="inline-flex p-1 rounded-xl bg-white border border-slate-200/80 gap-1" id="filtros-tipo">
+                        <button type="button" data-tipo="todos" class="filtro-tipo px-3 py-1.5 rounded-lg text-xs font-extrabold bg-emerald-600 text-white cursor-pointer">Todos</button>
+                        <button type="button" data-tipo="venda" class="filtro-tipo px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer">Venda</button>
+                        <button type="button" data-tipo="aluguel" class="filtro-tipo px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer">Aluguel</button>
+                        <button type="button" data-tipo="doacao" class="filtro-tipo px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer">Doação</button>
+                    </div>
+
+                    <input
+                        id="busca-anuncios"
+                        type="search"
+                        placeholder="Filtrar anúncios..."
+                        class="h-9 px-3.5 rounded-xl bg-white border border-slate-200/80 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500"
+                    >
+                </div>
+            </div>
+
+            <div id="grade-anuncios" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+                <div class="col-span-full bg-white rounded-2xl border border-slate-200/70 p-8 text-center text-sm text-slate-500">
+                    Carregando anúncios...
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const SUPABASE_URL = 'https://mxwitquvienajhenbalu.supabase.co';
+        const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_wx-CwiU_Fjt0_cui7ovtKw_mOOHn52m';
+
+        const PALETAS_CAPA = [
+            { from: '#047857', via: '#059669', to: '#0f766e', stroke: '#a7f3d0' },
+            { from: '#0f766e', via: '#0d9488', to: '#0369a1', stroke: '#99f6e4' },
+            { from: '#065f46', via: '#047857', to: '#1e3a8a', stroke: '#6ee7b7' },
+            { from: '#115e59', via: '#059669', to: '#15803d', stroke: '#bbf7d0' },
+            { from: '#1e293b', via: '#047857', to: '#0f766e', stroke: '#5eead4' }
+        ];
+
+        function obterSupabase() {
+            if (!window.sfsSupabase && window.supabase?.createClient) {
+                window.sfsSupabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+                    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+                });
+            }
+            return window.sfsSupabase;
+        }
+
+        const sb = obterSupabase();
+        const params = new URLSearchParams(window.location.search);
+        const vendedorParam = (params.get('id') || params.get('vendedor') || '').trim();
+        const autorParam = (params.get('autor') || '').trim();
+
+        let vendedorAtual = null;
+        let usuarioLogado = null;
+        let anunciosVendedor = [];
+        let filtroTipoAtual = 'todos';
+
+        function escapeHtml(val) {
+            return String(val ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function mostrarToast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.classList.remove('opacity-0', 'translate-y-4');
+            clearTimeout(el._t);
+            el._t = setTimeout(() => el.classList.add('opacity-0', 'translate-y-4'), 2400);
+        }
+
+        function renderIconsSafe() {
+            try {
+                if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+            } catch (_) {}
+        }
+
+        function hashSeed(str) {
+            const s = String(str || 'achados-sfs');
+            let h = 2166136261;
+            for (let i = 0; i < s.length; i++) {
+                h ^= s.charCodeAt(i);
+                h = Math.imul(h, 16777619);
+            }
+            return Math.abs(h);
+        }
+
+        function chaveCapaLocal(id) {
+            return `sfs_capa_vendedor_${id || 'generica'}`;
+        }
+
+        function aplicarCapa(seed) {
+            const n = hashSeed(seed);
+            const paleta = PALETAS_CAPA[n % PALETAS_CAPA.length];
+            const offsetY = (n % 50) - 25;
+            const curva = 90 + (n % 90);
+
+            const capaEl = document.getElementById('capa-vendedor');
+            const svgEl = document.getElementById('capa-svg');
+            capaEl.style.background = `linear-gradient(125deg, ${paleta.from} 0%, ${paleta.via} 52%, ${paleta.to} 100%)`;
+
+            svgEl.innerHTML = `
+                <path d="M-40 ${180 + offsetY}C240 ${curva} 560 ${260 - offsetY} 1240 ${120 + offsetY}" stroke="${paleta.stroke}" stroke-width="2.5"/>
+                <path d="M-40 ${230 + offsetY}C320 ${curva + 45} 640 ${210 - offsetY} 1240 ${180 + offsetY}" stroke="${paleta.stroke}" stroke-width="1.8"/>
+                <circle cx="${180 + (n % 260)}" cy="${85 + (n % 60)}" r="68" fill="${paleta.stroke}" fill-opacity="0.12"/>
+                <circle cx="${940 - (n % 220)}" cy="${190 - (n % 50)}" r="105" fill="${paleta.stroke}" fill-opacity="0.09"/>
+            `;
+        }
+
+        function slugApenasTitulo(titulo = '', bairro = '') {
+            const base = String(titulo || '')
+                .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase().replace(/[^a-z0-9\s-]/g, '').trim()
+                .replace(/\s+/g, '-').replace(/-+/g, '-');
+            const bSlug = String(bairro || '')
+                .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase().replace(/[^a-z0-9\s-]/g, '').trim().replace(/\s+/g, '-');
+            return bSlug ? base.replace(new RegExp(`-${bSlug}$`), '') : base;
+        }
+
+        function formatarPreco(item) {
+            const tipo = String(item.tipo || 'venda').toLowerCase();
+            if (tipo === 'doacao') return 'Grátis';
+            if (tipo === 'aluguel') {
+                const v = Number(item.precos_aluguel?.diaria ?? item.preco_diaria ?? item.preco_venda ?? 0);
+                return `${v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })}/dia`;
+            }
+            return Number(item.preco_venda || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+
+        function pintarVerificacao(chave, ok, detalhe) {
+            const card = document.querySelector(`[data-check="${chave}"]`);
+            if (!card) return;
+            const iconBox = card.querySelector('span');
+            const textoEl = card.querySelectorAll('p')[1];
+            if (ok) {
+                card.className = 'rounded-2xl border border-emerald-200 bg-emerald-50/60 p-3.5 flex items-center gap-3';
+                iconBox.className = 'w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0';
+                textoEl.className = 'text-xs font-extrabold text-emerald-900 truncate';
+                textoEl.textContent = detalhe || 'Verificado';
+            } else {
+                card.className = 'rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3.5 flex items-center gap-3';
+                iconBox.className = 'w-9 h-9 rounded-xl bg-slate-200 text-slate-500 flex items-center justify-center shrink-0';
+                textoEl.className = 'text-xs font-semibold text-slate-500 truncate';
+                textoEl.textContent = detalhe || 'Não informado';
+            }
+        }
+
+        function renderizarPerfil(perfil) {
+            vendedorAtual = perfil;
+            const nome = perfil.nome_completo || perfil.nome || 'Morador de SFS';
+            document.title = `${nome} — Achados SFS`;
+
+            document.getElementById('nome-vendedor').textContent = nome;
+            const cidadeBairro = [perfil.bairro, perfil.cidade || 'São Francisco do Sul', perfil.uf || 'SC'].filter(Boolean).join(' · ');
+            document.getElementById('meta-vendedor').textContent = cidadeBairro;
+
+            const avatarEl = document.getElementById('avatar-vendedor');
+            if (perfil.avatar_url) {
+                avatarEl.innerHTML = `<img src="${escapeHtml(perfil.avatar_url)}" alt="${escapeHtml(nome)}" class="w-full h-full object-cover">`;
+            } else {
+                avatarEl.textContent = nome.split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase() || 'SF';
+            }
+
+            if (perfil.bio) {
+                const bioEl = document.getElementById('bio-vendedor');
+                bioEl.textContent = perfil.bio;
+                bioEl.classList.remove('hidden');
+            }
+
+            const cpfOk = Boolean(perfil.cpf_verificado);
+            const telOk = Boolean(perfil.telefone_verificado || perfil.whatsapp);
+            const emailOk = Boolean(perfil.email_verificado || perfil.email);
+            const endOk = Boolean(perfil.endereco_verificado || (perfil.bairro && perfil.cidade));
+
+            pintarVerificacao('cpf', cpfOk, cpfOk ? 'CPF verificado' : 'Não verificado');
+            pintarVerificacao('telefone', telOk, telOk ? (perfil.telefone_verificado ? 'Telefone verificado' : 'WhatsApp cadastrado') : 'Não informado');
+            pintarVerificacao('email', emailOk, emailOk ? (perfil.email_verificado ? 'E-mail verificado' : 'E-mail cadastrado') : 'Não informado');
+            pintarVerificacao('endereco', endOk, endOk ? (perfil.endereco_verificado ? 'Endereço verificado' : `${perfil.bairro || 'SFS'}`) : 'Não informado');
+
+            const verificadoGeral = cpfOk && (telOk || emailOk);
+            document.getElementById('badge-verificado-geral').classList.toggle('hidden', !verificadoGeral);
+
+            const fone = String(perfil.whatsapp || '').replace(/\D/g, '');
+            const btnWa = document.getElementById('btn-whatsapp-vendedor');
+            if (perfil.permitir_whatsapp && fone.length >= 10) {
+                const num = fone.startsWith('55') ? fone : `55${fone}`;
+                btnWa.href = `https://wa.me/${num}?text=${encodeURIComponent(`Oi ${nome}! Vi seu perfil no Achados SFS.`)}`;
+                btnWa.classList.remove('hidden');
+            } else {
+                btnWa.classList.add('hidden');
+            }
+
+            let seedCapa = perfil.capa_seed || '';
+            try {
+                seedCapa = localStorage.getItem(chaveCapaLocal(perfil.id)) || seedCapa;
+            } catch (_) {}
+            aplicarCapa(seedCapa || `capa-padrao-${perfil.id || nome}`);
+            renderIconsSafe();
+        }
+
+        function renderizarAnuncios() {
+            const termo = (document.getElementById('busca-anuncios').value || '').trim().toLowerCase();
+            const grade = document.getElementById('grade-anuncios');
+            document.getElementById('contador-anuncios').textContent = `(${anunciosVendedor.length})`;
+
+            const lista = anunciosVendedor.filter((item) => {
+                const tipo = String(item.tipo || 'venda').toLowerCase();
+                if (filtroTipoAtual !== 'todos' && tipo !== filtroTipoAtual) return false;
+                if (!termo) return true;
+                return `${item.nome || ''} ${item.bairro || ''} ${item.categoria || ''}`.toLowerCase().includes(termo);
+            });
+
+            if (!lista.length) {
+                grade.innerHTML = `
+                    <div class="col-span-full bg-white rounded-2xl border border-slate-200/70 p-8 text-center text-sm text-slate-500">
+                        Nenhum anúncio encontrado neste filtro.
+                    </div>
+                `;
+                return;
+            }
+
+            grade.innerHTML = lista.map((item) => {
+                const foto = Array.isArray(item.fotos) && item.fotos.length ? item.fotos[0] : 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=800&q=80';
+                const slug = slugApenasTitulo(item.nome || item.slug, item.bairro);
+                const href = slug ? `/${encodeURIComponent(slug)}` : `/anuncio.html?id=${encodeURIComponent(item.id)}`;
+                const tipo = String(item.tipo || 'venda').toLowerCase();
+                const badgeMap = {
+                    venda: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+                    aluguel: 'bg-teal-50 text-teal-800 border-teal-200',
+                    doacao: 'bg-amber-50 text-amber-800 border-amber-200'
+                };
+
+                return `
+                    <a href="${href}" class="card-anuncio bg-white rounded-2xl border border-slate-200/80 overflow-hidden flex flex-col shadow-2xs hover:border-emerald-300 hover:shadow-md">
+                        <div class="relative aspect-square bg-slate-100 overflow-hidden">
+                            <img src="${escapeHtml(foto)}" alt="${escapeHtml(item.nome)}" class="w-full h-full object-cover">
+                            <span class="absolute top-2.5 left-2.5 text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full border ${badgeMap[tipo] || badgeMap.venda}">
+                                ${escapeHtml(tipo)}
+                            </span>
+                        </div>
+                        <div class="p-3.5 flex-1 flex flex-col justify-between gap-2">
+                            <div class="space-y-1">
+                                <h3 class="text-sm font-bold text-slate-900 line-clamp-2 leading-snug">${escapeHtml(item.nome)}</h3>
+                                <p class="text-[11px] text-slate-400 font-medium">${escapeHtml(item.bairro || 'São Francisco do Sul')}</p>
+                            </div>
+                            <p class="text-sm font-extrabold text-emerald-700">${escapeHtml(formatarPreco(item))}</p>
+                        </div>
+                    </a>
+                `;
+            }).join('');
+        }
+
+        document.querySelectorAll('.filtro-tipo').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                filtroTipoAtual = btn.dataset.tipo;
+                document.querySelectorAll('.filtro-tipo').forEach((b) => {
+                    const ativo = b === btn;
+                    b.className = ativo
+                        ? 'filtro-tipo px-3 py-1.5 rounded-lg text-xs font-extrabold bg-emerald-600 text-white cursor-pointer'
+                        : 'filtro-tipo px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer';
+                });
+                renderizarAnuncios();
+            });
+        });
+
+        document.getElementById('busca-anuncios').addEventListener('input', renderizarAnuncios);
+
+        document.getElementById('btn-gerar-capa').addEventListener('click', async () => {
+            const novoSeed = `${vendedorAtual?.id || 'sfs'}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+            try {
+                localStorage.setItem(chaveCapaLocal(vendedorAtual?.id), novoSeed);
+            } catch (_) {}
+            aplicarCapa(novoSeed);
+            mostrarToast('Nova capa gerada!');
+
+            if (sb && usuarioLogado && vendedorAtual?.id && usuarioLogado.id === vendedorAtual.id) {
+                try {
+                    await sb.auth.updateUser({ data: { capa_seed: novoSeed } });
+                } catch (_) {}
+            }
+        });
+
+        document.getElementById('btn-compartilhar-perfil').addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(window.location.href);
+                mostrarToast('Link do perfil copiado!');
+            } catch (_) {
+                mostrarToast('Copie o link pela barra do navegador');
+            }
+        });
+
+        document.getElementById('btn-abrir-chat').addEventListener('click', () => {
+            const primeiro = anunciosVendedor[0];
+            if (!primeiro) {
+                window.location.href = '/mensagens.html';
+                return;
+            }
+            const draftKey = `sfs_chat_draft_${primeiro.id}`;
+            try {
+                sessionStorage.setItem(draftKey, JSON.stringify({
+                    anuncioId: primeiro.id,
+                    anuncioNome: primeiro.nome,
+                    anuncioSlug: slugApenasTitulo(primeiro.nome, primeiro.bairro),
+                    vendedorId: vendedorAtual?.id || primeiro.user_id,
+                    mensagem: `Oi! Vi seu perfil no Achados SFS e tenho interesse em "${primeiro.nome}".`,
+                    criadoEm: Date.now()
+                }));
+            } catch (_) {}
+            window.location.href = `/mensagens.html?anuncio=${encodeURIComponent(primeiro.id)}&draft=${encodeURIComponent(draftKey)}`;
+        });
+
+        (async () => {
+            if (sb) {
+                try {
+                    const { data: { session } } = await sb.auth.getSession();
+                    usuarioLogado = session?.user || null;
+                } catch (_) {}
+            }
+
+            let rows = [];
+            try {
+                const url = new URL(`${SUPABASE_URL}/rest/v1/anuncios`);
+                url.searchParams.set('select', '*');
+                url.searchParams.set('ativo', 'eq.true');
+                url.searchParams.set('order', 'created_at.desc');
+                url.searchParams.set('limit', '60');
+                if (vendedorParam) url.searchParams.set('user_id', `eq.${vendedorParam}`);
+                else if (autorParam) url.searchParams.set('autor_nome', `eq.${autorParam}`);
+
+                const res = await fetch(url.toString(), { headers: { apikey: SUPABASE_PUBLISHABLE_KEY } });
+                if (res.ok) rows = await res.json();
+            } catch (_) {}
+
+            anunciosVendedor = Array.isArray(rows) ? rows : [];
+            const base = anunciosVendedor[0] || {};
+
+            let perfilDb = null;
+            if (sb && (vendedorParam || base.user_id)) {
+                const alvoId = vendedorParam || base.user_id;
+                try {
+                    const { data } = await sb.from('perfis').select('*').eq('id', alvoId).maybeSingle();
+                    perfilDb = data || null;
+                } catch (_) {}
+            }
+
+            renderizarPerfil({
+                id: vendedorParam || base.user_id || usuarioLogado?.id || 'generico',
+                nome_completo: perfilDb?.nome_completo || base.autor_nome || autorParam || usuarioLogado?.user_metadata?.full_name || 'Vendedor SFS',
+                bairro: perfilDb?.bairro || base.bairro || 'Centro',
+                cidade: perfilDb?.cidade || 'São Francisco do Sul',
+                uf: perfilDb?.uf || 'SC',
+                bio: perfilDb?.bio || '',
+                avatar_url: perfilDb?.avatar_url || '',
+                whatsapp: perfilDb?.whatsapp || base.whatsapp || '',
+                permitir_whatsapp: Boolean(perfilDb?.permitir_whatsapp ?? base.permitir_whatsapp),
+                email: perfilDb?.email || '',
+                cpf_verificado: Boolean(perfilDb?.cpf_verificado),
+                telefone_verificado: Boolean(perfilDb?.telefone_verificado),
+                email_verificado: Boolean(perfilDb?.email_verificado),
+                endereco_verificado: Boolean(perfilDb?.endereco_verificado),
+                capa_seed: perfilDb?.capa_seed || usuarioLogado?.user_metadata?.capa_seed || ''
+            });
+
+            renderizarAnuncios();
+            renderIconsSafe();
+        })();
+    </script>
+</body>
+</html>
