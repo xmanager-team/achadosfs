@@ -382,12 +382,8 @@
             const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_wx-CwiU_Fjt0_cui7ovtKw_mOOHn52m';
             const LIMITE_MESES_ANUNCIO = 3;
 
-            // Padrão futuro vindo das configurações da conta:
-            // exigir_login_contato = true (ambos: chat e WhatsApp)
-            // apenas_chat_app = true (se desativar, vai direto pro WhatsApp após login)
             const CONFIG_CONTATO_PADRAO = {
-                exigir_login_contato: true,
-                apenas_chat_app: true
+                exigir_login_contato: true
             };
 
             function obterSupabase() {
@@ -761,16 +757,19 @@
                 const tipo = resolverTipo(row);
                 const idade = calcularIdadeAnuncio(row.created_at);
                 const fotos = fotosDoAnuncio(row);
-                const whatsLimpo = String(row.whatsapp || '').replace(/\D/g, '');
+                const whatsLimpo = String(row.whatsapp || row.telefone_whatsapp || '').replace(/\D/g, '');
                 const whatsComPais = whatsLimpo ? (whatsLimpo.startsWith('55') ? whatsLimpo : `55${whatsLimpo}`) : '';
                 const opcoesAluguel = obterOpcoesAluguel(row);
                 const precoVenda = Number(row.preco_venda || 0);
                 const bairro = row.bairro || 'SFS';
 
+                const permiteWhatsapp = Boolean(row.permitir_whatsapp ?? row.aceita_whatsapp ?? (whatsComPais.length >= 12 && row.apenas_chat_app !== true))
+                    && whatsComPais.length >= 12;
+
                 return {
                     id: String(row.id ?? row.slug ?? ''),
                     slug: slugApenasTitulo(row.nome || row.slug || '', bairro),
-                    user_id: row.user_id || '',
+                    user_id: row.user_id || row.vendedor_id || '',
                     tipo,
                     expirado: idade.expirado,
                     nome: row.nome || 'Anúncio sem título',
@@ -798,10 +797,9 @@
                     pagamentos: Array.isArray(row.pagamentos) && row.pagamentos.length ? row.pagamentos : ['Pix', 'Dinheiro'],
                     info_tecnica: montarInfoTecnica(row, tipo),
                     detalhes_teste: montarDetalhesTeste(row, tipo),
-                    // Só fica acessível para envio real após login e se apenas_chat_app estiver desativado
                     whatsapp: whatsComPais,
+                    permite_whatsapp: permiteWhatsapp,
                     exigir_login_contato: row.exigir_login_contato ?? CONFIG_CONTATO_PADRAO.exigir_login_contato,
-                    apenas_chat_app: row.apenas_chat_app ?? CONFIG_CONTATO_PADRAO.apenas_chat_app,
                     vendedor: resumirAtividadeVendedor(row, listaCatalogo, tipo)
                 };
             }
@@ -1166,12 +1164,12 @@
             function gerarBlocoMensagem(item, precoTexto) {
                 const cfg = configDoTipo(item.tipo);
                 const msgPadrao = cfg.msgPadrao(item, precoTexto, obterPlanoAtivo(item));
-                const usaChat = Boolean(item.apenas_chat_app);
-                const ctaLabel = usaChat ? cfg.ctaChat : cfg.ctaWhatsapp;
-                const ctaIcon = usaChat ? 'messages-square' : 'message-circle';
-                const avisoSeguranca = usaChat
-                    ? 'Número protegido · chat no app'
-                    : (item.exigir_login_contato ? 'Login rápido obrigatório' : 'Sem intermediação');
+                const vaiParaWhatsapp = Boolean(item.permite_whatsapp);
+                const ctaLabel = vaiParaWhatsapp ? cfg.ctaWhatsapp : cfg.ctaChat;
+                const ctaIcon = vaiParaWhatsapp ? 'message-circle' : 'messages-square';
+                const avisoSeguranca = vaiParaWhatsapp
+                    ? 'WhatsApp liberado pelo vendedor'
+                    : 'Número protegido · chat no app';
 
                 const chips = cfg.chips.map((texto) => `
                     <button
@@ -1188,7 +1186,7 @@
                         <div class="flex items-center justify-between gap-2">
                             <p class="text-xs font-extrabold uppercase tracking-wider text-slate-800">${cfg.tituloNegociar}</p>
                             <span class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500">
-                                <i data-lucide="lock" class="w-3 h-3 text-emerald-600"></i>${avisoSeguranca}
+                                <i data-lucide="${vaiParaWhatsapp ? 'message-circle' : 'lock'}" class="w-3 h-3 text-emerald-600"></i>${avisoSeguranca}
                             </span>
                         </div>
 
@@ -1529,28 +1527,37 @@
                     });
                 });
 
-                // Envio protegido por login (chat do app OU WhatsApp quando desativado)
+                // Envio: WhatsApp se o vendedor permitir; senão, rascunho em sessionStorage + chat no app
                 document.getElementById('btn-enviar-contato')?.addEventListener('click', async () => {
+                    const campo = document.getElementById('campo-msg-contato');
+                    const texto = (campo?.value || '').trim() || cfg.msgPadrao(p, formatarPrecoPrincipal(p), obterPlanoAtivo(p));
+
+                    if (p.permite_whatsapp && p.whatsapp) {
+                        const url = `https://wa.me/${p.whatsapp}?text=${encodeURIComponent(texto)}`;
+                        window.open(url, '_blank', 'noopener,noreferrer');
+                        return;
+                    }
+
+                    const draftKey = `sfs_chat_draft_${p.id}`;
+                    try {
+                        sessionStorage.setItem(draftKey, JSON.stringify({
+                            anuncioId: p.id,
+                            anuncioNome: p.nome,
+                            anuncioSlug: p.slug,
+                            vendedorId: p.user_id,
+                            mensagem: texto,
+                            criadoEm: Date.now()
+                        }));
+                    } catch (_) {}
+
+                    const urlChat = `/mensagens.html?anuncio=${encodeURIComponent(p.id)}&draft=${encodeURIComponent(draftKey)}`;
+
                     if (p.exigir_login_contato) {
                         const user = await exigirLogin('enviar mensagem ao anunciante');
                         if (!user) return;
                     }
 
-                    const campo = document.getElementById('campo-msg-contato');
-                    const texto = (campo?.value || '').trim() || cfg.msgPadrao(p, formatarPrecoPrincipal(p), obterPlanoAtivo(p));
-
-                    if (p.apenas_chat_app) {
-                        const urlChat = `/mensagens.html?anuncio_id=${encodeURIComponent(p.id)}&msg=${encodeURIComponent(texto)}`;
-                        window.location.href = urlChat;
-                        return;
-                    }
-
-                    if (!p.whatsapp) {
-                        mostrarToast('WhatsApp indisponível para este anúncio.');
-                        return;
-                    }
-                    const url = `https://wa.me/${p.whatsapp}?text=${encodeURIComponent(texto)}`;
-                    window.open(url, '_blank', 'noopener,noreferrer');
+                    window.location.href = urlChat;
                 });
 
                 document.querySelectorAll('.accordion-trigger').forEach((btn) => {
