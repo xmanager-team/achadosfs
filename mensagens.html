@@ -334,7 +334,7 @@
             window.__sfsToastTimer = setTimeout(() => {
                 toast.classList.add('hidden');
                 toast.classList.remove('flex');
-            }, 3000);
+            }, 3200);
         }
 
         function formatarHora(iso) {
@@ -363,7 +363,6 @@
             return '/';
         }
 
-        // Foto grande do anúncio + miniatura do usuário sobreposta
         function renderAvatarDuplo(c, tamanho = 'md') {
             const box = tamanho === 'lg' ? 'w-12 h-12 rounded-2xl' : 'w-11 h-11 rounded-2xl';
             const mini = tamanho === 'lg'
@@ -604,6 +603,116 @@
             inputMsg.focus();
         }
 
+        async function processarRascunhoAnuncio() {
+            const params = new URLSearchParams(window.location.search);
+            const draftKey = params.get('draft');
+            const anuncioParam = params.get('anuncio') || params.get('anuncio_id');
+            const msgParam = params.get('msg') || '';
+
+            let draft = null;
+            if (draftKey) {
+                try {
+                    const raw = sessionStorage.getItem(draftKey);
+                    if (raw) {
+                        draft = JSON.parse(raw);
+                        sessionStorage.removeItem(draftKey);
+                    }
+                } catch (_) {}
+            }
+
+            const anuncioId = draft?.anuncioId || anuncioParam;
+            if (!anuncioId) return null;
+
+            let vendedorId = draft?.vendedorId || '';
+            let anuncioTitulo = draft?.anuncioNome || '';
+            let anuncioSlug = draft?.anuncioSlug || '';
+            let anuncioFoto = '';
+            let vendedorNome = 'Vendedor';
+            let vendedorWhats = '';
+            const mensagemInicial = String(draft?.mensagem ?? msgParam).trim();
+
+            const { data: anuncioRow } = await sb
+                .from('anuncios')
+                .select('*')
+                .eq('id', anuncioId)
+                .maybeSingle();
+
+            if (anuncioRow) {
+                vendedorId = vendedorId || anuncioRow.user_id || anuncioRow.vendedor_id || '';
+                anuncioTitulo = anuncioTitulo || anuncioRow.nome || 'Anúncio';
+                anuncioSlug = anuncioSlug || anuncioRow.slug || '';
+                vendedorNome = anuncioRow.autor_nome || 'Vendedor';
+                vendedorWhats = anuncioRow.whatsapp || anuncioRow.telefone_whatsapp || '';
+                anuncioFoto = Array.isArray(anuncioRow.fotos) && anuncioRow.fotos.length ? anuncioRow.fotos[0] : '';
+            }
+
+            if (!vendedorId) {
+                mostrarToast('Não foi possível identificar o vendedor deste anúncio.');
+                return null;
+            }
+
+            if (String(vendedorId) === String(usuarioAtual.id)) {
+                mostrarToast('Este anúncio é seu.');
+                return null;
+            }
+
+            let { data: conversa } = await sb
+                .from('conversas')
+                .select('*')
+                .eq('anuncio_id', anuncioId)
+                .eq('comprador_id', usuarioAtual.id)
+                .eq('vendedor_id', vendedorId)
+                .maybeSingle();
+
+            const agora = new Date().toISOString();
+
+            if (!conversa) {
+                const { data: criada, error: errCriar } = await sb
+                    .from('conversas')
+                    .insert({
+                        anuncio_id: anuncioId,
+                        comprador_id: usuarioAtual.id,
+                        vendedor_id: vendedorId,
+                        anuncio_slug: anuncioSlug || null,
+                        anuncio_titulo: anuncioTitulo || 'Anúncio',
+                        anuncio_foto: anuncioFoto || null,
+                        comprador_nome: usuarioAtual.user_metadata?.full_name || usuarioAtual.email?.split('@')[0] || 'Comprador',
+                        vendedor_nome: vendedorNome,
+                        vendedor_whatsapp: vendedorWhats || null,
+                        ultima_mensagem: mensagemInicial || null,
+                        updated_at: agora,
+                        nao_lidas_vendedor: mensagemInicial ? 1 : 0
+                    })
+                    .select('*')
+                    .single();
+
+                if (errCriar) {
+                    mostrarToast(`Erro ao criar conversa: ${errCriar.message}`);
+                    return null;
+                }
+                conversa = criada;
+            }
+
+            if (mensagemInicial) {
+                const { error: errMsg } = await sb.from('mensagens').insert({
+                    conversa_id: conversa.id,
+                    remetente_id: usuarioAtual.id,
+                    conteudo: mensagemInicial
+                });
+                if (errMsg) {
+                    mostrarToast(`Erro ao enviar mensagem inicial: ${errMsg.message}`);
+                    inputMsg.value = mensagemInicial;
+                } else {
+                    await sb
+                        .from('conversas')
+                        .update({ ultima_mensagem: mensagemInicial, updated_at: agora })
+                        .eq('id', conversa.id);
+                }
+            }
+
+            return conversa.id;
+        }
+
         async function carregarConversasReais() {
             const { data, error } = await sb
                 .from('conversas')
@@ -641,11 +750,6 @@
             });
 
             renderizarLista();
-
-            const idUrl = new URLSearchParams(window.location.search).get('conversa');
-            if (idUrl && conversas.some((c) => c.id === idUrl)) {
-                abrirConversa(idUrl, false);
-            }
         }
 
         function carregarConversasPreview() {
@@ -956,7 +1060,8 @@
 
             const { data: { session } } = await sb.auth.getSession();
             if (!session?.user) {
-                window.location.replace('/login.html?next=/mensagens.html');
+                const next = encodeURIComponent(window.location.pathname + window.location.search);
+                window.location.replace(`/login.html?next=${next}`);
                 return;
             }
 
@@ -964,7 +1069,15 @@
             usuarioAtual = session.user;
             elLoading.classList.add('hidden');
             elApp.classList.remove('hidden');
+
+            const conversaDraftId = await processarRascunhoAnuncio();
             await carregarConversasReais();
+
+            const idUrl = conversaDraftId || new URLSearchParams(window.location.search).get('conversa');
+            if (idUrl && conversas.some((c) => c.id === idUrl)) {
+                await abrirConversa(idUrl, false);
+            }
+
             inscreverRealtime();
             renderIconsSafe();
         })();
