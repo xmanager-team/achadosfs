@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Favoritos — Achados SFS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .card-fav {
+            transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+        .card-fav:hover {
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-[#f4f8f6] text-slate-800 antialiased flex flex-col">
+
+    <!-- Header compartilhado -->
+    <div id="header-slot" class="min-h-[65px] bg-white border-b border-slate-200/70"></div>
+    <script>
+        (async () => {
+            if (window.__sfsHeaderMontado) return;
+            window.__sfsHeaderMontado = true;
+
+            const slot = document.getElementById('header-slot');
+            if (!slot) return;
+            const CACHE_KEY = 'sfs_header_html_v3';
+
+            function montar(html) {
+                if (document.querySelector('.sfs-header')) return;
+                if (!html || !html.includes('sfs-header')) return;
+                const tpl = document.createElement('template');
+                tpl.innerHTML = html;
+                const scripts = [...tpl.content.querySelectorAll('script')];
+                slot.replaceWith(tpl.content);
+                scripts.forEach((oldScript) => {
+                    const s = document.createElement('script');
+                    s.textContent = oldScript.textContent;
+                    document.body.appendChild(s);
+                });
+            }
+
+            try {
+                const cached = sessionStorage.getItem(CACHE_KEY);
+                if (cached) montar(cached);
+            } catch (_) {}
+
+            try {
+                const res = await fetch('/header.html', { cache: 'no-cache' });
+                if (!res.ok) return;
+                const html = await res.text();
+                if (!html.includes('sfs-header')) return;
+                try { sessionStorage.setItem(CACHE_KEY, html); } catch (_) {}
+                montar(html);
+            } catch (_) {}
+        })();
+    </script>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 translate-y-4 opacity-0 pointer-events-none bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl transition-all duration-200 z-50"></div>
+
+    <main class="flex-1 w-full max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+        <!-- Cabeçalho da página -->
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div class="space-y-1">
+                <a href="/" class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:underline mb-1">
+                    <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                    Voltar ao catálogo
+                </a>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
+                    <span class="w-10 h-10 rounded-2xl bg-rose-50 border border-rose-100 text-rose-500 flex items-center justify-center shrink-0">
+                        <i data-lucide="heart" class="w-5 h-5 fill-rose-500"></i>
+                    </span>
+                    Meus Favoritos
+                    <span id="contador-total" class="text-base font-extrabold text-emerald-700">(0)</span>
+                </h1>
+                <p id="subtitulo-status" class="text-xs sm:text-sm text-slate-500">
+                    Compare os itens salvos antes de mandar mensagem ao vendedor.
+                </p>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+                <button
+                    type="button"
+                    id="btn-limpar-todos"
+                    class="hidden h-10 px-4 rounded-xl bg-white hover:bg-rose-50 border border-slate-200/80 hover:border-rose-200 text-xs font-bold text-slate-600 hover:text-rose-600 inline-flex items-center gap-1.5 transition cursor-pointer"
+                >
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    Limpar todos
+                </button>
+            </div>
+        </div>
+
+        <!-- Filtros e busca -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="inline-flex p-1 rounded-xl bg-white border border-slate-200/80 gap-1 w-fit" id="filtros-tipo">
+                <button type="button" data-tipo="todos" class="filtro-tipo px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-emerald-600 text-white cursor-pointer">Todos</button>
+                <button type="button" data-tipo="venda" class="filtro-tipo px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer">Venda</button>
+                <button type="button" data-tipo="aluguel" class="filtro-tipo px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer">Aluguel</button>
+                <button type="button" data-tipo="doacao" class="filtro-tipo px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer">Doação</button>
+            </div>
+
+            <div class="relative w-full sm:w-72">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                <input
+                    id="busca-favoritos"
+                    type="search"
+                    placeholder="Buscar nos seus favoritos..."
+                    class="w-full h-10 pl-10 pr-4 rounded-xl bg-white border border-slate-200/80 text-xs sm:text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500"
+                >
+            </div>
+        </div>
+
+        <!-- Grade de favoritos -->
+        <section id="grade-favoritos" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+            <div class="col-span-full bg-white rounded-3xl border border-slate-200/80 p-10 text-center text-sm text-slate-500">
+                Carregando seus favoritos...
+            </div>
+        </section>
+
+        <!-- Estado vazio -->
+        <section id="estado-vazio" class="hidden bg-white rounded-3xl border border-slate-200/80 p-10 sm:p-14 text-center space-y-4">
+            <div class="w-16 h-16 mx-auto rounded-3xl bg-rose-50 text-rose-400 flex items-center justify-center">
+                <i data-lucide="heart-off" class="w-8 h-8"></i>
+            </div>
+            <div class="space-y-1">
+                <h2 class="text-lg font-extrabold text-slate-900">Nenhum favorito salvo ainda</h2>
+                <p class="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">
+                    Toque no coração em qualquer anúncio de venda, aluguel ou doação em São Francisco do Sul para guardar aqui e comparar depois.
+                </p>
+            </div>
+            <a href="/" class="inline-flex items-center gap-2 h-11 px-6 rounded-xl bg-[#048f5a] hover:bg-[#037a4c] text-white text-xs sm:text-sm font-extrabold shadow-sm transition">
+                <i data-lucide="compass" class="w-4 h-4"></i>
+                Explorar anúncios
+            </a>
+        </section>
+    </main>
+
+    <script>
+        const SUPABASE_URL = 'https://mxwitquvienajhenbalu.supabase.co';
+        const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_wx-CwiU_Fjt0_cui7ovtKw_mOOHn52m';
+        const STORAGE_KEY = 'sfs_favoritos_v1';
+
+        function obterSupabase() {
+            if (!window.sfsSupabase && window.supabase?.createClient) {
+                window.sfsSupabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+                    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+                });
+            }
+            return window.sfsSupabase;
+        }
+
+        const sb = obterSupabase();
+        let usuarioAtual = null;
+        let favoritosIds = [];
+        let anuncios = [];
+        let filtroTipo = 'todos';
+
+        function renderIconsSafe() {
+            try {
+                if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+            } catch (_) {}
+        }
+
+        function escapeHtml(val) {
+            return String(val ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function mostrarToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0', 'translate-y-4');
+            clearTimeout(toast._t);
+            toast._t = setTimeout(() => toast.classList.add('opacity-0', 'translate-y-4'), 2400);
+        }
+
+        function lerFavoritosLocal() {
+            try {
+                const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+                if (!Array.isArray(raw)) return [];
+                return [...new Set(raw.map((id) => String(id)).filter(Boolean))];
+            } catch (_) {
+                return [];
+            }
+        }
+
+        function salvarFavoritosLocal(ids) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify([...new Set(ids)]));
+            } catch (_) {}
+        }
+
+        function slugApenasTitulo(titulo = '', bairro = '') {
+            const base = String(titulo || '')
+                .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase().replace(/[^a-z0-9\s-]/g, '').trim()
+                .replace(/\s+/g, '-').replace(/-+/g, '-');
+            const bSlug = String(bairro || '')
+                .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase().replace(/[^a-z0-9\s-]/g, '').trim().replace(/\s+/g, '-');
+            return bSlug ? base.replace(new RegExp(`-${bSlug}$`), '') : base;
+        }
+
+        function formatarPreco(item) {
+            const tipo = String(item.tipo || 'venda').toLowerCase();
+            if (tipo === 'doacao') return 'Grátis';
+            if (tipo === 'aluguel') {
+                const v = Number(item.precos_aluguel?.diaria ?? item.preco_diaria ?? item.preco_venda ?? 0);
+                return `${v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })}/dia`;
+            }
+            return Number(item.preco_venda || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+
+        async function carregarFavoritosIds() {
+            const locais = lerFavoritosLocal();
+            let remotos = [];
+
+            if (sb && usuarioAtual) {
+                try {
+                    const { data, error } = await sb
+                        .from('favoritos')
+                        .select('anuncio_id')
+                        .eq('user_id', usuarioAtual.id);
+                    if (!error && Array.isArray(data)) {
+                        remotos = data.map((r) => String(r.anuncio_id)).filter(Boolean);
+                    }
+                } catch (_) {}
+            }
+
+            favoritosIds = [...new Set([...remotos, ...locais])];
+            salvarFavoritosLocal(favoritosIds);
+        }
+
+        async function carregarAnunciosPorIds(ids) {
+            if (!ids.length) {
+                anuncios = [];
+                return;
+            }
+
+            try {
+                const url = new URL(`${SUPABASE_URL}/rest/v1/anuncios`);
+                url.searchParams.set('select', '*');
+                url.searchParams.set('id', `in.(${ids.map((i) => `"${String(i).replace(/"/g, '')}"`).join(',')})`);
+                const res = await fetch(url.toString(), { headers: { apikey: SUPABASE_PUBLISHABLE_KEY } });
+                if (res.ok) {
+                    const rows = await res.json();
+                    anuncios = Array.isArray(rows) ? rows : [];
+                }
+            } catch (_) {
+                anuncios = [];
+            }
+        }
+
+        async function removerFavorito(id) {
+            const alvo = String(id);
+            favoritosIds = favoritosIds.filter((i) => i !== alvo);
+            anuncios = anuncios.filter((a) => String(a.id) !== alvo);
+            salvarFavoritosLocal(favoritosIds);
+
+            if (sb && usuarioAtual) {
+                try {
+                    await sb.from('favoritos').delete().eq('user_id', usuarioAtual.id).eq('anuncio_id', alvo);
+                } catch (_) {}
+            }
+
+            renderizar();
+            mostrarToast('Removido dos favoritos');
+        }
+
+        function abrirChatAnuncio(item) {
+            const draftKey = `sfs_chat_draft_${item.id}`;
+            try {
+                sessionStorage.setItem(draftKey, JSON.stringify({
+                    anuncioId: item.id,
+                    anuncioNome: item.nome,
+                    anuncioSlug: slugApenasTitulo(item.nome, item.bairro),
+                    vendedorId: item.user_id || '',
+                    mensagem: `Oi! Salvei seu anúncio "${item.nome}" nos favoritos. Ainda está disponível?`,
+                    criadoEm: Date.now()
+                }));
+            } catch (_) {}
+            window.location.href = `/mensagens.html?anuncio=${encodeURIComponent(item.id)}&draft=${encodeURIComponent(draftKey)}`;
+        }
+
+        function renderizar() {
+            const grade = document.getElementById('grade-favoritos');
+            const vazio = document.getElementById('estado-vazio');
+            const btnLimpar = document.getElementById('btn-limpar-todos');
+            const termo = (document.getElementById('busca-favoritos').value || '').trim().toLowerCase();
+
+            document.getElementById('contador-total').textContent = `(${anuncios.length})`;
+            btnLimpar.classList.toggle('hidden', anuncios.length === 0);
+
+            if (!anuncios.length) {
+                grade.classList.add('hidden');
+                vazio.classList.remove('hidden');
+                renderIconsSafe();
+                return;
+            }
+
+            const filtrados = anuncios.filter((item) => {
+                const tipo = String(item.tipo || 'venda').toLowerCase();
+                if (filtroTipo !== 'todos' && tipo !== filtroTipo) return false;
+                if (!termo) return true;
+                return `${item.nome || ''} ${item.bairro || ''} ${item.categoria || ''}`.toLowerCase().includes(termo);
+            });
+
+            vazio.classList.add('hidden');
+            grade.classList.remove('hidden');
+
+            if (!filtrados.length) {
+                grade.innerHTML = `
+                    <div class="col-span-full bg-white rounded-2xl border border-slate-200/80 p-8 text-center text-sm text-slate-500">
+                        Nenhum favorito corresponde a este filtro.
+                    </div>
+                `;
+                return;
+            }
+
+            const badgeMap = {
+                venda: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+                aluguel: 'bg-teal-50 text-teal-800 border-teal-200',
+                doacao: 'bg-amber-50 text-amber-800 border-amber-200'
+            };
+
+            grade.innerHTML = filtrados.map((item) => {
+                const foto = Array.isArray(item.fotos) && item.fotos.length
+                    ? item.fotos[0]
+                    : 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=800&q=80';
+                const slug = slugApenasTitulo(item.nome || item.slug, item.bairro);
+                const href = slug ? `/${encodeURIComponent(slug)}` : `/anuncio.html?id=${encodeURIComponent(item.id)}`;
+                const tipo = String(item.tipo || 'venda').toLowerCase();
+
+                return `
+                    <article class="card-fav bg-white rounded-2xl border border-slate-200/80 overflow-hidden flex flex-col shadow-2xs hover:border-emerald-300 hover:shadow-md">
+                        <div class="relative aspect-square bg-slate-100 overflow-hidden">
+                            <a href="${href}" class="block w-full h-full">
+                                <img src="${escapeHtml(foto)}" alt="${escapeHtml(item.nome)}" class="w-full h-full object-cover">
+                            </a>
+                            <span class="absolute top-2.5 left-2.5 text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full border ${badgeMap[tipo] || badgeMap.venda}">
+                                ${escapeHtml(tipo)}
+                            </span>
+                            <button
+                                type="button"
+                                data-remover="${escapeHtml(item.id)}"
+                                aria-label="Remover dos favoritos"
+                                title="Remover dos favoritos"
+                                class="btn-remover absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/95 hover:bg-rose-50 text-rose-500 flex items-center justify-center shadow-sm transition cursor-pointer"
+                            >
+                                <i data-lucide="heart" class="w-4 h-4 fill-rose-500"></i>
+                            </button>
+                        </div>
+
+                        <div class="p-3.5 flex-1 flex flex-col justify-between gap-3">
+                            <a href="${href}" class="space-y-1 block">
+                                <h3 class="text-sm font-bold text-slate-900 line-clamp-2 leading-snug hover:text-emerald-700 transition">
+                                    ${escapeHtml(item.nome)}
+                                </h3>
+                                <p class="text-[11px] text-slate-400 font-medium">
+                                    ${escapeHtml(item.bairro || 'São Francisco do Sul')}
+                                </p>
+                            </a>
+
+                            <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                                <p class="text-sm font-extrabold text-emerald-700">${escapeHtml(formatarPreco(item))}</p>
+                                <button
+                                    type="button"
+                                    data-chat="${escapeHtml(item.id)}"
+                                    title="Conversar no chat"
+                                    class="btn-chat h-8 px-2.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-extrabold inline-flex items-center gap-1 transition cursor-pointer"
+                                >
+                                    <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
+                                    Chat
+                                </button>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+
+            grade.querySelectorAll('.btn-remover').forEach((btn) => {
+                btn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    removerFavorito(btn.dataset.remover);
+                });
+            });
+
+            grade.querySelectorAll('.btn-chat').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const item = anuncios.find((a) => String(a.id) === String(btn.dataset.chat));
+                    if (item) abrirChatAnuncio(item);
+                });
+            });
+
+            renderIconsSafe();
+        }
+
+        document.querySelectorAll('.filtro-tipo').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                filtroTipo = btn.dataset.tipo;
+                document.querySelectorAll('.filtro-tipo').forEach((b) => {
+                    const ativo = b === btn;
+                    b.className = ativo
+                        ? 'filtro-tipo px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-emerald-600 text-white cursor-pointer'
+                        : 'filtro-tipo px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer';
+                });
+                renderizar();
+            });
+        });
+
+        document.getElementById('busca-favoritos').addEventListener('input', renderizar);
+
+        document.getElementById('btn-limpar-todos').addEventListener('click', async () => {
+            if (!favoritosIds.length) return;
+            favoritosIds = [];
+            anuncios = [];
+            salvarFavoritosLocal([]);
+
+            if (sb && usuarioAtual) {
+                try {
+                    await sb.from('favoritos').delete().eq('user_id', usuarioAtual.id);
+                } catch (_) {}
+            }
+
+            renderizar();
+            mostrarToast('Todos os favoritos foram removidos');
+        });
+
+        (async () => {
+            if (sb) {
+                try {
+                    const { data: { session } } = await sb.auth.getSession();
+                    usuarioAtual = session?.user || null;
+                    if (usuarioAtual) {
+                        document.getElementById('subtitulo-status').textContent = 'Seus favoritos estão sincronizados com a sua conta.';
+                    }
+                } catch (_) {}
+            }
+
+            await carregarFavoritosIds();
+            await carregarAnunciosPorIds(favoritosIds);
+            renderizar();
+            renderIconsSafe();
+        })();
+    </script>
+</body>
+</html>
