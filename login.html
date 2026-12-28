@@ -8,20 +8,24 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous"></script>
     <style>
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
             -webkit-tap-highlight-color: transparent;
         }
-        .bg-grid-pattern {
-            background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
-            background-size: 22px 22px;
+        .sfs-hero-panel {
+            background: linear-gradient(150deg, #059669 0%, #047857 52%, #065f46 100%);
+        }
+        .sfs-feature-card {
+            background: rgba(255, 255, 255, 0.11);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            backdrop-filter: blur(8px);
         }
     </style>
 </head>
-<body class="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-teal-50 text-slate-800 antialiased flex flex-col">
+<body class="min-h-screen bg-[#f4f8f6] text-slate-800 antialiased flex flex-col">
 
     <!-- Header compartilhado carregado via fetch -->
     <div id="header-slot" class="min-h-[65px] bg-white border-b border-slate-100"></div>
@@ -59,88 +63,78 @@
         })();
     </script>
 
-    <!-- Área principal split-screen no desktop -->
-    <main class="relative z-10 flex-1 w-full max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-10 py-6 lg:py-10 flex items-center">
-        <div class="w-full grid grid-cols-1 lg:grid-cols-12 bg-white rounded-[32px] border border-slate-100 shadow-2xl shadow-emerald-950/10 overflow-hidden">
+    <!-- Área principal split-screen -->
+    <main class="relative z-10 flex-1 w-full max-w-[1120px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-10 flex items-center">
+        <div class="w-full grid grid-cols-1 lg:grid-cols-12 bg-white rounded-[28px] border border-slate-200/70 shadow-2xl shadow-emerald-950/10 overflow-hidden">
 
-            <!-- LADO ESQUERDO: MARKETING (aparece no desktop) -->
-            <aside class="hidden lg:flex lg:col-span-6 relative bg-gradient-to-br from-emerald-600 via-teal-600 to-emerald-800 p-10 xl:p-12 text-white flex-col justify-between overflow-hidden">
-                <div class="bg-grid-pattern absolute inset-0 opacity-60 pointer-events-none"></div>
-                <div class="absolute -bottom-24 -right-24 w-72 h-72 rounded-full bg-emerald-400/20 blur-3xl pointer-events-none"></div>
-                <div class="absolute -top-20 -left-20 w-64 h-64 rounded-full bg-teal-300/20 blur-3xl pointer-events-none"></div>
+            <!-- LADO ESQUERDO: PAINEL VERDE (estilo do print, cor do site) -->
+            <aside class="hidden lg:flex lg:col-span-6 relative sfs-hero-panel p-10 xl:p-12 text-white flex-col justify-between overflow-hidden">
+                <!-- Ondas sutis no fundo -->
+                <svg class="absolute inset-0 w-full h-full opacity-[0.14] pointer-events-none" viewBox="0 0 600 720" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                    <path d="M260 -40C310 90 430 100 500 200C570 300 520 430 620 510" stroke="#A7F3D0" stroke-width="1.5"/>
+                    <path d="M210 -40C270 110 400 130 470 230C540 330 490 460 610 550" stroke="#A7F3D0" stroke-width="1.5"/>
+                    <path d="M160 -40C230 130 370 160 440 260C510 360 460 490 590 590" stroke="#A7F3D0" stroke-width="1.5"/>
+                    <path d="M110 -40C190 150 340 190 410 290C480 390 430 520 570 630" stroke="#A7F3D0" stroke-width="1.5"/>
+                    <path d="M-40 520C60 470 150 560 260 540C370 520 450 640 560 690" stroke="#6EE7B7" stroke-width="1.2"/>
+                    <path d="M-40 570C80 510 180 610 290 590C400 570 470 680 590 730" stroke="#6EE7B7" stroke-width="1.2"/>
+                </svg>
 
                 <div class="relative z-10 space-y-6">
-                    <span class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider bg-white/15 border border-white/20 backdrop-blur-sm px-3.5 py-1.5 rounded-full">
+                    <span class="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider bg-white/15 border border-white/25 px-3.5 py-1.5 rounded-full text-emerald-50">
                         <i data-lucide="map-pin" class="w-3.5 h-3.5 text-emerald-200"></i>
                         São Francisco do Sul · SC
                     </span>
 
                     <div class="space-y-3">
-                        <h1 class="text-3xl xl:text-4xl font-extrabold tracking-tight leading-[1.15]">
+                        <h1 class="text-[32px] xl:text-[38px] font-extrabold tracking-tight leading-[1.12] text-white">
                             Venda, alugue ou doe mais rápido na sua cidade.
                         </h1>
-                        <p class="text-sm xl:text-[15px] text-emerald-50/90 leading-relaxed max-w-md">
+                        <p class="text-[15px] text-emerald-50 leading-relaxed max-w-md font-medium">
                             Conecte-se direto com moradores de SFS pelo WhatsApp, sem intermediários e sem pagar comissão.
                         </p>
                     </div>
-
-                    <ul class="space-y-3.5 pt-2">
-                        <li class="flex items-start gap-3">
-                            <span class="w-8 h-8 rounded-xl bg-white/15 ring-1 ring-white/25 flex items-center justify-center shrink-0 mt-0.5">
-                                <i data-lucide="zap" class="w-4 h-4 text-amber-200"></i>
-                            </span>
-                            <div>
-                                <p class="text-sm font-bold leading-snug">Anúncio no ar em menos de 1 minuto</p>
-                                <p class="text-xs text-emerald-100/85">Publique venda, aluguel ou doação direto do celular ou PC.</p>
-                            </div>
-                        </li>
-                        <li class="flex items-start gap-3">
-                            <span class="w-8 h-8 rounded-xl bg-white/15 ring-1 ring-white/25 flex items-center justify-center shrink-0 mt-0.5">
-                                <i data-lucide="bar-chart-3" class="w-4 h-4 text-emerald-200"></i>
-                            </span>
-                            <div>
-                                <p class="text-sm font-bold leading-snug">Painel com suas visualizações e vendas</p>
-                                <p class="text-xs text-emerald-100/85">Acompanhe o desempenho de cada item e suba de nível.</p>
-                            </div>
-                        </li>
-                        <li class="flex items-start gap-3">
-                            <span class="w-8 h-8 rounded-xl bg-white/15 ring-1 ring-white/25 flex items-center justify-center shrink-0 mt-0.5">
-                                <i data-lucide="shield-check" class="w-4 h-4 text-teal-200"></i>
-                            </span>
-                            <div>
-                                <p class="text-sm font-bold leading-snug">100% gratuito e seguro</p>
-                                <p class="text-xs text-emerald-100/85">Você controla, pausa ou remove seus anúncios quando quiser.</p>
-                            </div>
-                        </li>
-                    </ul>
                 </div>
 
-                <!-- Card flutuante de prova social -->
-                <div class="relative z-10 mt-8 p-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-between gap-4">
-                    <div class="flex items-center gap-3">
-                        <div class="flex -space-x-2">
-                            <span class="w-8 h-8 rounded-full bg-amber-300 text-slate-900 text-xs font-extrabold flex items-center justify-center ring-2 ring-emerald-700">M</span>
-                            <span class="w-8 h-8 rounded-full bg-sky-300 text-slate-900 text-xs font-extrabold flex items-center justify-center ring-2 ring-emerald-700">R</span>
-                            <span class="w-8 h-8 rounded-full bg-emerald-200 text-slate-900 text-xs font-extrabold flex items-center justify-center ring-2 ring-emerald-700">A</span>
-                        </div>
+                <!-- 3 cards translúcidos (legibilidade reforçada) -->
+                <div class="relative z-10 space-y-3.5 mt-10">
+                    <div class="sfs-feature-card rounded-2xl p-4 flex items-center gap-4">
+                        <span class="w-11 h-11 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+                            <i data-lucide="zap" class="w-5 h-5 text-amber-300"></i>
+                        </span>
                         <div>
-                            <p class="text-xs font-extrabold leading-tight">+1.200 visualizações hoje</p>
-                            <p class="text-[11px] text-emerald-100/85">Moradores ativos procurando achados</p>
+                            <p class="text-sm font-extrabold text-white leading-snug">Anúncio no ar em menos de 1 minuto</p>
+                            <p class="text-xs text-emerald-50/95 leading-relaxed">Publique venda, aluguel ou doação direto do celular ou PC.</p>
                         </div>
                     </div>
-                    <span class="inline-flex items-center gap-1 text-[11px] font-bold text-amber-200 shrink-0">
-                        <i data-lucide="trending-up" class="w-3.5 h-3.5"></i>
-                        Em alta
-                    </span>
+
+                    <div class="sfs-feature-card rounded-2xl p-4 flex items-center gap-4">
+                        <span class="w-11 h-11 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+                            <i data-lucide="bar-chart-3" class="w-5 h-5 text-emerald-200"></i>
+                        </span>
+                        <div>
+                            <p class="text-sm font-extrabold text-white leading-snug">Painel com suas visualizações e vendas</p>
+                            <p class="text-xs text-emerald-50/95 leading-relaxed">Acompanhe o desempenho de cada item e suba de nível.</p>
+                        </div>
+                    </div>
+
+                    <div class="sfs-feature-card rounded-2xl p-4 flex items-center gap-4">
+                        <span class="w-11 h-11 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+                            <i data-lucide="shield-check" class="w-5 h-5 text-teal-200"></i>
+                        </span>
+                        <div>
+                            <p class="text-sm font-extrabold text-white leading-snug">100% gratuito e seguro</p>
+                            <p class="text-xs text-emerald-50/95 leading-relaxed">Você controla, pausa ou remove seus anúncios quando quiser.</p>
+                        </div>
+                    </div>
                 </div>
             </aside>
 
-            <!-- LADO DIREITO: FORMULÁRIO DE LOGIN / CADASTRO -->
-            <section class="relative z-10 lg:col-span-6 p-6 sm:p-10 xl:p-12 flex flex-col justify-center">
+            <!-- LADO DIREITO: FORMULÁRIO -->
+            <section class="relative z-10 lg:col-span-6 p-6 sm:p-10 xl:p-12 flex flex-col justify-center bg-white">
                 <div class="w-full max-w-md mx-auto space-y-6">
 
                     <div class="space-y-1.5">
-                        <h2 id="titulo-form" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                        <h2 id="titulo-form" class="text-2xl sm:text-[30px] font-extrabold text-slate-900 tracking-tight">
                             Bem-vindo de volta
                         </h2>
                         <p id="subtitulo-form" class="text-sm text-slate-500">
@@ -149,18 +143,18 @@
                     </div>
 
                     <!-- Abas Entrar / Criar conta -->
-                    <div class="grid grid-cols-2 p-1 rounded-2xl bg-slate-100 gap-1">
+                    <div class="grid grid-cols-2 p-1 rounded-xl bg-slate-100 border border-slate-200/70 gap-1">
                         <button
                             type="button"
                             id="tab-entrar"
-                            class="relative z-10 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-slate-900 shadow-sm transition cursor-pointer"
+                            class="relative z-10 py-2.5 rounded-lg text-xs sm:text-sm font-extrabold bg-white text-slate-900 shadow-sm transition cursor-pointer"
                         >
                             Entrar
                         </button>
                         <button
                             type="button"
                             id="tab-cadastrar"
-                            class="relative z-10 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-500 hover:text-slate-700 transition cursor-pointer"
+                            class="relative z-10 py-2.5 rounded-lg text-xs sm:text-sm font-bold text-slate-500 hover:text-slate-700 transition cursor-pointer"
                         >
                             Criar conta
                         </button>
@@ -170,7 +164,7 @@
                     <button
                         type="button"
                         id="btn-google"
-                        class="relative z-10 w-full h-12 px-4 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 hover:border-slate-300 shadow-sm flex items-center justify-center gap-3 text-sm font-bold text-slate-700 transition active:scale-[0.985] cursor-pointer"
+                        class="relative z-10 w-full h-12 px-4 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 hover:border-slate-300 shadow-sm flex items-center justify-center gap-3 text-sm font-bold text-slate-700 transition active:scale-[0.985] cursor-pointer"
                     >
                         <svg class="w-5 h-5 pointer-events-none" viewBox="0 0 24 24" aria-hidden="true">
                             <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -188,7 +182,7 @@
                     </div>
 
                     <!-- Mensagem de feedback -->
-                    <div id="msg-feedback" class="hidden px-4 py-3 rounded-2xl text-xs font-semibold"></div>
+                    <div id="msg-feedback" class="hidden px-4 py-3 rounded-xl text-xs font-semibold"></div>
 
                     <!-- Formulário -->
                     <form id="form-login" class="relative z-10 space-y-4">
@@ -200,7 +194,7 @@
                                     id="input-nome"
                                     type="text"
                                     placeholder="Ex.: Maria Silva"
-                                    class="w-full h-12 pl-11 pr-4 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition"
+                                    class="w-full h-12 pl-11 pr-4 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-[#048f5a] transition"
                                 >
                             </div>
                         </div>
@@ -215,7 +209,7 @@
                                     required
                                     autocomplete="email"
                                     placeholder="voce@email.com"
-                                    class="w-full h-12 pl-11 pr-4 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition"
+                                    class="w-full h-12 pl-11 pr-4 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-[#048f5a] transition"
                                 >
                             </div>
                         </div>
@@ -226,7 +220,7 @@
                                 <button
                                     type="button"
                                     id="btn-esqueci"
-                                    class="text-xs font-bold text-emerald-600 hover:text-emerald-700 transition cursor-pointer"
+                                    class="text-xs font-bold text-[#048f5a] hover:text-[#037a4c] transition cursor-pointer"
                                 >
                                     Esqueci minha senha
                                 </button>
@@ -240,7 +234,7 @@
                                     minlength="6"
                                     autocomplete="current-password"
                                     placeholder="Mínimo 6 caracteres"
-                                    class="w-full h-12 pl-11 pr-12 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition"
+                                    class="w-full h-12 pl-11 pr-12 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-[#048f5a] transition"
                                 >
                                 <button
                                     type="button"
@@ -256,7 +250,7 @@
                         <button
                             type="submit"
                             id="btn-enviar"
-                            class="relative z-10 w-full h-12 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2 transition active:scale-[0.985] cursor-pointer"
+                            class="relative z-10 w-full h-12 rounded-xl bg-[#048f5a] hover:bg-[#037a4c] text-white text-sm font-extrabold shadow-lg shadow-emerald-700/20 flex items-center justify-center gap-2 transition active:scale-[0.985] cursor-pointer"
                         >
                             <span>Entrar na minha conta</span>
                             <i data-lucide="arrow-right" class="w-4 h-4"></i>
@@ -272,22 +266,12 @@
     </main>
 
     <script>
-        if (window.lucide) lucide.createIcons();
+        try {
+            if (window.lucide) lucide.createIcons();
+        } catch (_) {}
 
         const SUPABASE_URL = 'https://mxwitquvienajhenbalu.supabase.co';
         const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_wx-CwiU_Fjt0_cui7ovtKw_mOOHn52m';
-
-        const sb = window.sfsSupabase || (window.sfsSupabase = window.supabase.createClient(
-            SUPABASE_URL,
-            SUPABASE_PUBLISHABLE_KEY,
-            {
-                auth: {
-                    detectSessionInUrl: true,
-                    persistSession: true,
-                    autoRefreshToken: true
-                }
-            }
-        ));
 
         const PAGINA_CONTA_PADRAO = 'minha-conta.html';
         const ROTAS_INTERNAS_PERMITIDAS = new Set([
@@ -334,8 +318,28 @@
         function mostrarFeedback(texto, tipo = 'info') {
             msgFeedback.textContent = texto;
             msgFeedback.className = tipo === 'erro'
-                ? 'px-4 py-3 rounded-2xl text-xs font-semibold bg-rose-50 border border-rose-200 text-rose-600'
-                : 'px-4 py-3 rounded-2xl text-xs font-semibold bg-emerald-50 border border-emerald-200 text-emerald-700';
+                ? 'px-4 py-3 rounded-xl text-xs font-semibold bg-rose-50 border border-rose-200 text-rose-600'
+                : 'px-4 py-3 rounded-xl text-xs font-semibold bg-emerald-50 border border-emerald-200 text-emerald-700';
+        }
+
+        function obterSupabase() {
+            if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+                return null;
+            }
+            if (!window.sfsSupabase) {
+                window.sfsSupabase = window.supabase.createClient(
+                    SUPABASE_URL,
+                    SUPABASE_PUBLISHABLE_KEY,
+                    {
+                        auth: {
+                            detectSessionInUrl: true,
+                            persistSession: true,
+                            autoRefreshToken: true
+                        }
+                    }
+                );
+            }
+            return window.sfsSupabase;
         }
 
         function irParaDestino() {
@@ -354,12 +358,12 @@
             msgFeedback.className = 'hidden';
 
             tabEntrar.className = !isCadastro
-                ? 'relative z-10 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-slate-900 shadow-sm transition cursor-pointer'
-                : 'relative z-10 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-500 hover:text-slate-700 transition cursor-pointer';
+                ? 'relative z-10 py-2.5 rounded-lg text-xs sm:text-sm font-extrabold bg-white text-slate-900 shadow-sm transition cursor-pointer'
+                : 'relative z-10 py-2.5 rounded-lg text-xs sm:text-sm font-bold text-slate-500 hover:text-slate-700 transition cursor-pointer';
 
             tabCadastrar.className = isCadastro
-                ? 'relative z-10 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-slate-900 shadow-sm transition cursor-pointer'
-                : 'relative z-10 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-500 hover:text-slate-700 transition cursor-pointer';
+                ? 'relative z-10 py-2.5 rounded-lg text-xs sm:text-sm font-extrabold bg-white text-slate-900 shadow-sm transition cursor-pointer'
+                : 'relative z-10 py-2.5 rounded-lg text-xs sm:text-sm font-bold text-slate-500 hover:text-slate-700 transition cursor-pointer';
 
             campoNome.classList.toggle('hidden', !isCadastro);
             btnEsqueci.classList.toggle('hidden', isCadastro);
@@ -379,26 +383,36 @@
             input.type = input.type === 'password' ? 'text' : 'password';
         });
 
-        sb.auth.onAuthStateChange((event, session) => {
-            if (session?.user && event === 'SIGNED_IN') {
-                irParaDestino();
-            }
-        });
+        const sb = obterSupabase();
+        if (!sb) {
+            mostrarFeedback('Erro ao carregar o serviço de login. Recarregue a página (Ctrl+Shift+R).', 'erro');
+        } else {
+            sb.auth.onAuthStateChange((event, session) => {
+                if (session?.user && event === 'SIGNED_IN') {
+                    irParaDestino();
+                }
+            });
 
-        (async () => {
-            const { data: { session } } = await sb.auth.getSession();
-            if (session?.user) irParaDestino();
-        })();
+            (async () => {
+                const { data: { session } } = await sb.auth.getSession();
+                if (session?.user) irParaDestino();
+            })();
+        }
 
         // Login com Google
         btnGoogle.addEventListener('click', async () => {
+            const client = obterSupabase();
+            if (!client) {
+                mostrarFeedback('Serviço de login indisponível no momento. Recarregue a página.', 'erro');
+                return;
+            }
             msgFeedback.className = 'hidden';
             btnGoogle.disabled = true;
             btnGoogle.classList.add('opacity-70');
             btnGoogleTexto.textContent = 'Conectando ao Google...';
 
             const redirectTo = `${window.location.origin}/login.html?next=${encodeURIComponent('/' + destinoLimpo)}`;
-            const { error } = await sb.auth.signInWithOAuth({
+            const { error } = await client.auth.signInWithOAuth({
                 provider: 'google',
                 options: { redirectTo }
             });
@@ -413,6 +427,11 @@
         // Entrar / Criar conta com E-mail e Senha
         document.getElementById('form-login').addEventListener('submit', async (e) => {
             e.preventDefault();
+            const client = obterSupabase();
+            if (!client) {
+                mostrarFeedback('Serviço de login indisponível no momento. Recarregue a página.', 'erro');
+                return;
+            }
             msgFeedback.className = 'hidden';
 
             const email = document.getElementById('input-email').value.trim();
@@ -424,7 +443,7 @@
 
             try {
                 if (modoAtual === 'cadastrar') {
-                    const { data, error } = await sb.auth.signUp({
+                    const { data, error } = await client.auth.signUp({
                         email,
                         password,
                         options: {
@@ -439,7 +458,7 @@
                         mostrarFeedback('Conta criada! Verifique seu e-mail para confirmar e depois entre.', 'info');
                     }
                 } else {
-                    const { error } = await sb.auth.signInWithPassword({ email, password });
+                    const { error } = await client.auth.signInWithPassword({ email, password });
                     if (error) throw error;
                     irParaDestino();
                 }
@@ -455,12 +474,17 @@
 
         // Esqueci minha senha
         btnEsqueci.addEventListener('click', async () => {
+            const client = obterSupabase();
+            if (!client) {
+                mostrarFeedback('Serviço de login indisponível no momento. Recarregue a página.', 'erro');
+                return;
+            }
             const email = document.getElementById('input-email').value.trim();
             if (!email) {
                 mostrarFeedback('Digite seu e-mail acima primeiro para receber o link de recuperação.', 'erro');
                 return;
             }
-            const { error } = await sb.auth.resetPasswordForEmail(email, {
+            const { error } = await client.auth.resetPasswordForEmail(email, {
                 redirectTo: `${window.location.origin}/login.html`
             });
             if (error) mostrarFeedback(error.message || 'Erro ao enviar e-mail de recuperação.', 'erro');
