@@ -217,7 +217,7 @@
                 </div>
             </div>
 
-            <form id="form-anuncio" class="bg-white rounded-3xl border border-slate-100 shadow-md shadow-emerald-900/5 p-5 sm:p-7 space-y-6">
+            <form id="form-anuncio" novalidate class="bg-white rounded-3xl border border-slate-100 shadow-md shadow-emerald-900/5 p-5 sm:p-7 space-y-6">
                 <!-- PASSO 1: IDENTIDADE -->
                 <div data-step-panel="1" class="space-y-6 fade-up">
                     <div>
@@ -580,6 +580,7 @@
         let ultimaAssinaturaIA = '';
         let avaliacaoIAEmAndamento = false;
         let destaqueScoreAtual = 0;
+        let enviandoAnuncio = false;
 
         function mostrarToast(msg) {
             const t = document.getElementById('toast');
@@ -1100,8 +1101,8 @@
                     img.onload = () => {
                         const scale = Math.min(1, LARGURA_MAX_COMPRESSAO / img.width);
                         const canvas = document.createElement('canvas');
-                        canvas.width = Math.round(img.width * scale);
-                        canvas.height = Math.round(img.height * scale);
+                        canvas.width = Math.max(1, Math.round(img.width * scale));
+                        canvas.height = Math.max(1, Math.round(img.height * scale));
                         const ctx = canvas.getContext('2d');
                         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
                         resolve(canvas.toDataURL('image/jpeg', QUALIDADE_COMPRESSAO));
@@ -1132,6 +1133,17 @@
             });
         }
 
+        function setBotaoPublicarLoading(ativo) {
+            const btn = document.getElementById('btn-publicar');
+            btn.disabled = ativo;
+            if (ativo) {
+                btn.textContent = 'Publicando...';
+            } else {
+                btn.innerHTML = `<i data-lucide="send" class="w-4 h-4"></i> Publicar anúncio`;
+                if (window.lucide) lucide.createIcons();
+            }
+        }
+
         document.addEventListener('DOMContentLoaded', async () => {
             if (window.lucide) lucide.createIcons();
             atualizarSliderQualidade();
@@ -1141,6 +1153,9 @@
                 try {
                     const { data } = await sb.auth.getSession();
                     sessaoAtual = data?.session || null;
+                    sb.auth.onAuthStateChange((_ev, session) => {
+                        sessaoAtual = session || null;
+                    });
                 } catch (_) {}
             }
 
@@ -1160,10 +1175,17 @@
 
             document.getElementById('btn-voltar-etapa').addEventListener('click', () => irParaEtapa(etapaAtual - 1));
             document.getElementById('btn-proxima-etapa').addEventListener('click', () => {
-                if (etapaAtual === 1 && !document.getElementById('f-nome').value.trim()) {
-                    mostrarToast('Informe o título do anúncio.');
-                    document.getElementById('f-nome').focus();
-                    return;
+                if (etapaAtual === 1) {
+                    if (!document.getElementById('f-nome').value.trim()) {
+                        mostrarToast('Informe o título do anúncio.');
+                        document.getElementById('f-nome').focus();
+                        return;
+                    }
+                    const cat = obterCategoriaSelecionada();
+                    if (!cat.categoria_id) {
+                        mostrarToast('Selecione uma categoria.');
+                        return;
+                    }
                 }
                 if (etapaAtual === 2 && !document.getElementById('f-descricao').value.trim()) {
                     mostrarToast('Escreva uma breve descrição do item.');
@@ -1189,7 +1211,7 @@
 
             const addItem = (inpId, lista, elId, cntId, cor) => {
                 const inp = document.getElementById(inpId);
-                const val = inp.value.trim();
+                const val = inp.value.trim().slice(0, MAX_ITEM_CHARS);
                 if (!val || lista.length >= MAX_ITENS_LISTA) return;
                 lista.push(val);
                 inp.value = '';
@@ -1250,23 +1272,64 @@
 
             document.getElementById('form-anuncio').addEventListener('submit', async (e) => {
                 e.preventDefault();
+                if (enviandoAnuncio) return;
+
                 if (!sb) {
                     mostrarToast('Erro de conexão com o banco.');
                     return;
                 }
 
-                const btn = document.getElementById('btn-publicar');
-                btn.disabled = true;
-                btn.textContent = 'Publicando...';
+                const nome = document.getElementById('f-nome').value.trim();
+                const descricao = document.getElementById('f-descricao').value.trim();
+                const cat = obterCategoriaSelecionada();
+
+                if (!nome) {
+                    irParaEtapa(1);
+                    mostrarToast('Informe o título do anúncio.');
+                    return;
+                }
+                if (!cat.categoria_id) {
+                    irParaEtapa(1);
+                    mostrarToast('Selecione uma categoria.');
+                    return;
+                }
+                if (!descricao) {
+                    irParaEtapa(2);
+                    mostrarToast('Escreva uma descrição do item.');
+                    return;
+                }
+
+                const precoVenda = tipoAtual === 'venda' ? lerMoeda('f-preco') : null;
+                const diaria = tipoAtual === 'aluguel' ? lerMoeda('f-diaria') : null;
+
+                if (tipoAtual === 'venda' && (!precoVenda || precoVenda <= 0)) {
+                    irParaEtapa(4);
+                    mostrarToast('Informe o preço de venda.');
+                    return;
+                }
+                if (tipoAtual === 'aluguel' && (!diaria || diaria <= 0)) {
+                    irParaEtapa(4);
+                    mostrarToast('Informe o valor da diária.');
+                    return;
+                }
+
+                enviandoAnuncio = true;
+                setBotaoPublicarLoading(true);
 
                 try {
-                    const nome = document.getElementById('f-nome').value.trim();
-                    const cat = obterCategoriaSelecionada();
+                    if (!sessaoAtual?.user?.id) {
+                        const { data } = await sb.auth.getSession();
+                        sessaoAtual = data?.session || null;
+                    }
+
+                    if (tipoAtual !== 'doacao' && !ultimoPrecoIA) {
+                        await consultarPrecoIA(false);
+                    }
+
                     const qual = Number(document.getElementById('f-qualidade').value) || 85;
                     const tempoNum = document.getElementById('f-tempo-num')?.value?.replace(/\D/g, '') || '';
                     const tempoUnid = document.getElementById('f-tempo-unid')?.value || 'meses';
-                    const precoVenda = tipoAtual === 'venda' ? lerMoeda('f-preco') : null;
-                    const diaria = tipoAtual === 'aluguel' ? lerMoeda('f-diaria') : null;
+                    const fotosUrls = fotosUpload.map((f) => f.dataUrl);
 
                     const payload = {
                         user_id: sessaoAtual?.user?.id || null,
@@ -1275,7 +1338,7 @@
                         categoria: cat.categoria || null,
                         subcategoria: cat.subcategoria || null,
                         slug: gerarSlugBase(nome),
-                        descricao: document.getElementById('f-descricao').value.trim(),
+                        descricao,
                         bairro: document.getElementById('f-bairro').value,
                         categoria_id: cat.categoria_id,
                         conservacao: qual,
@@ -1292,14 +1355,14 @@
                             caucao: lerMoeda('f-caucao')
                         } : null,
                         aceita_troca: tipoAtual === 'venda' ? Boolean(document.getElementById('f-aceita-troca')?.checked) : false,
-                        ativo: true
+                        imagem_url: fotosUrls[0] || null,
+                        fotos: fotosUrls,
+                        ativo: true,
+                        preco_mercado: ultimoPrecoMercado || null,
+                        preco_ia_sugerido: ultimoPrecoIA || null,
+                        destaque_score: destaqueScoreAtual,
+                        destaque_ia: destaqueScoreAtual >= 60
                     };
-
-                    // Descomente após rodar o SQL das colunas de mercado/destaque na tabela anuncios:
-                    // payload.preco_mercado = ultimoPrecoMercado || null;
-                    // payload.preco_ia_sugerido = ultimoPrecoIA || null;
-                    // payload.destaque_score = destaqueScoreAtual;
-                    // payload.destaque_ia = destaqueScoreAtual >= 60;
 
                     const { error } = await sb.from('anuncios').insert([payload]);
                     if (error) throw error;
@@ -1310,9 +1373,8 @@
                     console.error('Erro ao publicar anúncio:', err);
                     mostrarToast(err?.message || 'Não foi possível publicar. Verifique os campos.');
                 } finally {
-                    btn.disabled = false;
-                    btn.innerHTML = `<i data-lucide="send" class="w-4 h-4"></i> Publicar anúncio`;
-                    if (window.lucide) lucide.createIcons();
+                    enviandoAnuncio = false;
+                    setBotaoPublicarLoading(false);
                 }
             });
         });
