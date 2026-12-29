@@ -162,16 +162,6 @@
                 </div>
 
                 <select
-                    id="filtro-tipo"
-                    class="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 focus:outline-none focus:border-emerald-600"
-                >
-                    <option value="">Todos os tipos</option>
-                    <option value="compra">Compro</option>
-                    <option value="aluguel">Alugo</option>
-                    <option value="doacao">Doação / Aceito</option>
-                </select>
-
-                <select
                     id="filtro-bairro"
                     class="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 focus:outline-none focus:border-emerald-600"
                 >
@@ -188,10 +178,10 @@
             </div>
         </section>
 
-        <!-- Aviso de armazenamento local se tabela ainda não existir -->
+        <!-- Aviso de armazenamento local apenas se falhar a leitura do Supabase -->
         <div id="aviso-modo-local" class="hidden rounded-2xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-xs text-amber-900 flex items-center gap-2.5">
             <i data-lucide="info" class="w-4 h-4 shrink-0 text-amber-700"></i>
-            <span>Exibindo pedidos salvos neste navegador. Para sincronizar entre todos os usuários, crie a tabela <code class="font-bold">pedidos</code> no Supabase.</span>
+            <span>Não foi possível conectar ao Supabase agora. Exibindo pedidos salvos neste navegador.</span>
         </div>
 
         <!-- Lista de pedidos -->
@@ -218,18 +208,23 @@
                         id="pedido-titulo"
                         required
                         maxlength="120"
-                        placeholder="Ex: Bicicleta aro 26, Carrinho de bebê, Mesa de escritório"
+                        placeholder="Ex: PlayStation 5, Bicicleta aro 26, Carrinho de bebê"
                         class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
                     >
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Tipo *</label>
-                        <select id="pedido-tipo" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold bg-white focus:outline-none focus:border-emerald-600">
-                            <option value="compra">Compro</option>
-                            <option value="aluguel">Alugo</option>
-                            <option value="doacao">Doação / Aceito</option>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Categoria *</label>
+                        <select id="pedido-categoria" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold bg-white focus:outline-none focus:border-emerald-600">
+                            <option value="Eletrônicos">Eletrônicos</option>
+                            <option value="Móveis">Móveis</option>
+                            <option value="Bebês">Bebês</option>
+                            <option value="Esporte & Lazer">Esporte & Lazer</option>
+                            <option value="Ferramentas">Ferramentas</option>
+                            <option value="Roupas">Roupas</option>
+                            <option value="Livros">Livros</option>
+                            <option value="Outros">Outros</option>
                         </select>
                     </div>
                     <div>
@@ -247,18 +242,23 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Categoria</label>
-                        <select id="pedido-categoria" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold bg-white focus:outline-none focus:border-emerald-600">
-                            <option value="Eletrônicos">Eletrônicos</option>
-                            <option value="Móveis">Móveis</option>
-                            <option value="Bebês">Bebês</option>
-                            <option value="Esporte & Lazer">Esporte & Lazer</option>
-                            <option value="Ferramentas">Ferramentas</option>
-                            <option value="Roupas">Roupas</option>
-                            <option value="Livros">Livros</option>
-                            <option value="Outros">Outros</option>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Urgência</label>
+                        <select id="pedido-urgencia" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold bg-white focus:outline-none focus:border-emerald-600">
+                            <option value="Essa semana">Essa semana</option>
+                            <option value="Hoje">Hoje</option>
+                            <option value="Esse mês">Esse mês</option>
+                            <option value="Sem pressa">Sem pressa</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Estado aceito</label>
+                        <select id="pedido-condicao" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold bg-white focus:outline-none focus:border-emerald-600">
+                            <option value="Funcionando bem">Funcionando bem</option>
+                            <option value="Novo / Lacrado">Novo / Lacrado</option>
+                            <option value="Usado em bom estado">Usado em bom estado</option>
+                            <option value="Aceita reparo">Aceita reparo</option>
                         </select>
                     </div>
                     <div>
@@ -269,37 +269,17 @@
                             min="0"
                             step="1"
                             placeholder="Opcional"
-                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
+                            class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
                         >
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Urgência</label>
-                        <select id="pedido-urgencia" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold bg-white focus:outline-none focus:border-emerald-600">
-                            <option value="Essa semana">Essa semana</option>
-                            <option value="Hoje">Hoje</option>
-                            <option value="Esse mês">Esse mês</option>
-                            <option value="Sem pressa">Sem pressa</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Estado aceito</label>
-                        <select id="pedido-condicao" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold bg-white focus:outline-none focus:border-emerald-600">
-                            <option value="Funcionando bem">Funcionando bem</option>
-                            <option value="Novo / Lacrado">Novo / Lacrado</option>
-                            <option value="Usado em bom estado">Usado em bom estado</option>
-                            <option value="Aceita reparo">Aceita reparo</option>
-                        </select>
-                    </div>
-                </div>
-
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Detalhes</label>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Detalhes *</label>
                     <textarea
                         id="pedido-descricao"
                         rows="3"
+                        required
                         maxlength="600"
                         placeholder="Estado desejado, urgência, preferência de retirada..."
                         class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
@@ -329,7 +309,7 @@
                             Imagem ilustrativa automática
                         </p>
                         <p class="text-[11px] text-emerald-800/80 leading-snug">
-                            Se o gerador externo falhar ou atingir limite, usamos uma capa limpa da categoria.
+                            Capa limpa da categoria para o seu pedido aparecer bonito na vitrine.
                         </p>
                     </div>
                 </div>
@@ -468,6 +448,19 @@
                 .replace(/'/g, '&#39;');
         }
 
+        function gerarSlug(texto) {
+            const base = String(texto || 'pedido')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase()
+                .replace(/[^a-z0-9\s-]/g, '')
+                .trim()
+                .replace(/\s+/g, '-')
+                .replace(/-+/g, '-')
+                .slice(0, 60);
+            return `${base || 'pedido'}-${Date.now().toString(36)}`;
+        }
+
         function renderIconsSafe() {
             try {
                 if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
@@ -516,6 +509,16 @@
             if (img) img.src = FOTOS_CATEGORIA[cat] || FOTOS_CATEGORIA['Outros'];
         }
 
+        function normalizarPedido(row) {
+            return {
+                ...row,
+                titulo: row.nome || row.titulo || 'Pedido sem título',
+                urgencia: row.urgencia_pedido || row.urgencia || '',
+                orcamento_max: row.orcamento_maximo ?? row.compro_ate ?? row.preco ?? null,
+                status: row.ativo === false ? 'encerrado' : 'aberto'
+            };
+        }
+
         async function atualizarSessao() {
             if (!sb) return null;
             try {
@@ -552,22 +555,6 @@
             return null;
         }
 
-        async function inserirComFallbackColuna(tabela, payload) {
-            let atual = { ...payload };
-            for (let tentativa = 0; tentativa < 6; tentativa++) {
-                const { data, error } = await sb.from(tabela).insert([atual]).select().single();
-                if (!error && data) return { data, error: null };
-                const msg = String(error?.message || '');
-                const match = msg.match(/column "([^"]+)"/i) || msg.match(/'([^']+)' column/i);
-                if (match && match[1] && Object.prototype.hasOwnProperty.call(atual, match[1])) {
-                    delete atual[match[1]];
-                    continue;
-                }
-                return { data: null, error };
-            }
-            return { data: null, error: new Error('Falha ao salvar pedido.') };
-        }
-
         async function carregarPedidos() {
             await atualizarSessao();
             respostasPorPedido = lerLocal(STORAGE_RESPOSTAS_KEY, {});
@@ -575,18 +562,23 @@
             if (sb) {
                 try {
                     const { data, error } = await sb
-                        .from('pedidos')
+                        .from('anuncios')
                         .select('*')
+                        .eq('tipo', 'pedido')
+                        .eq('ativo', true)
                         .order('created_at', { ascending: false });
 
                     if (!error && Array.isArray(data)) {
                         usarFallbackLocal = false;
-                        pedidos = data;
+                        pedidos = data.map(normalizarPedido);
                         document.getElementById('aviso-modo-local').classList.add('hidden');
                         renderizarPedidos();
                         return;
                     }
-                } catch (_) {}
+                    if (error) console.error('Erro ao buscar pedidos:', error);
+                } catch (err) {
+                    console.error('Exceção ao buscar pedidos:', err);
+                }
             }
 
             usarFallbackLocal = true;
@@ -595,27 +587,19 @@
             renderizarPedidos();
         }
 
-        function badgeTipo(tipo) {
-            if (tipo === 'aluguel') return '<span class="px-2.5 py-0.5 rounded-full bg-cyan-50 text-cyan-700 border border-cyan-200/80 text-[11px] font-bold">Alugo</span>';
-            if (tipo === 'doacao') return '<span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-[11px] font-bold">Doação</span>';
-            return '<span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-[11px] font-bold">Compro</span>';
-        }
-
         function renderizarPedidos() {
             const busca = (document.getElementById('filtro-busca').value || '').trim().toLowerCase();
-            const tipo = document.getElementById('filtro-tipo').value;
             const bairro = document.getElementById('filtro-bairro').value;
 
             const filtrados = pedidos.filter((p) => {
-                if (p.status === 'encerrado') return false;
-                if (tipo && p.tipo !== tipo) return false;
+                if (p.status === 'encerrado' || p.ativo === false) return false;
                 if (bairro && p.bairro !== bairro) return false;
                 if (apenasMeus) {
                     const meuId = usuarioAtual?.id || 'local-user';
                     if (p.user_id !== meuId) return false;
                 }
                 if (busca) {
-                    const alvo = `${p.titulo || ''} ${p.descricao || ''} ${p.bairro || ''} ${p.categoria || ''} ${p.condicao_minima || ''} ${p.urgencia || ''}`.toLowerCase();
+                    const alvo = `${p.titulo || ''} ${p.nome || ''} ${p.descricao || ''} ${p.bairro || ''} ${p.categoria || ''} ${p.condicao_minima || ''} ${p.urgencia || ''}`.toLowerCase();
                     if (!alvo.includes(busca)) return false;
                 }
                 return true;
@@ -645,14 +629,14 @@
                 const ehDono = usuarioAtual?.id ? p.user_id === usuarioAtual.id : p.user_id === 'local-user';
                 const whatsLimpo = String(p.whatsapp || '').replace(/\D/g, '');
                 const whatsHref = whatsLimpo ? `https://wa.me/${whatsLimpo.startsWith('55') ? whatsLimpo : '55' + whatsLimpo}?text=${encodeURIComponent('Oi! Vi seu pedido "' + p.titulo + '" no Achados SFS.')}` : '';
-                const valorLimite = Number(p.compro_ate ?? p.orcamento_max ?? 0);
+                const valorLimite = Number(p.compro_ate ?? p.orcamento_maximo ?? p.orcamento_max ?? p.preco ?? 0);
 
                 return `
                     <article class="bg-white border border-slate-200/80 rounded-3xl p-5 shadow-xs flex flex-col justify-between gap-4">
                         <div class="space-y-2.5">
                             <div class="flex items-center justify-between gap-2 flex-wrap">
                                 <div class="flex items-center gap-1.5 flex-wrap">
-                                    ${badgeTipo(p.tipo)}
+                                    <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-[11px] font-bold">Pedido</span>
                                     <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold">${escapeHtml(p.categoria || 'Outros')}</span>
                                     ${p.urgencia ? `<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 text-[10px] font-bold">${escapeHtml(p.urgencia)}</span>` : ''}
                                 </div>
@@ -739,54 +723,75 @@
 
         document.getElementById('form-novo-pedido').addEventListener('submit', async (e) => {
             e.preventDefault();
-            const valorLimite = Number(document.getElementById('pedido-orcamento').value || 0) || null;
-            const novo = {
-                id: crypto?.randomUUID ? crypto.randomUUID() : String(Date.now()),
-                user_id: usuarioAtual?.id || 'local-user',
-                titulo: document.getElementById('pedido-titulo').value.trim(),
-                tipo: document.getElementById('pedido-tipo').value,
-                bairro: document.getElementById('pedido-bairro').value,
-                categoria: document.getElementById('pedido-categoria').value,
-                orcamento_max: valorLimite,
-                compro_ate: valorLimite,
-                urgencia: document.getElementById('pedido-urgencia').value,
-                condicao_minima: document.getElementById('pedido-condicao').value,
-                descricao: document.getElementById('pedido-descricao').value.trim(),
-                whatsapp: document.getElementById('pedido-whatsapp').value.trim(),
-                status: 'aberto',
-                created_at: new Date().toISOString()
-            };
+            const titulo = document.getElementById('pedido-titulo').value.trim();
+            if (!titulo) return;
 
-            if (!novo.titulo) return;
+            const categoria = document.getElementById('pedido-categoria').value;
+            const bairro = document.getElementById('pedido-bairro').value;
+            const urgencia = document.getElementById('pedido-urgencia').value;
+            const condicao = document.getElementById('pedido-condicao').value;
+            const valorLimite = Number(document.getElementById('pedido-orcamento').value || 0) || null;
+            const descricao = document.getElementById('pedido-descricao').value.trim() || titulo;
+            const whatsapp = document.getElementById('pedido-whatsapp').value.trim();
+            const autorNome = usuarioAtual?.user_metadata?.full_name || usuarioAtual?.email?.split('@')[0] || 'Vizinho SFS';
 
             if (sb && usuarioAtual?.id && !usarFallbackLocal) {
                 const payloadDb = {
+                    tipo: 'pedido',
+                    nome: titulo,
+                    slug: gerarSlug(titulo),
+                    categoria,
+                    bairro,
+                    descricao,
+                    urgencia,
+                    urgencia_pedido: urgencia,
+                    condicao_minima: condicao,
+                    conservacao: 2,
+                    compro_ate: valorLimite,
+                    orcamento_maximo: valorLimite,
+                    preco: valorLimite ?? 0,
+                    autor_nome: autorNome,
+                    whatsapp,
+                    imagem_url: FOTOS_CATEGORIA[categoria] || FOTOS_CATEGORIA['Outros'],
                     user_id: usuarioAtual.id,
-                    titulo: novo.titulo,
-                    tipo: novo.tipo,
-                    bairro: novo.bairro,
-                    categoria: novo.categoria,
-                    orcamento_max: novo.orcamento_max,
-                    compro_ate: novo.compro_ate,
-                    urgencia: novo.urgencia,
-                    condicao_minima: novo.condicao_minima,
-                    descricao: novo.descricao,
-                    whatsapp: novo.whatsapp,
-                    status: 'aberto'
+                    ativo: true
                 };
-                const { data, error } = await inserirComFallbackColuna('pedidos', payloadDb);
+
+                const { data, error } = await sb.from('anuncios').insert([payloadDb]).select().single();
                 if (!error && data) {
-                    pedidos.unshift(data);
+                    pedidos.unshift(normalizarPedido(data));
                     fecharModal('modal-novo-pedido');
                     e.target.reset();
                     renderizarPedidos();
                     mostrarToast('Pedido publicado!');
                     return;
                 }
-                if (error) mostrarToast(error.message || 'Erro ao salvar no banco.');
+                if (error) {
+                    mostrarToast(error.message || 'Erro ao publicar pedido.');
+                    return;
+                }
             }
 
-            pedidos.unshift(novo);
+            const novoLocal = {
+                id: crypto?.randomUUID ? crypto.randomUUID() : String(Date.now()),
+                user_id: usuarioAtual?.id || 'local-user',
+                tipo: 'pedido',
+                nome: titulo,
+                titulo,
+                bairro,
+                categoria,
+                orcamento_max: valorLimite,
+                compro_ate: valorLimite,
+                urgencia,
+                condicao_minima: condicao,
+                descricao,
+                whatsapp,
+                ativo: true,
+                status: 'aberto',
+                created_at: new Date().toISOString()
+            };
+
+            pedidos.unshift(novoLocal);
             salvarLocal(STORAGE_PEDIDOS_KEY, pedidos);
             document.getElementById('aviso-modo-local').classList.remove('hidden');
             fecharModal('modal-novo-pedido');
@@ -795,7 +800,7 @@
             mostrarToast('Pedido salvo localmente!');
         });
 
-        document.getElementById('lista-pedidos').addEventListener('click', (e) => {
+        document.getElementById('lista-pedidos').addEventListener('click', async (e) => {
             const btnResp = e.target.closest('.btn-responder');
             if (btnResp) {
                 const id = btnResp.dataset.responderId;
@@ -809,10 +814,10 @@
             const btnEnc = e.target.closest('.btn-encerrar');
             if (btnEnc) {
                 const id = btnEnc.dataset.encerrarId;
-                pedidos = pedidos.map((x) => String(x.id) === String(id) ? { ...x, status: 'encerrado' } : x);
+                pedidos = pedidos.map((x) => String(x.id) === String(id) ? { ...x, status: 'encerrado', ativo: false } : x);
                 salvarLocal(STORAGE_PEDIDOS_KEY, pedidos);
                 if (sb && usuarioAtual?.id && !usarFallbackLocal) {
-                    sb.from('pedidos').update({ status: 'encerrado' }).eq('id', id).then(() => {});
+                    await sb.from('anuncios').update({ ativo: false }).eq('id', id);
                 }
                 renderizarPedidos();
                 mostrarToast('Pedido encerrado');
@@ -857,7 +862,7 @@
             renderizarPedidos();
         });
 
-        ['filtro-busca', 'filtro-tipo', 'filtro-bairro'].forEach((id) => {
+        ['filtro-busca', 'filtro-bairro'].forEach((id) => {
             document.getElementById(id).addEventListener('input', renderizarPedidos);
             document.getElementById(id).addEventListener('change', renderizarPedidos);
         });
