@@ -753,6 +753,7 @@
             url.searchParams.set('ativo', 'eq.true');
             url.searchParams.set('order', 'renovado_em.desc.nullslast,created_at.desc');
             if (tipo) url.searchParams.set('tipo', `eq.${tipo}`);
+            else url.searchParams.set('tipo', 'neq.pedido');
 
             const res = await fetch(url.toString(), { headers: { apikey: SUPABASE_PUBLISHABLE_KEY } });
             if (!res.ok) {
@@ -760,7 +761,7 @@
                 throw new Error(`Erro ao carregar anúncios (${res.status}): ${detalhe}`);
             }
             const rows = await res.json();
-            return (Array.isArray(rows) ? rows : []).filter((item) => !isExpirado(item.created_at));
+            return (Array.isArray(rows) ? rows : []).filter((item) => !isExpirado(item.created_at) && item.tipo !== 'pedido');
         }
 
         function renderIconsSafe() {
@@ -1203,6 +1204,7 @@
 
             const container = document.getElementById('secoes-anuncios');
             const itens = itensBase
+                .filter((item) => item.tipo !== 'pedido')
                 .filter((item) => bateCategoria(item, categoriaAtiva))
                 .filter((item) => bateBusca(item, buscaAtiva));
             const modoFiltrado = Boolean(tipoAtivo || categoriaAtiva || buscaAtiva);
