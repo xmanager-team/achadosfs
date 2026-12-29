@@ -585,6 +585,7 @@
         let sinonimosBuscaIA = [];
         let categoriaSugeridaPorIA = false;
         let timerClassificar = null;
+        let ultimoTituloClassificado = '';
 
         function mostrarToast(msg) {
             const t = document.getElementById('toast');
@@ -604,6 +605,27 @@
                 .slice(0, 60) || 'anuncio';
         }
 
+        function normalizarTexto(texto) {
+            return String(texto || '')
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .trim();
+        }
+
+        function construirCaminhoPorId(id) {
+            const mapa = new Map(categoriasLista.map((c) => [String(c.id), c]));
+            const caminho = [];
+            let atual = mapa.get(String(id));
+            let guarda = 0;
+            while (atual && guarda < 6) {
+                caminho.unshift(atual.id);
+                atual = atual.parent_id ? mapa.get(String(atual.parent_id)) : null;
+                guarda++;
+            }
+            return caminho;
+        }
+
         function atualizarPreviaSlug() {
             const val = document.getElementById('f-nome').value;
             document.getElementById('contador-nome').textContent = `${val.length} / ${MAX_TITULO}`;
@@ -621,8 +643,8 @@
         async function classificarTituloIA() {
             const titulo = document.getElementById('f-nome').value.trim();
             if (!sb || titulo.length < 4) return;
-            // Se o usuário já escolheu manualmente, não sobrescreve
             if (caminhoCategorias.length > 0 && !categoriaSugeridaPorIA) return;
+            if (normalizarTexto(titulo) === ultimoTituloClassificado && caminhoCategorias.length > 0) return;
 
             try {
                 const catsCompact = categoriasLista.map((c) => ({
@@ -635,16 +657,34 @@
                 });
                 if (error || !data) return;
 
+                ultimoTituloClassificado = normalizarTexto(titulo);
+
+                let novoCaminho = [];
                 if (Array.isArray(data.caminho_ids) && data.caminho_ids.length) {
                     const validos = data.caminho_ids.filter((id) =>
-                        categoriasLista.some((c) => c.id === id)
+                        categoriasLista.some((c) => String(c.id) === String(id))
                     );
-                    if (validos.length) {
-                        caminhoCategorias = validos;
-                        categoriaSugeridaPorIA = true;
-                        renderizarCascataCategorias();
-                    }
+                    if (validos.length) novoCaminho = validos;
                 }
+
+                if (!novoCaminho.length && data.categoria_id) {
+                    const existe = categoriasLista.some((c) => String(c.id) === String(data.categoria_id));
+                    if (existe) novoCaminho = construirCaminhoPorId(data.categoria_id);
+                }
+
+                if (!novoCaminho.length && data.categoria_nome) {
+                    const alvo = normalizarTexto(data.categoria_nome);
+                    const match = categoriasLista.find((c) => normalizarTexto(c.nome) === alvo)
+                        || categoriasLista.find((c) => normalizarTexto(c.nome).includes(alvo) || alvo.includes(normalizarTexto(c.nome)));
+                    if (match) novoCaminho = construirCaminhoPorId(match.id);
+                }
+
+                if (novoCaminho.length) {
+                    caminhoCategorias = novoCaminho;
+                    categoriaSugeridaPorIA = true;
+                    renderizarCascataCategorias();
+                }
+
                 termoNormalizadoIA = data.termo_normalizado || null;
                 sinonimosBuscaIA = Array.isArray(data.sinonimos_busca) ? data.sinonimos_busca : [];
                 atualizarAvisoCategoriaIA();
@@ -812,8 +852,8 @@
 
         function obterCategoriaSelecionada() {
             const ids = caminhoCategorias.filter(Boolean);
-            const cat = ids.length ? categoriasLista.find((c) => c.id === ids[0]) : null;
-            const sub = ids.length > 1 ? categoriasLista.find((c) => c.id === ids[ids.length - 1]) : null;
+            const cat = ids.length ? categoriasLista.find((c) => String(c.id) === String(ids[0])) : null;
+            const sub = ids.length > 1 ? categoriasLista.find((c) => String(c.id) === String(ids[ids.length - 1])) : null;
             return {
                 categoria: cat?.nome || '',
                 subcategoria: sub?.nome || '',
@@ -830,7 +870,6 @@
                     if (Array.isArray(parsed) && parsed.length) {
                         categoriasLista = parsed;
                         renderizarCascataCategorias();
-                        return;
                     }
                 }
             } catch (_) {}
@@ -846,6 +885,8 @@
                     if (!error && Array.isArray(data) && data.length) {
                         categoriasLista = data;
                         try { sessionStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch (_) {}
+                        renderizarCascataCategorias();
+                        return;
                     }
                 } catch (_) {}
             }
@@ -867,7 +908,7 @@
                 sel.className = 'w-full px-3 py-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-500';
                 const placeholder = nivel === 0 ? 'Selecione a categoria' : 'Selecione a subcategoria';
                 sel.innerHTML = `<option value="">${placeholder}</option>` + opcoes.map((c) =>
-                    `<option value="${c.id}" ${caminhoCategorias[nivel] === c.id ? 'selected' : ''}>${c.nome}</option>`
+                    `<option value="${c.id}" ${String(caminhoCategorias[nivel]) === String(c.id) ? 'selected' : ''}>${c.nome}</option>`
                 ).join('');
 
                 const idxNivel = nivel;
