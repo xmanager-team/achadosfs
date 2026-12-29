@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pedidos — Achados SFS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @keyframes modalIn {
+            from { opacity: 0; transform: scale(0.96); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .modal-anim {
+            animation: modalIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-slate-50/70 text-slate-800 antialiased flex flex-col">
+
+    <!-- Header compartilhado -->
+    <div id="header-slot" class="min-h-[65px] bg-white border-b border-slate-100"></div>
+    <script>
+        (async () => {
+            const slot = document.getElementById('header-slot');
+            if (!slot) return;
+            const CACHE_KEY = 'sfs_header_html_v3';
+
+            function montar(html) {
+                if (document.querySelector('.sfs-header')) return;
+                if (!html || !html.includes('sfs-header')) return;
+                const tpl = document.createElement('template');
+                tpl.innerHTML = html;
+                const scripts = [...tpl.content.querySelectorAll('script')];
+                slot.replaceWith(tpl.content);
+                scripts.forEach((oldScript) => {
+                    const s = document.createElement('script');
+                    s.textContent = oldScript.textContent;
+                    document.body.appendChild(s);
+                });
+            }
+
+            try {
+                const cached = sessionStorage.getItem(CACHE_KEY);
+                if (cached) montar(cached);
+            } catch (_) {}
+
+            try {
+                const res = await fetch('/header.html', { cache: 'no-cache' });
+                if (!res.ok) return;
+                const html = await res.text();
+                if (!html.includes('sfs-header')) return;
+                try { sessionStorage.setItem(CACHE_KEY, html); } catch (_) {}
+                montar(html);
+            } catch (_) {}
+        })();
+    </script>
+
+    <!-- Barra de navegação da vitrine -->
+    <div class="bg-white border-b border-slate-200/70">
+        <div class="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-3 flex items-center justify-between gap-3 flex-wrap">
+            <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar">
+                <a href="/" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-100 transition shrink-0">
+                    <i data-lucide="layout-grid" class="w-4 h-4 text-slate-500"></i>
+                    <span>Todos</span>
+                </a>
+                <a href="/?tipo=venda" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-100 transition shrink-0">
+                    <i data-lucide="tag" class="w-4 h-4 text-slate-500"></i>
+                    <span>Venda</span>
+                </a>
+                <a href="/?tipo=aluguel" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-100 transition shrink-0">
+                    <i data-lucide="home" class="w-4 h-4 text-slate-500"></i>
+                    <span>Aluguel</span>
+                </a>
+                <a href="/?tipo=doacao" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-100 transition shrink-0">
+                    <i data-lucide="gift" class="w-4 h-4 text-slate-500"></i>
+                    <span>Doação</span>
+                </a>
+                <a href="/pedidos.html" class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-emerald-700 text-white transition shrink-0">
+                    <i data-lucide="search-check" class="w-4 h-4 text-white"></i>
+                    <span>Pedidos</span>
+                </a>
+                <button
+                    type="button"
+                    disabled
+                    title="Em breve no Achados SFS"
+                    class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium text-slate-700 opacity-60 cursor-not-allowed transition shrink-0"
+                >
+                    <i data-lucide="gavel" class="w-4 h-4 text-slate-500"></i>
+                    <span>Leilão</span>
+                </button>
+            </div>
+
+            <button
+                type="button"
+                id="btn-abrir-novo-pedido"
+                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-bold shadow-sm transition active:scale-95 shrink-0"
+            >
+                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                <span>Fazer um pedido</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Conteúdo principal -->
+    <main class="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-6 space-y-6 flex-1">
+        <!-- Cabeçalho + Filtros -->
+        <section class="bg-white border border-slate-200/80 rounded-3xl p-5 sm:p-6 shadow-xs space-y-4">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="space-y-1">
+                    <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-[11px] font-bold">
+                        <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+                        São Francisco do Sul
+                    </div>
+                    <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+                        Pedidos da comunidade
+                    </h1>
+                    <p class="text-xs sm:text-sm text-slate-500">
+                        Veja o que os vizinhos estão procurando para comprar, alugar ou receber por doação — e responda se você tiver.
+                    </p>
+                </div>
+
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span id="contador-pedidos" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">
+                        0 pedidos
+                    </span>
+                    <button
+                        type="button"
+                        id="btn-so-meus"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition"
+                    >
+                        <i data-lucide="user" class="w-3.5 h-3.5"></i>
+                        Meus pedidos
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
+                <div class="relative flex-1">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input
+                        type="text"
+                        id="filtro-busca"
+                        placeholder="Buscar por item, bairro ou detalhe..."
+                        class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50/60 focus:bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 transition"
+                    >
+                </div>
+
+                <select
+                    id="filtro-tipo"
+                    class="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 focus:outline-none focus:border-emerald-600"
+                >
+                    <option value="">Todos os tipos</option>
+                    <option value="compra">Compro</option>
+                    <option value="aluguel">Alugo</option>
+                    <option value="doacao">Doação / Aceito</option>
+                </select>
+
+                <select
+                    id="filtro-bairro"
+                    class="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 focus:outline-none focus:border-emerald-600"
+                >
+                    <option value="">Todos os bairros</option>
+                    <option value="Centro">Centro</option>
+                    <option value="Paulás">Paulás</option>
+                    <option value="Enseada">Enseada</option>
+                    <option value="Ubatuba">Ubatuba</option>
+                    <option value="Reta">Reta</option>
+                    <option value="Laranjeiras">Laranjeiras</option>
+                    <option value="Vila da Glória">Vila da Glória</option>
+                    <option value="Itaguaçu">Itaguaçu</option>
+                </select>
+            </div>
+        </section>
+
+        <!-- Aviso de armazenamento local se tabela ainda não existir -->
+        <div id="aviso-modo-local" class="hidden rounded-2xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-xs text-amber-900 flex items-center gap-2.5">
+            <i data-lucide="info" class="w-4 h-4 shrink-0 text-amber-700"></i>
+            <span>Exibindo pedidos salvos neste navegador. Para sincronizar entre todos os usuários, crie a tabela <code class="font-bold">pedidos</code> no Supabase.</span>
+        </div>
+
+        <!-- Lista de pedidos -->
+        <section id="lista-pedidos" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></section>
+    </main>
+
+    <!-- Modal: Novo Pedido -->
+    <div id="modal-novo-pedido" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
+        <div class="modal-anim w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-slate-200/80 p-6 space-y-4 relative max-h-[92vh] overflow-y-auto">
+            <button type="button" id="fechar-novo-pedido" aria-label="Fechar" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+
+            <div class="space-y-1">
+                <h2 class="text-lg font-extrabold text-slate-900">Fazer um pedido</h2>
+                <p class="text-xs text-slate-500">Descreva o que você precisa em São Francisco do Sul.</p>
+            </div>
+
+            <form id="form-novo-pedido" class="space-y-3.5">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">O que você procura? *</label>
+                    <input
+                        type="text"
+                        id="pedido-titulo"
+                        required
+                        maxlength="120"
+                        placeholder="Ex: Bicicleta aro 26, Carrinho de bebê, Mesa de escritório"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
+                    >
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Tipo *</label>
+                        <select id="pedido-tipo" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold bg-white focus:outline-none focus:border-emerald-600">
+                            <option value="compra">Compro</option>
+                            <option value="aluguel">Alugo</option>
+                            <option value="doacao">Doação / Aceito</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Bairro *</label>
+                        <select id="pedido-bairro" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold bg-white focus:outline-none focus:border-emerald-600">
+                            <option value="Centro">Centro</option>
+                            <option value="Paulás">Paulás</option>
+                            <option value="Enseada">Enseada</option>
+                            <option value="Ubatuba">Ubatuba</option>
+                            <option value="Reta">Reta</option>
+                            <option value="Laranjeiras">Laranjeiras</option>
+                            <option value="Vila da Glória">Vila da Glória</option>
+                            <option value="Itaguaçu">Itaguaçu</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Categoria</label>
+                        <select id="pedido-categoria" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold bg-white focus:outline-none focus:border-emerald-600">
+                            <option value="Eletrônicos">Eletrônicos</option>
+                            <option value="Móveis">Móveis</option>
+                            <option value="Bebês">Bebês</option>
+                            <option value="Esporte & Lazer">Esporte & Lazer</option>
+                            <option value="Ferramentas">Ferramentas</option>
+                            <option value="Roupas">Roupas</option>
+                            <option value="Livros">Livros</option>
+                            <option value="Outros">Outros</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Orçamento máximo (R$)</label>
+                        <input
+                            type="number"
+                            id="pedido-orcamento"
+                            min="0"
+                            step="1"
+                            placeholder="Opcional"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
+                        >
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Detalhes</label>
+                    <textarea
+                        id="pedido-descricao"
+                        rows="3"
+                        maxlength="600"
+                        placeholder="Estado desejado, urgência, preferência de retirada..."
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
+                    ></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">WhatsApp para contato (opcional)</label>
+                    <input
+                        type="tel"
+                        id="pedido-whatsapp"
+                        placeholder="(47) 99999-9999"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
+                    >
+                </div>
+
+                <button
+                    type="submit"
+                    id="btn-salvar-pedido"
+                    class="w-full py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm shadow-sm transition active:scale-[0.99]"
+                >
+                    Publicar pedido
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Responder Pedido -->
+    <div id="modal-responder-pedido" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
+        <div class="modal-anim w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200/80 p-6 space-y-4 relative">
+            <button type="button" id="fechar-responder-pedido" aria-label="Fechar" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+
+            <div class="space-y-1">
+                <h2 class="text-lg font-extrabold text-slate-900">Responder pedido</h2>
+                <p id="responder-subtitulo" class="text-xs text-slate-500"></p>
+            </div>
+
+            <form id="form-responder-pedido" class="space-y-3">
+                <input type="hidden" id="responder-pedido-id">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Sua mensagem / oferta *</label>
+                    <textarea
+                        id="responder-mensagem"
+                        rows="3"
+                        required
+                        placeholder="Ex: Tenho um em ótimo estado no Centro, posso mandar fotos."
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
+                    ></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Valor sugerido (R$)</label>
+                    <input
+                        type="number"
+                        id="responder-valor"
+                        min="0"
+                        step="1"
+                        placeholder="Opcional"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
+                    >
+                </div>
+                <button
+                    type="submit"
+                    class="w-full py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm shadow-sm transition active:scale-[0.99]"
+                >
+                    Enviar resposta
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Login Rápido com Google -->
+    <div id="modal-login-rapido" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
+        <div class="modal-anim w-full max-w-sm bg-white rounded-3xl shadow-2xl border border-slate-200/80 p-6 space-y-4 relative">
+            <button type="button" id="fechar-login-rapido" aria-label="Fechar" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+            <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
+                <i data-lucide="shield-check" class="w-6 h-6"></i>
+            </div>
+            <div class="space-y-1">
+                <h3 class="text-lg font-extrabold text-slate-900">Entre para continuar</h3>
+                <p id="login-rapido-desc" class="text-xs sm:text-sm text-slate-500">
+                    Faça login rápido com Google para publicar ou responder pedidos em SFS.
+                </p>
+            </div>
+            <button
+                type="button"
+                id="btn-login-google"
+                class="w-full py-3 px-4 rounded-2xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-bold text-sm flex items-center justify-center gap-2.5 shadow-sm transition"
+            >
+                Continuar com Google
+            </button>
+            <a id="link-login-email" href="/login.html" class="block text-center text-xs font-bold text-slate-500 hover:text-emerald-700 transition">
+                Entrar com e-mail e senha
+            </a>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 translate-y-4 opacity-0 pointer-events-none bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl transition-all duration-200 z-50"></div>
+
+    <script>
+        const SUPABASE_URL = 'https://mxwitquvienajhenbalu.supabase.co';
+        const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_wx-CwiU_Fjt0_cui7ovtKw_mOOHn52m';
+        const STORAGE_PEDIDOS_KEY = 'achados_sfs_pedidos_local_v1';
+        const STORAGE_RESPOSTAS_KEY = 'achados_sfs_respostas_pedidos_v1';
+
+        const sb = window.supabase?.createClient
+            ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+                auth: { detectSessionInUrl: true, persistSession: true, autoRefreshToken: true }
+            })
+            : null;
+        window.sfsSupabase = sb;
+
+        let usuarioAtual = null;
+        let pedidos = [];
+        let respostasPorPedido = {};
+        let usarFallbackLocal = false;
+        let apenasMeus = false;
+
+        const params = new URLSearchParams(window.location.search);
+        const queryInicial = (params.get('q') || '').trim();
+        if (queryInicial) {
+            document.getElementById('filtro-busca').value = queryInicial;
+        }
+
+        const brl = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+
+        function escapeHtml(val) {
+            return String(val ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function renderIconsSafe() {
+            try {
+                if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+            } catch (_) {}
+        }
+
+        function mostrarToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0', 'translate-y-4');
+            clearTimeout(toast._timer);
+            toast._timer = setTimeout(() => toast.classList.add('opacity-0', 'translate-y-4'), 2400);
+        }
+
+        function tempoRelativo(dataIso) {
+            if (!dataIso) return 'agora';
+            const d = new Date(dataIso);
+            if (Number.isNaN(d.getTime())) return 'agora';
+            const diffSeg = Math.max(0, Math.floor((Date.now() - d.getTime()) / 1000));
+            if (diffSeg < 60) return 'há poucos segundos';
+            const diffMin = Math.floor(diffSeg / 60);
+            if (diffMin < 60) return `há ${diffMin} min`;
+            const diffH = Math.floor(diffMin / 60);
+            if (diffH < 24) return `há ${diffH} ${diffH === 1 ? 'hora' : 'horas'}`;
+            const diffD = Math.floor(diffH / 24);
+            if (diffD === 1) return 'ontem';
+            return `há ${diffD} dias`;
+        }
+
+        function lerLocal(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                return raw ? JSON.parse(raw) : fallback;
+            } catch (_) {
+                return fallback;
+            }
+        }
+
+        function salvarLocal(key, val) {
+            try { localStorage.setItem(key, JSON.stringify(val)); } catch (_) {}
+        }
+
+        async function atualizarSessao() {
+            if (!sb) return null;
+            try {
+                const { data: { session } } = await sb.auth.getSession();
+                usuarioAtual = session?.user || null;
+            } catch (_) {
+                usuarioAtual = null;
+            }
+            return usuarioAtual;
+        }
+
+        function abrirModal(id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+            renderIconsSafe();
+        }
+
+        function fecharModal(id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        }
+
+        async function exigirLogin(motivo = 'continuar') {
+            const user = usuarioAtual || await atualizarSessao();
+            if (user) return user;
+            document.getElementById('login-rapido-desc').textContent = `Faça login rápido com Google para ${motivo} em SFS.`;
+            document.getElementById('link-login-email').href = `/login.html?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+            abrirModal('modal-login-rapido');
+            return null;
+        }
+
+        async function carregarPedidos() {
+            await atualizarSessao();
+            respostasPorPedido = lerLocal(STORAGE_RESPOSTAS_KEY, {});
+
+            if (sb) {
+                try {
+                    const { data, error } = await sb
+                        .from('pedidos')
+                        .select('*')
+                        .order('created_at', { ascending: false });
+
+                    if (!error && Array.isArray(data)) {
+                        usarFallbackLocal = false;
+                        pedidos = data;
+                        document.getElementById('aviso-modo-local').classList.add('hidden');
+                        renderizarPedidos();
+                        return;
+                    }
+                } catch (_) {}
+            }
+
+            usarFallbackLocal = true;
+            pedidos = lerLocal(STORAGE_PEDIDOS_KEY, []);
+            document.getElementById('aviso-modo-local').classList.remove('hidden');
+            renderizarPedidos();
+        }
+
+        function badgeTipo(tipo) {
+            if (tipo === 'aluguel') return '<span class="px-2.5 py-0.5 rounded-full bg-cyan-50 text-cyan-700 border border-cyan-200/80 text-[11px] font-bold">Alugo</span>';
+            if (tipo === 'doacao') return '<span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-[11px] font-bold">Doação</span>';
+            return '<span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-[11px] font-bold">Compro</span>';
+        }
+
+        function renderizarPedidos() {
+            const busca = (document.getElementById('filtro-busca').value || '').trim().toLowerCase();
+            const tipo = document.getElementById('filtro-tipo').value;
+            const bairro = document.getElementById('filtro-bairro').value;
+
+            const filtrados = pedidos.filter((p) => {
+                if (p.status === 'encerrado') return false;
+                if (tipo && p.tipo !== tipo) return false;
+                if (bairro && p.bairro !== bairro) return false;
+                if (apenasMeus) {
+                    const meuId = usuarioAtual?.id || 'local-user';
+                    if (p.user_id !== meuId) return false;
+                }
+                if (busca) {
+                    const alvo = `${p.titulo || ''} ${p.descricao || ''} ${p.bairro || ''} ${p.categoria || ''}`.toLowerCase();
+                    if (!alvo.includes(busca)) return false;
+                }
+                return true;
+            });
+
+            document.getElementById('contador-pedidos').textContent =
+                filtrados.length === 1 ? '1 pedido' : `${filtrados.length} pedidos`;
+
+            const container = document.getElementById('lista-pedidos');
+            if (!filtrados.length) {
+                container.innerHTML = `
+                    <div class="col-span-full bg-white border border-slate-200/80 rounded-3xl p-10 text-center space-y-3">
+                        <p class="text-sm font-bold text-slate-800">Nenhum pedido encontrado com esses filtros.</p>
+                        <button type="button" id="btn-vazio-criar" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-emerald-700 text-white text-xs font-bold hover:bg-emerald-800 transition">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            Criar pedido agora
+                        </button>
+                    </div>
+                `;
+                document.getElementById('btn-vazio-criar')?.addEventListener('click', () => abrirModal('modal-novo-pedido'));
+                renderIconsSafe();
+                return;
+            }
+
+            container.innerHTML = filtrados.map((p) => {
+                const resps = respostasPorPedido[String(p.id)] || [];
+                const ehDono = usuarioAtual?.id ? p.user_id === usuarioAtual.id : p.user_id === 'local-user';
+                const whatsLimpo = String(p.whatsapp || '').replace(/\D/g, '');
+                const whatsHref = whatsLimpo ? `https://wa.me/${whatsLimpo.startsWith('55') ? whatsLimpo : '55' + whatsLimpo}?text=${encodeURIComponent('Oi! Vi seu pedido "' + p.titulo + '" no Achados SFS.')}` : '';
+
+                return `
+                    <article class="bg-white border border-slate-200/80 rounded-3xl p-5 shadow-xs flex flex-col justify-between gap-4">
+                        <div class="space-y-2.5">
+                            <div class="flex items-center justify-between gap-2 flex-wrap">
+                                <div class="flex items-center gap-1.5">
+                                    ${badgeTipo(p.tipo)}
+                                    <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold">${escapeHtml(p.categoria || 'Outros')}</span>
+                                </div>
+                                <span class="text-[11px] text-slate-400 font-medium">${escapeHtml(tempoRelativo(p.created_at))}</span>
+                            </div>
+
+                            <h2 class="text-base font-extrabold text-slate-900 leading-snug">${escapeHtml(p.titulo)}</h2>
+
+                            ${p.descricao ? `<p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${escapeHtml(p.descricao)}</p>` : ''}
+
+                            <div class="flex items-center justify-between gap-2 pt-1 text-xs">
+                                <span class="inline-flex items-center gap-1 text-slate-500 font-medium">
+                                    <i data-lucide="map-pin" class="w-3.5 h-3.5 text-emerald-600"></i>
+                                    ${escapeHtml(p.bairro || 'Centro')}
+                                </span>
+                                ${Number(p.orcamento_max || 0) > 0
+                                    ? `<span class="font-extrabold text-emerald-700">Até ${brl(p.orcamento_max)}</span>`
+                                    : `<span class="text-slate-400 font-medium">A combinar</span>`
+                                }
+                            </div>
+
+                            ${resps.length ? `
+                                <div class="rounded-2xl bg-slate-50 border border-slate-200/70 p-3 space-y-1.5 mt-2">
+                                    <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wide">${resps.length} ${resps.length === 1 ? 'resposta' : 'respostas'}</p>
+                                    ${resps.slice(-2).map((r) => `
+                                        <div class="text-xs text-slate-700 bg-white rounded-xl px-2.5 py-2 border border-slate-100">
+                                            <span class="font-bold text-slate-900">${escapeHtml(r.autor || 'Vizinho')}:</span> ${escapeHtml(r.mensagem)}
+                                            ${Number(r.valor || 0) > 0 ? `<span class="ml-1 font-bold text-emerald-700">(${brl(r.valor)})</span>` : ''}
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            ` : ''}
+                        </div>
+
+                        <div class="flex items-center gap-2 pt-2 border-t border-slate-100 flex-wrap">
+                            <button
+                                type="button"
+                                data-responder-id="${escapeHtml(String(p.id))}"
+                                class="btn-responder flex-1 py-2.5 px-3.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition active:scale-95"
+                            >
+                                <i data-lucide="message-square-plus" class="w-3.5 h-3.5"></i>
+                                Responder
+                            </button>
+
+                            ${whatsHref ? `
+                                <a href="${whatsHref}" target="_blank" rel="noopener noreferrer" class="py-2.5 px-3 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold inline-flex items-center justify-center transition">
+                                    WhatsApp
+                                </a>
+                            ` : ''}
+
+                            ${ehDono ? `
+                                <button type="button" data-encerrar-id="${escapeHtml(String(p.id))}" class="btn-encerrar py-2.5 px-3 rounded-xl border border-slate-200 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 text-slate-500 text-xs font-semibold transition">
+                                    Encerrar
+                                </button>
+                            ` : ''}
+                        </div>
+                    </article>
+                `;
+            }).join('');
+
+            renderIconsSafe();
+        }
+
+        // Eventos
+        document.getElementById('btn-abrir-novo-pedido').addEventListener('click', () => {
+            if (queryInicial && !document.getElementById('pedido-titulo').value) {
+                document.getElementById('pedido-titulo').value = queryInicial;
+            }
+            abrirModal('modal-novo-pedido');
+        });
+        document.getElementById('fechar-novo-pedido').addEventListener('click', () => fecharModal('modal-novo-pedido'));
+        document.getElementById('fechar-responder-pedido').addEventListener('click', () => fecharModal('modal-responder-pedido'));
+        document.getElementById('fechar-login-rapido').addEventListener('click', () => fecharModal('modal-login-rapido'));
+
+        document.getElementById('btn-login-google').addEventListener('click', async () => {
+            if (!sb) return;
+            await sb.auth.signInWithOAuth({
+                provider: 'google',
+                options: { redirectTo: window.location.href }
+            });
+        });
+
+        document.getElementById('form-novo-pedido').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const novo = {
+                id: crypto?.randomUUID ? crypto.randomUUID() : String(Date.now()),
+                user_id: usuarioAtual?.id || 'local-user',
+                titulo: document.getElementById('pedido-titulo').value.trim(),
+                tipo: document.getElementById('pedido-tipo').value,
+                bairro: document.getElementById('pedido-bairro').value,
+                categoria: document.getElementById('pedido-categoria').value,
+                orcamento_max: Number(document.getElementById('pedido-orcamento').value || 0) || null,
+                descricao: document.getElementById('pedido-descricao').value.trim(),
+                whatsapp: document.getElementById('pedido-whatsapp').value.trim(),
+                status: 'aberto',
+                created_at: new Date().toISOString()
+            };
+
+            if (!novo.titulo) return;
+
+            if (sb && usuarioAtual?.id && !usarFallbackLocal) {
+                const { data, error } = await sb.from('pedidos').insert([{
+                    user_id: usuarioAtual.id,
+                    titulo: novo.titulo,
+                    tipo: novo.tipo,
+                    bairro: novo.bairro,
+                    categoria: novo.categoria,
+                    orcamento_max: novo.orcamento_max,
+                    descricao: novo.descricao,
+                    whatsapp: novo.whatsapp,
+                    status: 'aberto'
+                }]).select().single();
+
+                if (!error && data) {
+                    pedidos.unshift(data);
+                    fecharModal('modal-novo-pedido');
+                    e.target.reset();
+                    renderizarPedidos();
+                    mostrarToast('Pedido publicado!');
+                    return;
+                }
+            }
+
+            pedidos.unshift(novo);
+            salvarLocal(STORAGE_PEDIDOS_KEY, pedidos);
+            document.getElementById('aviso-modo-local').classList.remove('hidden');
+            fecharModal('modal-novo-pedido');
+            e.target.reset();
+            renderizarPedidos();
+            mostrarToast('Pedido salvo!');
+        });
+
+        document.getElementById('lista-pedidos').addEventListener('click', (e) => {
+            const btnResp = e.target.closest('.btn-responder');
+            if (btnResp) {
+                const id = btnResp.dataset.responderId;
+                const p = pedidos.find((x) => String(x.id) === String(id));
+                document.getElementById('responder-pedido-id').value = id;
+                document.getElementById('responder-subtitulo').textContent = p ? `Pedido: ${p.titulo}` : '';
+                abrirModal('modal-responder-pedido');
+                return;
+            }
+
+            const btnEnc = e.target.closest('.btn-encerrar');
+            if (btnEnc) {
+                const id = btnEnc.dataset.encerrarId;
+                pedidos = pedidos.map((x) => String(x.id) === String(id) ? { ...x, status: 'encerrado' } : x);
+                salvarLocal(STORAGE_PEDIDOS_KEY, pedidos);
+                if (sb && usuarioAtual?.id && !usarFallbackLocal) {
+                    sb.from('pedidos').update({ status: 'encerrado' }).eq('id', id).then(() => {});
+                }
+                renderizarPedidos();
+                mostrarToast('Pedido encerrado');
+            }
+        });
+
+        document.getElementById('form-responder-pedido').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('responder-pedido-id').value;
+            const mensagem = document.getElementById('responder-mensagem').value.trim();
+            const valor = Number(document.getElementById('responder-valor').value || 0) || null;
+            if (!id || !mensagem) return;
+
+            const resposta = {
+                id: String(Date.now()),
+                autor: usuarioAtual?.user_metadata?.full_name || usuarioAtual?.email?.split('@')[0] || 'Vizinho',
+                mensagem,
+                valor,
+                created_at: new Date().toISOString()
+            };
+
+            const lista = respostasPorPedido[String(id)] || [];
+            lista.push(resposta);
+            respostasPorPedido[String(id)] = lista;
+            salvarLocal(STORAGE_RESPOSTAS_KEY, respostasPorPedido);
+
+            fecharModal('modal-responder-pedido');
+            e.target.reset();
+            renderizarPedidos();
+            mostrarToast('Resposta enviada!');
+        });
+
+        document.getElementById('btn-so-meus').addEventListener('click', async () => {
+            if (!apenasMeus) {
+                const user = await exigirLogin('ver seus pedidos');
+                if (!user && !usarFallbackLocal) return;
+            }
+            apenasMeus = !apenasMeus;
+            document.getElementById('btn-so-meus').classList.toggle('bg-emerald-50', apenasMeus);
+            document.getElementById('btn-so-meus').classList.toggle('border-emerald-300', apenasMeus);
+            document.getElementById('btn-so-meus').classList.toggle('text-emerald-800', apenasMeus);
+            renderizarPedidos();
+        });
+
+        ['filtro-busca', 'filtro-tipo', 'filtro-bairro'].forEach((id) => {
+            document.getElementById(id).addEventListener('input', renderizarPedidos);
+            document.getElementById(id).addEventListener('change', renderizarPedidos);
+        });
+
+        renderIconsSafe();
+        carregarPedidos();
+    </script>
+</body>
+</html>
