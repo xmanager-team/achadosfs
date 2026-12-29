@@ -262,7 +262,7 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Orçamento máximo (R$)</label>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Compro até (R$)</label>
                         <input
                             type="number"
                             id="pedido-orcamento"
@@ -271,6 +271,27 @@
                             placeholder="Opcional"
                             class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
                         >
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Urgência</label>
+                        <select id="pedido-urgencia" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold bg-white focus:outline-none focus:border-emerald-600">
+                            <option value="Essa semana">Essa semana</option>
+                            <option value="Hoje">Hoje</option>
+                            <option value="Esse mês">Esse mês</option>
+                            <option value="Sem pressa">Sem pressa</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Estado aceito</label>
+                        <select id="pedido-condicao" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold bg-white focus:outline-none focus:border-emerald-600">
+                            <option value="Funcionando bem">Funcionando bem</option>
+                            <option value="Novo / Lacrado">Novo / Lacrado</option>
+                            <option value="Usado em bom estado">Usado em bom estado</option>
+                            <option value="Aceita reparo">Aceita reparo</option>
+                        </select>
                     </div>
                 </div>
 
@@ -293,6 +314,24 @@
                         placeholder="(47) 99999-9999"
                         class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
                     >
+                </div>
+
+                <div class="rounded-2xl border border-emerald-200/80 bg-emerald-50/70 p-3.5 flex items-center gap-3">
+                    <img
+                        id="preview-img-pedido"
+                        src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=240&q=75"
+                        alt="Ilustração do pedido"
+                        class="w-16 h-16 rounded-xl object-cover bg-white border border-emerald-200/60 shrink-0"
+                    >
+                    <div class="min-w-0 space-y-0.5">
+                        <p class="text-xs font-extrabold text-emerald-900 flex items-center gap-1">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-emerald-700"></i>
+                            Imagem ilustrativa automática
+                        </p>
+                        <p class="text-[11px] text-emerald-800/80 leading-snug">
+                            Se o gerador externo falhar ou atingir limite, usamos uma capa limpa da categoria.
+                        </p>
+                    </div>
                 </div>
 
                 <button
@@ -388,6 +427,17 @@
         const STORAGE_PEDIDOS_KEY = 'achados_sfs_pedidos_local_v1';
         const STORAGE_RESPOSTAS_KEY = 'achados_sfs_respostas_pedidos_v1';
 
+        const FOTOS_CATEGORIA = {
+            'Eletrônicos': 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=400&q=75',
+            'Móveis': 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=400&q=75',
+            'Bebês': 'https://images.unsplash.com/photo-1519689680058-324335c77eba?auto=format&fit=crop&w=400&q=75',
+            'Esporte & Lazer': 'https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=400&q=75',
+            'Ferramentas': 'https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=400&q=75',
+            'Roupas': 'https://images.unsplash.com/photo-1522771930-78848d9293e8?auto=format&fit=crop&w=400&q=75',
+            'Livros': 'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=400&q=75',
+            'Outros': 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=400&q=75'
+        };
+
         const sb = window.supabase?.createClient
             ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
                 auth: { detectSessionInUrl: true, persistSession: true, autoRefreshToken: true }
@@ -429,7 +479,7 @@
             toast.textContent = msg;
             toast.classList.remove('opacity-0', 'translate-y-4');
             clearTimeout(toast._timer);
-            toast._timer = setTimeout(() => toast.classList.add('opacity-0', 'translate-y-4'), 2400);
+            toast._timer = setTimeout(() => toast.classList.add('opacity-0', 'translate-y-4'), 2800);
         }
 
         function tempoRelativo(dataIso) {
@@ -460,6 +510,12 @@
             try { localStorage.setItem(key, JSON.stringify(val)); } catch (_) {}
         }
 
+        function atualizarPreviewCategoria() {
+            const cat = document.getElementById('pedido-categoria')?.value || 'Outros';
+            const img = document.getElementById('preview-img-pedido');
+            if (img) img.src = FOTOS_CATEGORIA[cat] || FOTOS_CATEGORIA['Outros'];
+        }
+
         async function atualizarSessao() {
             if (!sb) return null;
             try {
@@ -476,6 +532,7 @@
             if (!el) return;
             el.classList.remove('hidden');
             el.classList.add('flex');
+            atualizarPreviewCategoria();
             renderIconsSafe();
         }
 
@@ -493,6 +550,22 @@
             document.getElementById('link-login-email').href = `/login.html?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
             abrirModal('modal-login-rapido');
             return null;
+        }
+
+        async function inserirComFallbackColuna(tabela, payload) {
+            let atual = { ...payload };
+            for (let tentativa = 0; tentativa < 6; tentativa++) {
+                const { data, error } = await sb.from(tabela).insert([atual]).select().single();
+                if (!error && data) return { data, error: null };
+                const msg = String(error?.message || '');
+                const match = msg.match(/column "([^"]+)"/i) || msg.match(/'([^']+)' column/i);
+                if (match && match[1] && Object.prototype.hasOwnProperty.call(atual, match[1])) {
+                    delete atual[match[1]];
+                    continue;
+                }
+                return { data: null, error };
+            }
+            return { data: null, error: new Error('Falha ao salvar pedido.') };
         }
 
         async function carregarPedidos() {
@@ -542,7 +615,7 @@
                     if (p.user_id !== meuId) return false;
                 }
                 if (busca) {
-                    const alvo = `${p.titulo || ''} ${p.descricao || ''} ${p.bairro || ''} ${p.categoria || ''}`.toLowerCase();
+                    const alvo = `${p.titulo || ''} ${p.descricao || ''} ${p.bairro || ''} ${p.categoria || ''} ${p.condicao_minima || ''} ${p.urgencia || ''}`.toLowerCase();
                     if (!alvo.includes(busca)) return false;
                 }
                 return true;
@@ -572,20 +645,23 @@
                 const ehDono = usuarioAtual?.id ? p.user_id === usuarioAtual.id : p.user_id === 'local-user';
                 const whatsLimpo = String(p.whatsapp || '').replace(/\D/g, '');
                 const whatsHref = whatsLimpo ? `https://wa.me/${whatsLimpo.startsWith('55') ? whatsLimpo : '55' + whatsLimpo}?text=${encodeURIComponent('Oi! Vi seu pedido "' + p.titulo + '" no Achados SFS.')}` : '';
+                const valorLimite = Number(p.compro_ate ?? p.orcamento_max ?? 0);
 
                 return `
                     <article class="bg-white border border-slate-200/80 rounded-3xl p-5 shadow-xs flex flex-col justify-between gap-4">
                         <div class="space-y-2.5">
                             <div class="flex items-center justify-between gap-2 flex-wrap">
-                                <div class="flex items-center gap-1.5">
+                                <div class="flex items-center gap-1.5 flex-wrap">
                                     ${badgeTipo(p.tipo)}
                                     <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold">${escapeHtml(p.categoria || 'Outros')}</span>
+                                    ${p.urgencia ? `<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 text-[10px] font-bold">${escapeHtml(p.urgencia)}</span>` : ''}
                                 </div>
                                 <span class="text-[11px] text-slate-400 font-medium">${escapeHtml(tempoRelativo(p.created_at))}</span>
                             </div>
 
                             <h2 class="text-base font-extrabold text-slate-900 leading-snug">${escapeHtml(p.titulo)}</h2>
 
+                            ${p.condicao_minima ? `<p class="text-[11px] font-semibold text-slate-500">Estado aceito: <span class="text-slate-700">${escapeHtml(p.condicao_minima)}</span></p>` : ''}
                             ${p.descricao ? `<p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${escapeHtml(p.descricao)}</p>` : ''}
 
                             <div class="flex items-center justify-between gap-2 pt-1 text-xs">
@@ -593,8 +669,8 @@
                                     <i data-lucide="map-pin" class="w-3.5 h-3.5 text-emerald-600"></i>
                                     ${escapeHtml(p.bairro || 'Centro')}
                                 </span>
-                                ${Number(p.orcamento_max || 0) > 0
-                                    ? `<span class="font-extrabold text-emerald-700">Até ${brl(p.orcamento_max)}</span>`
+                                ${valorLimite > 0
+                                    ? `<span class="font-extrabold text-emerald-700">Compro até ${brl(valorLimite)}</span>`
                                     : `<span class="text-slate-400 font-medium">A combinar</span>`
                                 }
                             </div>
@@ -642,6 +718,7 @@
         }
 
         // Eventos
+        document.getElementById('pedido-categoria').addEventListener('change', atualizarPreviewCategoria);
         document.getElementById('btn-abrir-novo-pedido').addEventListener('click', () => {
             if (queryInicial && !document.getElementById('pedido-titulo').value) {
                 document.getElementById('pedido-titulo').value = queryInicial;
@@ -662,6 +739,7 @@
 
         document.getElementById('form-novo-pedido').addEventListener('submit', async (e) => {
             e.preventDefault();
+            const valorLimite = Number(document.getElementById('pedido-orcamento').value || 0) || null;
             const novo = {
                 id: crypto?.randomUUID ? crypto.randomUUID() : String(Date.now()),
                 user_id: usuarioAtual?.id || 'local-user',
@@ -669,7 +747,10 @@
                 tipo: document.getElementById('pedido-tipo').value,
                 bairro: document.getElementById('pedido-bairro').value,
                 categoria: document.getElementById('pedido-categoria').value,
-                orcamento_max: Number(document.getElementById('pedido-orcamento').value || 0) || null,
+                orcamento_max: valorLimite,
+                compro_ate: valorLimite,
+                urgencia: document.getElementById('pedido-urgencia').value,
+                condicao_minima: document.getElementById('pedido-condicao').value,
                 descricao: document.getElementById('pedido-descricao').value.trim(),
                 whatsapp: document.getElementById('pedido-whatsapp').value.trim(),
                 status: 'aberto',
@@ -679,18 +760,21 @@
             if (!novo.titulo) return;
 
             if (sb && usuarioAtual?.id && !usarFallbackLocal) {
-                const { data, error } = await sb.from('pedidos').insert([{
+                const payloadDb = {
                     user_id: usuarioAtual.id,
                     titulo: novo.titulo,
                     tipo: novo.tipo,
                     bairro: novo.bairro,
                     categoria: novo.categoria,
                     orcamento_max: novo.orcamento_max,
+                    compro_ate: novo.compro_ate,
+                    urgencia: novo.urgencia,
+                    condicao_minima: novo.condicao_minima,
                     descricao: novo.descricao,
                     whatsapp: novo.whatsapp,
                     status: 'aberto'
-                }]).select().single();
-
+                };
+                const { data, error } = await inserirComFallbackColuna('pedidos', payloadDb);
                 if (!error && data) {
                     pedidos.unshift(data);
                     fecharModal('modal-novo-pedido');
@@ -699,6 +783,7 @@
                     mostrarToast('Pedido publicado!');
                     return;
                 }
+                if (error) mostrarToast(error.message || 'Erro ao salvar no banco.');
             }
 
             pedidos.unshift(novo);
@@ -707,7 +792,7 @@
             fecharModal('modal-novo-pedido');
             e.target.reset();
             renderizarPedidos();
-            mostrarToast('Pedido salvo!');
+            mostrarToast('Pedido salvo localmente!');
         });
 
         document.getElementById('lista-pedidos').addEventListener('click', (e) => {
