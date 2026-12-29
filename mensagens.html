@@ -191,6 +191,20 @@
                         </div>
                     </div>
 
+                    <!-- Banner de solicitação / dias reservados -->
+                    <div id="banner-solicitacao" class="hidden px-4 py-2.5 bg-teal-50/90 border-b border-teal-200/80 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <i data-lucide="calendar-check-2" class="w-4 h-4 text-teal-700 shrink-0"></i>
+                            <div class="min-w-0">
+                                <p id="solicitacao-tipo-label" class="text-[11px] font-extrabold text-teal-900 leading-tight truncate">Solicitação de locação</p>
+                                <p id="solicitacao-dias-texto" class="text-[11px] font-semibold text-teal-800 truncate">Aguardando seleção de dias</p>
+                            </div>
+                        </div>
+                        <a id="solicitacao-link-calendario" href="/disponibilidade.html" class="text-[11px] font-extrabold text-white bg-teal-600 hover:bg-teal-700 px-3 py-1 rounded-lg transition shrink-0">
+                            Ver datas
+                        </a>
+                    </div>
+
                     <!-- Ações rápidas -->
                     <div class="px-4 py-2 bg-white/90 border-b border-slate-100 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
                         <button type="button" data-chip="Oi! Ainda está disponível?" class="chip-acao px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-600 transition shrink-0">
@@ -223,8 +237,30 @@
                         <button type="button" class="emoji-item w-8 h-8 rounded-lg hover:bg-slate-100 text-lg flex items-center justify-center">🙏</button>
                     </div>
 
+                    <!-- Prévia de foto comprimida -->
+                    <div id="preview-foto-chat" class="hidden px-4 py-2 bg-white border-t border-slate-100 flex items-center gap-3 shrink-0">
+                        <img id="img-preview-chat" src="" alt="Prévia" class="w-12 h-12 rounded-xl object-cover border border-slate-200 shrink-0">
+                        <div class="min-w-0 flex-1">
+                            <p class="text-xs font-extrabold text-slate-800">Foto comprimida pronta</p>
+                            <p id="info-peso-foto" class="text-[11px] font-semibold text-emerald-700"></p>
+                        </div>
+                        <button type="button" id="btn-remover-foto-chat" class="text-xs font-bold text-rose-600 hover:underline px-2 py-1 shrink-0">
+                            Remover
+                        </button>
+                    </div>
+
                     <!-- Barra de envio -->
                     <form id="form-enviar-msg" class="p-3 sm:p-4 bg-white border-t border-slate-100 flex items-center gap-2 shrink-0">
+                        <label
+                            for="input-foto-chat"
+                            title="Enviar foto comprimida"
+                            aria-label="Enviar foto comprimida"
+                            class="w-11 h-11 rounded-2xl bg-slate-100 hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 flex items-center justify-center transition shrink-0 cursor-pointer"
+                        >
+                            <i data-lucide="image-plus" class="w-5 h-5"></i>
+                        </label>
+                        <input id="input-foto-chat" type="file" accept="image/*" class="hidden">
+
                         <button
                             type="button"
                             id="btn-emoji"
@@ -258,6 +294,9 @@
     <script>
         const MODO_PREVIEW = false;
         const LIMITE_PAGINA = 30;
+        const MAX_FOTO_CHAT_BYTES = 8 * 1024 * 1024;
+        const LARGURA_MAX_CHAT = 800;
+        const QUALIDADE_CHAT = 0.38;
 
         const SUPABASE_URL = 'https://mxwitquvienajhenbalu.supabase.co';
         const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_wx-CwiU_Fjt0_cui7ovtKw_mOOHn52m';
@@ -304,8 +343,10 @@
         const elBusca = document.getElementById('busca-conversa');
         const elBadgeNaoLidas = document.getElementById('badge-nao-lidas');
         const elBannerConexao = document.getElementById('banner-conexao');
+        const elBannerSolicitacao = document.getElementById('banner-solicitacao');
         const elIndicadorDigitando = document.getElementById('indicador-digitando');
         const elPopoverEmoji = document.getElementById('popover-emoji');
+        const elPreviewFoto = document.getElementById('preview-foto-chat');
         const inputMsg = document.getElementById('input-msg');
         const btnEnviar = document.getElementById('btn-enviar-msg');
 
@@ -313,12 +354,15 @@
         let conversas = [];
         let mensagensPorConversa = new Map();
         let temMaisPorConversa = new Map();
+        let perfisCache = new Map();
         let carregandoAntigas = false;
         let conversaAtivaId = null;
         let canalRealtime = null;
         let enviando = false;
         let typingTimeout = null;
         let ultimoTypingBroadcast = 0;
+        let fotoComprimidaAtual = '';
+        let solicitacaoAtiva = null;
 
         function renderIconsSafe() {
             try {
@@ -371,6 +415,126 @@
             if (c?.outro_id) return `/vendedor.html?id=${encodeURIComponent(c.outro_id)}`;
             if (c?.outro_nome) return `/vendedor.html?autor=${encodeURIComponent(c.outro_nome)}`;
             return '/vendedor.html';
+        }
+
+        async function buscarPerfilReal(userId) {
+            if (!sb || !userId) return null;
+            if (perfisCache.has(userId)) return perfisCache.get(userId);
+
+            try {
+                const { data, error } = await sb.rpc('obter_perfil_anunciante', { p_user_id: userId });
+                if (!error && data) {
+                    const row = Array.isArray(data) ? data[0] : data;
+                    if (row && (row.nome || row.avatar_url)) {
+                        const perfil = {
+                            nome: row.nome || '',
+                            avatar_url: row.avatar_url || '',
+                            verificado: Boolean(row.verificado)
+                        };
+                        perfisCache.set(userId, perfil);
+                        return perfil;
+                    }
+                }
+            } catch (_) {}
+
+            try {
+                const { data } = await sb
+                    .from('profiles')
+                    .select('id, nome, full_name, avatar_url, foto_url')
+                    .eq('id', userId)
+                    .maybeSingle();
+                if (data) {
+                    const perfil = {
+                        nome: data.full_name || data.nome || '',
+                        avatar_url: data.avatar_url || data.foto_url || '',
+                        verificado: true
+                    };
+                    perfisCache.set(userId, perfil);
+                    return perfil;
+                }
+            } catch (_) {}
+
+            return null;
+        }
+
+        function lerSolicitacaoLocacao(anuncioId) {
+            if (!anuncioId) return null;
+            const urlParams = new URLSearchParams(window.location.search);
+            const diasUrl = (urlParams.get('dias') || '').trim();
+            const planoUrl = (urlParams.get('plano') || '').trim();
+
+            const chaves = [
+                `sfs_reserva_request_${anuncioId}`,
+                `sfs_chat_draft_${anuncioId}`,
+                urlParams.get('draft') || ''
+            ].filter(Boolean);
+
+            for (const k of chaves) {
+                try {
+                    const raw = sessionStorage.getItem(k);
+                    if (!raw) continue;
+                    const d = JSON.parse(raw);
+                    if (d && (d.tipo_locacao || d.tipoLocacao || d.dias_reservados || d.dias)) {
+                        const dias = Array.isArray(d.dias_reservados)
+                            ? d.dias_reservados
+                            : (Array.isArray(d.dias) ? d.dias : (diasUrl ? diasUrl.split(',').filter(Boolean) : []));
+                        return {
+                            tipoLabel: d.tipo_locacao_label || d.tipoLocacaoLabel || planoUrl || 'Locação',
+                            dias
+                        };
+                    }
+                } catch (_) {}
+            }
+
+            if (diasUrl || planoUrl) {
+                return {
+                    tipoLabel: planoUrl || 'Locação',
+                    dias: diasUrl ? diasUrl.split(',').filter(Boolean) : []
+                };
+            }
+            return null;
+        }
+
+        function atualizarBannerSolicitacao(conv) {
+            const lista = mensagensPorConversa.get(conv?.id) || [];
+            const msgComMeta = [...lista].reverse().find((m) => m.locacao_meta && (m.locacao_meta.tipoLabel || m.locacao_meta.dias?.length));
+            const meta = msgComMeta?.locacao_meta || lerSolicitacaoLocacao(conv?.anuncio_id);
+
+            solicitacaoAtiva = meta || null;
+            if (!meta) {
+                elBannerSolicitacao.classList.add('hidden');
+                return;
+            }
+
+            document.getElementById('solicitacao-tipo-label').textContent = `Tipo solicitado: ${meta.tipoLabel || 'Locação'}`;
+            document.getElementById('solicitacao-dias-texto').textContent = meta.dias?.length
+                ? `Dias reservados: ${meta.dias.join(', ')}`
+                : 'Aguardando seleção de datas no calendário';
+            document.getElementById('solicitacao-link-calendario').href = `/disponibilidade.html?id=${encodeURIComponent(conv?.anuncio_id || '')}`;
+            elBannerSolicitacao.classList.remove('hidden');
+        }
+
+        function comprimirFotoChat(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const scale = Math.min(1, LARGURA_MAX_CHAT / img.width);
+                        const canvas = document.createElement('canvas');
+                        canvas.width = Math.max(1, Math.round(img.width * scale));
+                        canvas.height = Math.max(1, Math.round(img.height * scale));
+                        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                        const dataUrl = canvas.toDataURL('image/jpeg', QUALIDADE_CHAT);
+                        const kb = Math.max(1, Math.round((dataUrl.length * 3) / 4 / 1024));
+                        resolve({ dataUrl, kb });
+                    };
+                    img.onerror = reject;
+                    img.src = e.target.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
         }
 
         function renderAvatarDuplo(c, tamanho = 'md') {
@@ -485,6 +649,16 @@
             elChatMensagens.innerHTML = botaoAntigas + lista.map((m) => {
                 const minha = m.remetente_id === usuarioAtual.id;
                 const statusLeitura = minha ? (m.lida ? '✓✓' : '✓') : '';
+                const fotoHtml = m.foto_url
+                    ? `<img src="${escaparHtml(m.foto_url)}" alt="Foto enviada" class="mt-2 rounded-xl max-w-[260px] w-full object-cover border border-black/10">`
+                    : '';
+                const meta = m.locacao_meta;
+                const locacaoHtml = meta
+                    ? `<div class="mt-2 px-2.5 py-1.5 rounded-xl text-[11px] font-bold ${minha ? 'bg-emerald-700/60 text-emerald-50' : 'bg-teal-50 text-teal-900 border border-teal-200/70'}">
+                        Tipo: ${escaparHtml(meta.tipoLabel || 'Locação')}${meta.dias?.length ? ` · Dias: ${escaparHtml(meta.dias.join(', '))}` : ''}
+                    </div>`
+                    : '';
+
                 return `
                     <div class="flex ${minha ? 'justify-end' : 'justify-start'}">
                         <div class="max-w-[78%] sm:max-w-[68%] px-4 py-2.5 rounded-2xl text-xs sm:text-sm leading-relaxed shadow-sm ${
@@ -493,6 +667,8 @@
                                 : 'bg-white border border-slate-200/80 text-slate-800 rounded-bl-sm'
                         }">
                             <p class="break-words whitespace-pre-wrap">${escaparHtml(m.conteudo)}</p>
+                            ${locacaoHtml}
+                            ${fotoHtml}
                             <p class="text-[10px] mt-1 flex items-center justify-end gap-1 ${minha ? 'text-emerald-100' : 'text-slate-400'}">
                                 <span>${formatarHora(m.created_at)}</span>
                                 ${minha ? `<span class="font-bold tracking-tighter">${statusLeitura}</span>` : ''}
@@ -512,7 +688,7 @@
         async function carregarMensagensPagina(conversaId, antesDe = null) {
             let query = sb
                 .from('mensagens')
-                .select('id,conversa_id,remetente_id,conteudo,created_at,lida')
+                .select('*')
                 .eq('conversa_id', conversaId)
                 .order('created_at', { ascending: false })
                 .limit(LIMITE_PAGINA);
@@ -530,6 +706,18 @@
             const combinadas = antesDe ? [...novos, ...atual] : [...atual, ...novos];
             mensagensPorConversa.set(conversaId, combinadas);
             temMaisPorConversa.set(conversaId, data.length === LIMITE_PAGINA);
+        }
+
+        async function inserirMensagemComFallback(payload) {
+            const { data, error } = await sb.from('mensagens').insert(payload).select().single();
+            if (!error) return { data, error: null };
+
+            const simples = {
+                conversa_id: payload.conversa_id,
+                remetente_id: payload.remetente_id,
+                conteudo: payload.conteudo
+            };
+            return sb.from('mensagens').insert(simples).select().single();
         }
 
         async function abrirConversa(id, pushState = true) {
@@ -556,6 +744,15 @@
                 history.pushState({ conversaId: id }, '', url.toString());
             }
 
+            if (!conv.outro_avatar || conv.outro_nome === 'Vendedor' || conv.outro_nome === 'Comprador') {
+                const perfil = await buscarPerfilReal(conv.outro_id);
+                if (perfil) {
+                    if (perfil.nome) conv.outro_nome = perfil.nome;
+                    if (perfil.avatar_url) conv.outro_avatar = perfil.avatar_url;
+                    conv.outro_verificado = conv.outro_verificado || Boolean(perfil.verificado);
+                }
+            }
+
             const urlVendedor = montarUrlVendedor(conv);
             const avatarLink = document.getElementById('chat-avatar-link');
             const nomeLink = document.getElementById('chat-nome-link');
@@ -565,9 +762,7 @@
                 nomeLink.textContent = conv.outro_nome || 'Vendedor';
             }
 
-            const avatarEl = document.getElementById('chat-avatar');
-            avatarEl.innerHTML = renderAvatarDuplo(conv, 'lg');
-
+            document.getElementById('chat-avatar').innerHTML = renderAvatarDuplo(conv, 'lg');
             document.getElementById('chat-selo-verificado').classList.toggle('hidden', !conv.outro_verificado);
 
             const linkAnuncio = document.getElementById('chat-anuncio-link');
@@ -616,6 +811,7 @@
                 }
             }
 
+            atualizarBannerSolicitacao(conv);
             renderizarMensagens(id);
             renderIconsSafe();
             inputMsg.focus();
@@ -641,11 +837,13 @@
             const anuncioId = draft?.anuncioId || anuncioParam;
             if (!anuncioId) return null;
 
+            const locacaoMeta = lerSolicitacaoLocacao(anuncioId);
             let vendedorId = draft?.vendedorId || '';
             let anuncioTitulo = draft?.anuncioNome || '';
             let anuncioSlug = draft?.anuncioSlug || '';
             let anuncioFoto = '';
             let vendedorNome = 'Vendedor';
+            let vendedorAvatar = '';
             let vendedorWhats = '';
             const mensagemInicial = String(draft?.mensagem ?? msgParam).trim();
 
@@ -662,6 +860,12 @@
                 vendedorNome = anuncioRow.autor_nome || 'Vendedor';
                 vendedorWhats = anuncioRow.whatsapp || anuncioRow.telefone_whatsapp || '';
                 anuncioFoto = Array.isArray(anuncioRow.fotos) && anuncioRow.fotos.length ? anuncioRow.fotos[0] : '';
+            }
+
+            if (vendedorId) {
+                const perfilVend = await buscarPerfilReal(vendedorId);
+                if (perfilVend?.nome) vendedorNome = perfilVend.nome;
+                if (perfilVend?.avatar_url) vendedorAvatar = perfilVend.avatar_url;
             }
 
             if (!vendedorId) {
@@ -696,6 +900,7 @@
                         anuncio_foto: anuncioFoto || null,
                         comprador_nome: usuarioAtual.user_metadata?.full_name || usuarioAtual.email?.split('@')[0] || 'Comprador',
                         vendedor_nome: vendedorNome,
+                        vendedor_avatar: vendedorAvatar || null,
                         vendedor_whatsapp: vendedorWhats || null,
                         ultima_mensagem: mensagemInicial || null,
                         updated_at: agora,
@@ -712,10 +917,11 @@
             }
 
             if (mensagemInicial) {
-                const { error: errMsg } = await sb.from('mensagens').insert({
+                const { error: errMsg } = await inserirMensagemComFallback({
                     conversa_id: conversa.id,
                     remetente_id: usuarioAtual.id,
-                    conteudo: mensagemInicial
+                    conteudo: mensagemInicial,
+                    locacao_meta: locacaoMeta || null
                 });
                 if (errMsg) {
                     mostrarToast(`Erro ao enviar mensagem inicial: ${errMsg.message}`);
@@ -745,8 +951,11 @@
                 return;
             }
 
-            conversas = (data || []).map((c) => {
+            conversas = await Promise.all((data || []).map(async (c) => {
                 const souComprador = c.comprador_id === usuarioAtual.id;
+                const outroId = souComprador ? c.vendedor_id : c.comprador_id;
+                const perfil = await buscarPerfilReal(outroId);
+
                 return {
                     id: c.id,
                     comprador_id: c.comprador_id,
@@ -756,16 +965,16 @@
                     anuncio_titulo: c.anuncio_titulo || 'Anúncio',
                     anuncio_foto: c.anuncio_foto || c.anuncio_imagem || '',
                     anuncio_url: montarUrlAnuncio(c),
-                    outro_id: souComprador ? c.vendedor_id : c.comprador_id,
-                    outro_nome: souComprador ? (c.vendedor_nome || 'Vendedor') : (c.comprador_nome || 'Comprador'),
-                    outro_avatar: souComprador ? (c.vendedor_avatar || '') : (c.comprador_avatar || ''),
+                    outro_id: outroId,
+                    outro_nome: perfil?.nome || (souComprador ? (c.vendedor_nome || 'Vendedor') : (c.comprador_nome || 'Comprador')),
+                    outro_avatar: perfil?.avatar_url || (souComprador ? (c.vendedor_avatar || '') : (c.comprador_avatar || '')),
                     outro_whatsapp: souComprador ? (c.vendedor_whatsapp || '') : (c.comprador_whatsapp || ''),
-                    outro_verificado: Boolean(souComprador ? c.vendedor_verificado : c.comprador_verificado),
+                    outro_verificado: Boolean(perfil?.verificado ?? (souComprador ? c.vendedor_verificado : c.comprador_verificado)),
                     ultima_mensagem: c.ultima_mensagem || '',
                     ultima_data: c.updated_at || c.created_at,
                     nao_lidas: Number(souComprador ? c.nao_lidas_comprador : c.nao_lidas_vendedor) || 0
                 };
-            });
+            }));
 
             renderizarLista();
         }
@@ -827,6 +1036,7 @@
 
                         if (msg.conversa_id === conversaAtivaId) {
                             elIndicadorDigitando.classList.add('hidden');
+                            atualizarBannerSolicitacao(conv);
                             renderizarMensagens(msg.conversa_id);
                             if (msg.remetente_id !== usuarioAtual.id) {
                                 await sb.from('mensagens').update({ lida: true }).eq('id', msg.id);
@@ -876,6 +1086,7 @@
         function voltarParaLista() {
             conversaAtivaId = null;
             elPopoverEmoji.classList.add('hidden');
+            elBannerSolicitacao.classList.add('hidden');
             elPainelChat.classList.add('hidden');
             elPainelChat.classList.remove('flex');
             elPainelLista.classList.remove('hidden');
@@ -941,6 +1152,31 @@
             }
         });
 
+        document.getElementById('input-foto-chat').addEventListener('change', async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            if (file.size > MAX_FOTO_CHAT_BYTES) {
+                mostrarToast('Foto acima de 8 MB.');
+                e.target.value = '';
+                return;
+            }
+            try {
+                const { dataUrl, kb } = await comprimirFotoChat(file);
+                fotoComprimidaAtual = dataUrl;
+                document.getElementById('img-preview-chat').src = dataUrl;
+                document.getElementById('info-peso-foto').textContent = `~${kb} KB (compressão alta)`;
+                elPreviewFoto.classList.remove('hidden');
+            } catch (_) {
+                mostrarToast('Não foi possível comprimir a foto.');
+            }
+            e.target.value = '';
+        });
+
+        document.getElementById('btn-remover-foto-chat').addEventListener('click', () => {
+            fotoComprimidaAtual = '';
+            elPreviewFoto.classList.add('hidden');
+        });
+
         inputMsg.addEventListener('input', () => {
             if (!canalRealtime || !conversaAtivaId || !usuarioAtual || MODO_PREVIEW) return;
             const agora = Date.now();
@@ -969,12 +1205,18 @@
             e.preventDefault();
             if (!conversaAtivaId || enviando) return;
 
-            const texto = inputMsg.value.trim().slice(0, 600);
-            if (!texto) return;
+            const textoDigitado = inputMsg.value.trim().slice(0, 600);
+            if (!textoDigitado && !fotoComprimidaAtual) return;
+
+            const texto = textoDigitado || '📷 Foto';
+            const fotoParaEnviar = fotoComprimidaAtual;
+            const metaParaEnviar = solicitacaoAtiva || null;
 
             enviando = true;
             btnEnviar.disabled = true;
             inputMsg.value = '';
+            fotoComprimidaAtual = '';
+            elPreviewFoto.classList.add('hidden');
             const agora = new Date().toISOString();
 
             if (MODO_PREVIEW) {
@@ -983,6 +1225,8 @@
                     conversa_id: conversaAtivaId,
                     remetente_id: usuarioAtual.id,
                     conteudo: texto,
+                    foto_url: fotoParaEnviar || null,
+                    locacao_meta: metaParaEnviar,
                     created_at: agora,
                     lida: false
                 };
@@ -1003,36 +1247,40 @@
                 return;
             }
 
-            const { data, error } = await sb
-                .from('mensagens')
-                .insert({
-                    conversa_id: conversaAtivaId,
-                    remetente_id: usuarioAtual.id,
-                    conteudo: texto
-                })
-                .select()
-                .single();
+            const { data, error } = await inserirMensagemComFallback({
+                conversa_id: conversaAtivaId,
+                remetente_id: usuarioAtual.id,
+                conteudo: texto,
+                foto_url: fotoParaEnviar || null,
+                locacao_meta: metaParaEnviar
+            });
 
             enviando = false;
             btnEnviar.disabled = false;
 
             if (error) {
                 mostrarToast('Erro ao enviar mensagem.');
-                inputMsg.value = texto;
+                inputMsg.value = textoDigitado;
                 inputMsg.focus();
                 return;
             }
 
+            const msgFinal = {
+                ...data,
+                foto_url: data.foto_url || fotoParaEnviar || null,
+                locacao_meta: data.locacao_meta || metaParaEnviar || null
+            };
+
             const lista = mensagensPorConversa.get(conversaAtivaId) || [];
-            if (!lista.some((m) => m.id === data.id)) {
-                lista.push(data);
+            if (!lista.some((m) => m.id === msgFinal.id)) {
+                lista.push(msgFinal);
                 mensagensPorConversa.set(conversaAtivaId, lista);
             }
 
             const conv = conversas.find((c) => c.id === conversaAtivaId);
             if (conv) {
                 conv.ultima_mensagem = texto;
-                conv.ultima_data = data.created_at;
+                conv.ultima_data = msgFinal.created_at;
                 const campoOutroNaoLidas = conv.comprador_id === usuarioAtual.id ? 'nao_lidas_vendedor' : 'nao_lidas_comprador';
                 const { error: errConv } = await sb
                     .from('conversas')
