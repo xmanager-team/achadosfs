@@ -113,6 +113,10 @@
                         <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
                         <span>Visão Geral</span>
                     </button>
+                    <button type="button" data-tab="ia-precos" class="nav-tab shrink-0 flex items-center gap-3 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition text-left">
+                        <i data-lucide="sparkles" class="w-4 h-4 shrink-0"></i>
+                        <span>IA Preços</span>
+                    </button>
                     <button type="button" data-tab="editar" class="nav-tab shrink-0 flex items-center gap-3 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition text-left">
                         <i data-lucide="user-pen" class="w-4 h-4 shrink-0"></i>
                         <span>Editar Perfil</span>
@@ -144,6 +148,10 @@
                             <p id="resumo-nivel-texto" class="text-xs sm:text-sm text-slate-500">Acompanhe seus anúncios, visualizações e vendas em SFS.</p>
                         </div>
                         <div class="flex items-center gap-2.5 flex-wrap shrink-0">
+                            <button type="button" data-tab="ia-precos" class="nav-tab inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs sm:text-sm font-extrabold transition">
+                                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                                Avaliar preço IA
+                            </button>
                             <a href="anunciar.html" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold shadow-lg shadow-emerald-600/20 transition">
                                 <i data-lucide="plus-circle" class="w-4 h-4"></i>
                                 Novo anúncio
@@ -206,7 +214,104 @@
                     </div>
                 </div>
 
-                <!-- ABA 2: EDITAR PERFIL -->
+                <!-- ABA 2 (NOVA): IA DE PREÇOS (GEMINI VIA EDGE FUNCTION) -->
+                <div id="tab-ia-precos" class="tab-panel hidden space-y-5">
+                    <form id="form-ia-preco" class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 sm:p-7 space-y-5">
+                        <div class="border-b border-slate-100 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div>
+                                <h2 class="text-xl font-extrabold text-slate-900">Sugestão de Preço com IA</h2>
+                                <p class="text-xs sm:text-sm text-slate-500 mt-1">Analisa foto, título, descrição e avarias para sugerir um valor competitivo em São Francisco do Sul.</p>
+                            </div>
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                                Gemini Flash
+                            </span>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="space-y-1.5">
+                                <label for="ia-titulo" class="block text-xs font-bold text-slate-700">Título do item</label>
+                                <input id="ia-titulo" type="text" required placeholder="Ex.: iPhone 12 64GB" class="w-full h-11 px-4 rounded-2xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition">
+                            </div>
+                            <div class="space-y-1.5">
+                                <label for="ia-condicao" class="block text-xs font-bold text-slate-700">Condição declarada</label>
+                                <select id="ia-condicao" class="w-full h-11 px-4 rounded-2xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition">
+                                    <option value="Novo / Lacrado">Novo / Lacrado</option>
+                                    <option value="Seminovo (aberto 1x)">Seminovo (aberto 1x)</option>
+                                    <option value="Usado - Bom estado" selected>Usado - Bom estado</option>
+                                    <option value="Com avaria leve">Com avaria leve</option>
+                                    <option value="Tela quebrada / Defeito">Tela quebrada / Defeito</option>
+                                </select>
+                            </div>
+                            <div class="space-y-1.5 sm:col-span-2">
+                                <label for="ia-descricao" class="block text-xs font-bold text-slate-700">Descrição e detalhes (inclua riscos, trincos ou falta de acessórios)</label>
+                                <textarea id="ia-descricao" rows="3" placeholder="Ex.: Bateria 82%, tem um trincado no canto superior direito, acompanha cabo." class="w-full p-4 rounded-2xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition resize-none"></textarea>
+                            </div>
+                            <div class="space-y-1.5 sm:col-span-2">
+                                <label class="flex flex-col sm:flex-row items-center justify-between gap-3 p-4 rounded-2xl border-2 border-dashed border-slate-200 hover:border-emerald-400 bg-slate-50/70 cursor-pointer transition">
+                                    <div class="flex items-center gap-3">
+                                        <div id="ia-preview-foto" class="w-14 h-14 rounded-xl bg-slate-200 text-slate-500 flex items-center justify-center overflow-hidden shrink-0">
+                                            <i data-lucide="image-plus" class="w-5 h-5"></i>
+                                        </div>
+                                        <div>
+                                            <p id="ia-label-foto" class="text-xs font-extrabold text-slate-800">Anexar foto do produto (recomendado)</p>
+                                            <p id="ia-info-foto" class="text-[11px] text-slate-500">Comprimida automaticamente antes de enviar para a IA.</p>
+                                        </div>
+                                    </div>
+                                    <span class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 shrink-0">Escolher foto</span>
+                                    <input id="ia-input-foto" type="file" accept="image/*" class="hidden">
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
+                            <button type="submit" id="btn-avaliar-ia" class="inline-flex items-center gap-2 px-6 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold shadow-md transition">
+                                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                                Sugerir preço com IA
+                            </button>
+                        </div>
+
+                        <!-- Resultado da IA -->
+                        <div id="ia-resultado" class="hidden rounded-3xl border border-emerald-200 bg-emerald-50/50 p-5 space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-800">
+                                    <i data-lucide="badge-check" class="w-4 h-4"></i>
+                                    Recomendação para Destaque Rápido
+                                </span>
+                                <span id="ia-desconto-badge" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-600 text-white">-15% vs média</span>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-3">
+                                <div class="bg-white rounded-2xl p-3.5 border border-emerald-100">
+                                    <p class="text-[11px] font-semibold text-slate-500">Média de mercado</p>
+                                    <p id="ia-preco-mercado" class="text-lg font-extrabold text-slate-700 mt-0.5">R$ 0</p>
+                                </div>
+                                <div class="bg-white rounded-2xl p-3.5 border border-emerald-300">
+                                    <p class="text-[11px] font-semibold text-emerald-700">Preço sugerido (Destaque)</p>
+                                    <p id="ia-preco-sugerido" class="text-xl font-extrabold text-emerald-600 mt-0.5">R$ 0</p>
+                                </div>
+                            </div>
+
+                            <div class="space-y-1 text-xs text-slate-700">
+                                <p><strong class="text-slate-900">Avarias / estado:</strong> <span id="ia-avarias">—</span></p>
+                                <p><strong class="text-slate-900">Por que funciona:</strong> <span id="ia-motivo">—</span></p>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-2.5 pt-1">
+                                <button type="button" id="btn-aplicar-preco-anunciar" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold transition">
+                                    <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+                                    Usar preço e ir para Anunciar
+                                </button>
+                                <button type="button" id="btn-copiar-preco" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold transition">
+                                    <i data-lucide="copy" class="w-4 h-4"></i>
+                                    Copiar valor
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- ABA 3: EDITAR PERFIL -->
                 <div id="tab-editar" class="tab-panel hidden">
                     <form id="form-editar-perfil" class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 sm:p-7 space-y-6">
                         <div class="border-b border-slate-100 pb-4">
@@ -295,7 +400,7 @@
                     </form>
                 </div>
 
-                <!-- ABA 3: VERIFICAÇÃO DO PERFIL -->
+                <!-- ABA 4: VERIFICAÇÃO DO PERFIL -->
                 <div id="tab-verificacao" class="tab-panel hidden space-y-5">
                     <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 sm:p-7 space-y-5">
                         <div class="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
@@ -369,7 +474,7 @@
                     </div>
                 </div>
 
-                <!-- ABA 4: SEGURANÇA -->
+                <!-- ABA 5: SEGURANÇA -->
                 <div id="tab-seguranca" class="tab-panel hidden space-y-5">
                     <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 sm:p-7 space-y-5">
                         <div class="border-b border-slate-100 pb-4">
@@ -405,8 +510,6 @@
     </main>
 
     <script>
-        const MODO_PREVIEW = false;
-
         const SUPABASE_URL = 'https://mxwitquvienajhenbalu.supabase.co';
         const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_wx-CwiU_Fjt0_cui7ovtKw_mOOHn52m';
         const sb = window.sfsSupabase || window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
@@ -427,6 +530,17 @@
         let docSelfieComprimido = null;
         let whatsSalvo = false;
         let docEnviado = false;
+        let iaFotoBase64 = '';
+        let iaFotoMime = '';
+        let ultimoPrecoSugerido = 0;
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
 
         function renderIconsSafe() {
             try {
@@ -468,7 +582,6 @@
             document.getElementById('count-bio').textContent = `${bioEl.value.length}/240`;
         }
 
-        // Compressão máxima via Canvas (reduz dimensões e qualidade JPEG)
         async function comprimirImagemMaxima(file, maxLado = 900, qualidadeInicial = 0.45, alvoBytes = 140 * 1024) {
             const img = await new Promise((resolve, reject) => {
                 const reader = new FileReader();
@@ -522,6 +635,7 @@
                     ? 'nav-tab shrink-0 flex items-center gap-3 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold bg-emerald-50 text-emerald-700 transition text-left'
                     : 'nav-tab shrink-0 flex items-center gap-3 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-50 transition text-left';
             });
+            renderIconsSafe();
         }
 
         document.querySelectorAll('.nav-tab').forEach((btn) => {
@@ -530,11 +644,12 @@
 
         function atualizarAvatarElementos(foto, nome) {
             const iniciais = (nome || 'VT').trim().slice(0, 2).toUpperCase();
+            const safeNome = escapeHtml(nome || 'Vendedor');
             ['sidebar-avatar', 'preview-avatar'].forEach((id) => {
                 const el = document.getElementById(id);
                 if (!el) return;
                 if (foto) {
-                    el.innerHTML = `<img src="${foto}" alt="${nome}" class="w-full h-full object-cover">`;
+                    el.innerHTML = `<img src="${foto}" alt="${safeNome}" class="w-full h-full object-cover">`;
                 } else {
                     el.textContent = iniciais;
                 }
@@ -569,6 +684,13 @@
             const pct = Math.min(100, Math.round(((vendas + ativos) / meta) * 100));
             document.getElementById('progresso-barra').style.width = `${Math.max(10, pct)}%`;
             document.getElementById('progresso-pct').textContent = `${pct}%`;
+
+            const label = document.getElementById('progresso-label');
+            if (pct >= 100) {
+                label.textContent = 'Meta atingida! Continue mantendo preços competitivos para subir no feed.';
+            } else {
+                label.textContent = `Você tem ${vendas + ativos} de ${meta} anúncios/vendas para o nível inicial de destaque.`;
+            }
         }
 
         function mostrarPerfil(user) {
@@ -622,21 +744,124 @@
             try {
                 const { data, error } = await sb
                     .from('anuncios')
-                    .select('id,ativo,status,preco_venda,visualizacoes,views,views_hoje')
+                    .select('*')
                     .eq('user_id', user.id);
+
                 if (!error && Array.isArray(data)) {
                     for (const item of data) {
-                        const ehVendido = String(item.status || '').toLowerCase() === 'vendido' || item.ativo === false;
+                        const statusLower = String(item.status || '').toLowerCase();
+                        const ehVendido = statusLower === 'vendido' || item.ativo === false;
                         if (ehVendido) vendas++;
                         else ativos++;
-                        views += Number(item.visualizacoes ?? item.views ?? item.views_hoje ?? 0) || 0;
-                        volume += Number(item.preco_venda || 0) || 0;
+
+                        const v = item.visualizacoes ?? item.views ?? item.views_hoje ?? 0;
+                        views += Number(v) || 0;
+
+                        const preco = item.preco_venda ?? item.preco ?? item.valor ?? 0;
+                        volume += Number(preco) || 0;
                     }
                 }
             } catch (_) {}
             atualizarPainelEstatisticas({ vendas, ativos, views, volume });
         }
 
+        // IA de Preços (Edge Function sugerir-preco)
+        document.getElementById('ia-input-foto').addEventListener('change', async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            try {
+                const comprimida = await comprimirImagemMaxima(file, 768, 0.45, 120 * 1024);
+                iaFotoBase64 = comprimida.dataUrl.split(',')[1] || '';
+                iaFotoMime = 'image/jpeg';
+
+                const preview = document.getElementById('ia-preview-foto');
+                preview.innerHTML = `<img src="${comprimida.dataUrl}" alt="Prévia" class="w-full h-full object-cover">`;
+                document.getElementById('ia-label-foto').textContent = `Foto anexada (~${comprimida.kb} KB)`;
+                document.getElementById('ia-info-foto').textContent = 'Pronta para análise visual pela IA.';
+            } catch (_) {
+                mostrarToast('Não foi possível ler a foto.');
+            }
+        });
+
+        document.getElementById('form-ia-preco').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('btn-avaliar-ia');
+            const titulo = document.getElementById('ia-titulo').value.trim();
+            const condicao = document.getElementById('ia-condicao').value;
+            const descricao = document.getElementById('ia-descricao').value.trim();
+
+            if (!titulo) {
+                mostrarToast('Informe o título do item.');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Analisando...`;
+            renderIconsSafe();
+
+            try {
+                const { data, error } = await sb.functions.invoke('sugerir-preco', {
+                    body: {
+                        titulo,
+                        descricao,
+                        condicao,
+                        imageBase64: iaFotoBase64 || null,
+                        imageMimeType: iaFotoBase64 ? iaFotoMime : null
+                    }
+                });
+
+                if (error || !data) {
+                    throw new Error(error?.message || 'Falha na resposta da IA.');
+                }
+
+                const mercado = Number(data.preco_mercado) || 0;
+                const sugerido = Number(data.preco_sugerido) || mercado;
+                const desconto = Number(data.desconto_percentual) || (mercado > 0 ? Math.max(0, Math.round(((mercado - sugerido) / mercado) * 100)) : 0);
+
+                ultimoPrecoSugerido = sugerido;
+
+                document.getElementById('ia-preco-mercado').textContent = brl(mercado);
+                document.getElementById('ia-preco-sugerido').textContent = brl(sugerido);
+                document.getElementById('ia-desconto-badge').textContent = `-${desconto}% vs média`;
+                document.getElementById('ia-avarias').textContent = data.resumo_avarias || 'Sem avarias críticas identificadas.';
+                document.getElementById('ia-motivo').textContent = data.motivo || 'Preço competitivo para venda rápida em São Francisco do Sul.';
+                document.getElementById('ia-resultado').classList.remove('hidden');
+                renderIconsSafe();
+                mostrarToast('Sugestão de preço gerada!');
+            } catch (err) {
+                mostrarToast('Não foi possível consultar a IA agora.');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i data-lucide="sparkles" class="w-4 h-4"></i> Sugerir preço com IA`;
+                renderIconsSafe();
+            }
+        });
+
+        document.getElementById('btn-copiar-preco').addEventListener('click', async () => {
+            if (!ultimoPrecoSugerido) return;
+            try {
+                await navigator.clipboard.writeText(String(ultimoPrecoSugerido));
+                mostrarToast(`Valor ${brl(ultimoPrecoSugerido)} copiado!`);
+            } catch (_) {
+                mostrarToast(`Preço sugerido: ${brl(ultimoPrecoSugerido)}`);
+            }
+        });
+
+        document.getElementById('btn-aplicar-preco-anunciar').addEventListener('click', () => {
+            if (!ultimoPrecoSugerido) return;
+            try {
+                sessionStorage.setItem('sfs_preco_ia_sugerido', JSON.stringify({
+                    preco: ultimoPrecoSugerido,
+                    destaque_ia: true,
+                    titulo: document.getElementById('ia-titulo').value.trim(),
+                    descricao: document.getElementById('ia-descricao').value.trim(),
+                    condicao: document.getElementById('ia-condicao').value
+                }));
+            } catch (_) {}
+            window.location.href = `anunciar.html?preco_ia=${encodeURIComponent(ultimoPrecoSugerido)}&destaque=1`;
+        });
+
+        // Perfil & Verificação & Segurança
         document.getElementById('edit-nome').addEventListener('input', atualizarContadores);
         document.getElementById('edit-bio').addEventListener('input', atualizarContadores);
         document.getElementById('edit-whatsapp').addEventListener('input', (e) => {
@@ -774,6 +999,7 @@
         });
 
         document.getElementById('btn-redefinir-senha').addEventListener('click', async () => {
+            if (!usuarioAtual?.email) return;
             const { error } = await sb.auth.resetPasswordForEmail(usuarioAtual.email, {
                 redirectTo: `${window.location.origin}/entrar.html`
             });
