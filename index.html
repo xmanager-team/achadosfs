@@ -177,24 +177,21 @@
                     <!-- Pedidos / Compro -->
                     <a
                         href="/pedidos.html"
-                        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 transition shrink-0"
+                        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-100 transition shrink-0"
                     >
-                        <i data-lucide="search-check" class="w-4 h-4 text-emerald-600"></i>
+                        <i data-lucide="search-check" class="w-4 h-4 text-slate-500"></i>
                         <span>Pedidos</span>
                     </a>
 
-                    <!-- Leilão (Em breve) -->
+                    <!-- Leilão -->
                     <button
                         type="button"
                         disabled
                         title="Em breve no Achados SFS"
-                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium text-slate-400 bg-slate-100 border border-slate-200/80 cursor-not-allowed shrink-0"
+                        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium text-slate-700 opacity-60 cursor-not-allowed transition shrink-0"
                     >
-                        <i data-lucide="gavel" class="w-4 h-4 text-slate-400"></i>
+                        <i data-lucide="gavel" class="w-4 h-4 text-slate-500"></i>
                         <span>Leilão</span>
-                        <span class="px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-500 text-[9px] font-extrabold uppercase tracking-wide">
-                            Em breve
-                        </span>
                     </button>
                 </div>
             </div>
@@ -478,6 +475,23 @@
             return lower.charAt(0).toUpperCase() + lower.slice(1);
         }
 
+        function tempoRelativo(dataIso) {
+            if (!dataIso) return 'Publicado recentemente';
+            const d = new Date(dataIso);
+            if (Number.isNaN(d.getTime())) return 'Publicado recentemente';
+            const diffSeg = Math.max(0, Math.floor((Date.now() - d.getTime()) / 1000));
+            if (diffSeg < 60) return 'há poucos segundos';
+            const diffMin = Math.floor(diffSeg / 60);
+            if (diffMin < 60) return `há ${diffMin} min`;
+            const diffH = Math.floor(diffMin / 60);
+            if (diffH < 24) return `há ${diffH} ${diffH === 1 ? 'hora' : 'horas'}`;
+            const diffD = Math.floor(diffH / 24);
+            if (diffD === 1) return 'ontem';
+            if (diffD < 30) return `há ${diffD} dias`;
+            const diffM = Math.floor(diffD / 30);
+            return `há ${diffM} ${diffM === 1 ? 'mês' : 'meses'}`;
+        }
+
         function lerFavoritos() {
             try {
                 const raw = localStorage.getItem(FAVORITOS_KEY);
@@ -664,6 +678,26 @@
             if (item.tipo === 'doacao') return 0;
             if (item.tipo === 'aluguel') return Number(item.precos_aluguel?.diaria ?? 0) || 0;
             return Number(item.preco_venda ?? item.preco ?? 0) || 0;
+        }
+
+        function obterPrecoMercadoCard(item) {
+            const direto = Number(
+                item.preco_mercado ??
+                item.preco_ia_mercado ??
+                item.valor_mercado ??
+                item.preco_referencia ??
+                item.preco_novo ??
+                0
+            );
+            return direto > 0 ? direto : 0;
+        }
+
+        function getDescontoPct(item) {
+            if (item.tipo === 'doacao') return 0;
+            const atual = getValorOrdenacao(item);
+            const mercado = obterPrecoMercadoCard(item);
+            if (mercado <= 0 || atual <= 0 || mercado <= atual) return 0;
+            return ((mercado - atual) / mercado) * 100;
         }
 
         function getTimestampTopo(item) {
@@ -895,17 +929,6 @@
             renderizarGavetaCategorias();
         }
 
-        function obterPrecoMercadoCard(item) {
-            const direto = Number(
-                item.preco_mercado ??
-                item.preco_ia_mercado ??
-                item.valor_mercado ??
-                item.preco_referencia ??
-                0
-            );
-            return direto > 0 ? direto : 0;
-        }
-
         function formatarPrecoCard(item) {
             if (item.tipo === 'doacao') {
                 return `<span class="text-base sm:text-lg font-bold text-emerald-700 leading-none">Grátis</span>`;
@@ -928,8 +951,8 @@
             return `
                 <div class="flex flex-col leading-tight">
                     ${mostrarRiscado ? `
-                        <div class="flex items-center gap-1.5 mb-0.5">
-                            <span class="text-[11px] font-medium text-slate-400 line-through">${brl(precoMercado)}${isAluguel ? '/dia' : ''}</span>
+                        <div class="flex items-center gap-1.5 mb-0.5 flex-wrap">
+                            <span class="text-[11px] font-medium text-slate-400">Valor de mercado <span class="line-through">${brl(precoMercado)}${isAluguel ? '/dia' : ''}</span></span>
                             ${descontoPct >= 5 ? `<span class="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[9px] font-extrabold leading-none">-${descontoPct}%</span>` : ''}
                         </div>
                     ` : ''}
@@ -946,7 +969,8 @@
             return `<span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-emerald-700 text-white text-[10px] font-bold tracking-wide shadow-sm">Venda</span>`;
         }
 
-        function renderizarCard(item, extraClasses = '') {
+        function renderizarCard(item, extraClasses = '', opts = {}) {
+            const { mostrarViews = false, mostrarTempo = false } = opts;
             const foto = fotoGenericaPorCategoria(item.categoria, item.id || item.slug);
             const destino = destinoAnuncio(item);
             const titulo = escapeHtml(formatarTextoNatural(item.nome));
@@ -957,6 +981,19 @@
             ));
             const idEsc = escapeHtml(String(item.id));
             const isFav = lerFavoritos().has(String(item.id));
+            const viewsHoje = getViewsHoje(item);
+            const tempoHtml = mostrarTempo ? `
+                <span class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400 shrink-0">
+                    <i data-lucide="clock" class="w-3 h-3"></i>
+                    ${escapeHtml(tempoRelativo(item.renovado_em || item.created_at))}
+                </span>
+            ` : '';
+            const viewsHtml = mostrarViews ? `
+                <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 shrink-0">
+                    <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                    ${viewsHoje}
+                </span>
+            ` : '';
 
             const btnFavHtml = `
                 <button type="button" data-fav-id="${idEsc}" aria-label="Favoritar anúncio" class="btn-fav ${isFav ? 'ativo' : ''} absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/95 hover:bg-white shadow-sm flex items-center justify-center text-slate-600 transition z-10">
@@ -975,10 +1012,13 @@
                         <div class="p-3.5 sm:p-4 flex flex-col flex-1 min-w-0 gap-1.5">
                             <h3 class="text-sm sm:text-[15px] font-medium text-slate-900 line-clamp-2 leading-snug group-hover:text-emerald-700 transition-colors">${titulo}</h3>
                             ${descricao ? `<p class="text-xs text-slate-500 line-clamp-2 leading-snug">${descricao}</p>` : ''}
-                            <p class="inline-flex items-center gap-1 text-xs text-slate-500 truncate mt-0.5">
-                                <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
-                                <span class="truncate">${bairro}</span>
-                            </p>
+                            <div class="flex items-center justify-between gap-2 mt-0.5">
+                                <p class="inline-flex items-center gap-1 text-xs text-slate-500 truncate">
+                                    <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                                    <span class="truncate">${bairro}</span>
+                                </p>
+                                ${tempoHtml}${viewsHtml}
+                            </div>
                             <div class="mt-auto pt-2 flex items-end justify-between gap-2 flex-wrap">
                                 ${formatarPrecoCard(item)}
                                 <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-[11px] font-medium truncate max-w-[150px]">${categoriaTag}</span>
@@ -998,10 +1038,13 @@
                     <div class="p-3.5 sm:p-4 flex flex-col flex-1 gap-1.5">
                         <h3 class="text-sm sm:text-[15px] font-medium text-slate-900 line-clamp-2 leading-snug min-h-[2.6rem] group-hover:text-emerald-700 transition-colors">${titulo}</h3>
                         <p class="text-xs text-slate-500 line-clamp-2 leading-snug min-h-[2.1rem]">${descricao || '&nbsp;'}</p>
-                        <p class="inline-flex items-center gap-1 text-xs text-slate-500 truncate mt-0.5">
-                            <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
-                            <span class="truncate">${bairro}</span>
-                        </p>
+                        <div class="flex items-center justify-between gap-2 mt-0.5">
+                            <p class="inline-flex items-center gap-1 text-xs text-slate-500 truncate">
+                                <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                                <span class="truncate">${bairro}</span>
+                            </p>
+                            ${tempoHtml}${viewsHtml}
+                        </div>
                         <div class="mt-auto pt-2 flex items-end justify-between gap-2 flex-nowrap">
                             ${formatarPrecoCard(item)}
                             <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-[11px] font-medium truncate max-w-[115px]">${categoriaTag}</span>
@@ -1099,7 +1142,10 @@
             const proximoLote = itensHojeOrdenados.slice(renderizadosHojeCount, renderizadosHojeCount + LOTE_INFINITO_HOJE);
             renderizadosHojeCount += proximoLote.length;
 
-            gridHoje.insertAdjacentHTML('beforeend', proximoLote.map((item) => renderizarCard(item, modoVisualizacao === 'grade' ? 'w-full' : '')).join(''));
+            gridHoje.insertAdjacentHTML(
+                'beforeend',
+                proximoLote.map((item) => renderizarCard(item, modoVisualizacao === 'grade' ? 'w-full' : '', { mostrarViews: true })).join('')
+            );
             renderIconsSafe();
             carregandoLoteHoje = false;
 
@@ -1121,10 +1167,10 @@
             observerInfinito.observe(sentinela);
         }
 
-        function ligarSliderRecentes() {
-            const track = document.getElementById('slider-recentes');
-            const prev = document.getElementById('slider-recentes-prev');
-            const next = document.getElementById('slider-recentes-next');
+        function ligarSliderPorId(trackId, prevId, nextId) {
+            const track = document.getElementById(trackId);
+            const prev = document.getElementById(prevId);
+            const next = document.getElementById(nextId);
             if (!track) return;
 
             const passo = () => Math.max(260, Math.round(track.clientWidth * 0.8));
@@ -1187,7 +1233,7 @@
                             </div>
                             ${renderizarControlesTopo(ordenados.length)}
                         </div>
-                        <div class="${containerClasses}">${ordenados.map((item) => renderizarCard(item, modoVisualizacao === 'grade' ? 'w-full' : '')).join('')}</div>
+                        <div class="${containerClasses}">${ordenados.map((item) => renderizarCard(item, modoVisualizacao === 'grade' ? 'w-full' : '', { mostrarViews: ordenacaoAtiva === 'mais-vistos' })).join('')}</div>
                     </section>
                 `;
                 document.getElementById('btn-voltar-inicio')?.addEventListener('click', voltarAoIndexPuro);
@@ -1196,51 +1242,87 @@
                 return;
             }
 
-            const comViews = ordenados.filter((item) => getViewsHoje(item) > 0).sort((a, b) => getViewsHoje(b) - getViewsHoje(a));
-            const idsComViews = new Set(comViews.map((i) => String(i.id)));
-            const restantes = ordenados.filter((item) => !idsComViews.has(String(item.id)));
+            // 1) Anúncios novos (sem repetir nas seções abaixo)
+            const usadosIds = new Set();
+            const novosOrdenados = [...itens].sort((a, b) => getTimestampTopo(b) - getTimestampTopo(a));
+            const limiteNovos = Math.min(8, novosOrdenados.length);
+            const secaoNovos = novosOrdenados.slice(0, limiteNovos);
+            secaoNovos.forEach((item) => usadosIds.add(String(item.id)));
 
-            itensHojeOrdenados = ordenacaoAtiva === 'recentes' ? [...comViews, ...restantes] : [...ordenados];
+            // 2) Mais baratos (compara valor de mercado com valor atual, sem repetir)
+            const candidatosBaratos = itens
+                .filter((item) => !usadosIds.has(String(item.id)) && getDescontoPct(item) > 0)
+                .sort((a, b) => getDescontoPct(b) - getDescontoPct(a));
+            const secaoBaratos = candidatosBaratos.slice(0, 10);
+            secaoBaratos.forEach((item) => usadosIds.add(String(item.id)));
+
+            // 3) Mais vistos hoje (apenas os restantes, com olhinho)
+            const restantesParaVistos = itens.filter((item) => !usadosIds.has(String(item.id)));
+            itensHojeOrdenados = [...restantesParaVistos].sort((a, b) => (getViewsHoje(b) - getViewsHoje(a)) || (getTimestampTopo(b) - getTimestampTopo(a)));
             renderizadosHojeCount = 0;
 
             const inicialHoje = itensHojeOrdenados.slice(0, LOTE_INFINITO_HOJE);
             renderizadosHojeCount = inicialHoje.length;
 
+            const cardSliderClasses = 'shrink-0 w-[46vw] sm:w-[245px] lg:w-[265px] xl:w-[280px] snap-start';
+
             container.innerHTML = `
                 <section class="space-y-3">
                     <div class="flex items-end justify-between gap-3 flex-wrap">
-                        <h2 class="text-lg sm:text-xl font-semibold text-slate-900 tracking-tight">Mais recentes</h2>
+                        <h2 class="text-lg sm:text-xl font-semibold text-slate-900 tracking-tight">Anúncios novos</h2>
                         ${renderizarControlesTopo(ordenados.length)}
                     </div>
                     <div class="relative group/slider">
-                        <button type="button" id="slider-recentes-prev" aria-label="Anterior" class="hidden sm:flex items-center justify-center w-10 h-10 rounded-full bg-white/95 border border-slate-200 shadow-lg text-slate-800 hover:bg-white hover:scale-105 active:scale-95 transition-all duration-200 absolute left-2 top-1/2 -translate-y-1/2 z-10 opacity-0 group-hover/slider:opacity-100">
+                        <button type="button" id="slider-novos-prev" aria-label="Anterior" class="hidden sm:flex items-center justify-center w-10 h-10 rounded-full bg-white/95 border border-slate-200 shadow-lg text-slate-800 hover:bg-white hover:scale-105 active:scale-95 transition-all duration-200 absolute left-2 top-1/2 -translate-y-1/2 z-10 opacity-0 group-hover/slider:opacity-100">
                             <i data-lucide="chevron-left" class="w-5 h-5"></i>
                         </button>
-                        <div id="slider-recentes" class="no-scrollbar flex items-stretch gap-3.5 sm:gap-5 overflow-x-auto pb-1 snap-x snap-mandatory scroll-smooth">
-                            ${ordenados.map((item) => renderizarCard(item, 'shrink-0 w-[46vw] sm:w-[245px] lg:w-[265px] xl:w-[280px] snap-start')).join('')}
+                        <div id="slider-novos" class="no-scrollbar flex items-stretch gap-3.5 sm:gap-5 overflow-x-auto pb-1 snap-x snap-mandatory scroll-smooth">
+                            ${secaoNovos.map((item) => renderizarCard(item, cardSliderClasses, { mostrarTempo: true })).join('')}
                         </div>
-                        <button type="button" id="slider-recentes-next" aria-label="Próximo" class="hidden sm:flex items-center justify-center w-10 h-10 rounded-full bg-white/95 border border-slate-200 shadow-lg text-slate-800 hover:bg-white hover:scale-105 active:scale-95 transition-all duration-200 absolute right-2 top-1/2 -translate-y-1/2 z-10">
+                        <button type="button" id="slider-novos-next" aria-label="Próximo" class="hidden sm:flex items-center justify-center w-10 h-10 rounded-full bg-white/95 border border-slate-200 shadow-lg text-slate-800 hover:bg-white hover:scale-105 active:scale-95 transition-all duration-200 absolute right-2 top-1/2 -translate-y-1/2 z-10">
                             <i data-lucide="chevron-right" class="w-5 h-5"></i>
                         </button>
                     </div>
                 </section>
 
-                <section class="space-y-3">
-                    <h2 class="text-lg sm:text-xl font-semibold text-slate-900 tracking-tight">Mais vistos hoje</h2>
-                    <div id="grid-vistos-hoje" class="${containerClasses}">
-                        ${inicialHoje.map((item) => renderizarCard(item, modoVisualizacao === 'grade' ? 'w-full' : '')).join('')}
-                    </div>
-                    ${renderizadosHojeCount < itensHojeOrdenados.length ? `
-                        <div id="sentinela-hoje" class="py-6 flex items-center justify-center gap-2.5">
-                            <div class="sfs-spinner-mini"></div>
-                            <span class="text-xs font-medium text-slate-500">Carregando mais anúncios...</span>
+                ${secaoBaratos.length ? `
+                    <section class="space-y-3">
+                        <h2 class="text-lg sm:text-xl font-semibold text-slate-900 tracking-tight">Mais baratos</h2>
+                        <div class="relative group/slider-baratos">
+                            <button type="button" id="slider-baratos-prev" aria-label="Anterior" class="hidden sm:flex items-center justify-center w-10 h-10 rounded-full bg-white/95 border border-slate-200 shadow-lg text-slate-800 hover:bg-white hover:scale-105 active:scale-95 transition-all duration-200 absolute left-2 top-1/2 -translate-y-1/2 z-10 opacity-0 group-hover/slider-baratos:opacity-100">
+                                <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                            </button>
+                            <div id="slider-baratos" class="no-scrollbar flex items-stretch gap-3.5 sm:gap-5 overflow-x-auto pb-1 snap-x snap-mandatory scroll-smooth">
+                                ${secaoBaratos.map((item) => renderizarCard(item, cardSliderClasses)).join('')}
+                            </div>
+                            <button type="button" id="slider-baratos-next" aria-label="Próximo" class="hidden sm:flex items-center justify-center w-10 h-10 rounded-full bg-white/95 border border-slate-200 shadow-lg text-slate-800 hover:bg-white hover:scale-105 active:scale-95 transition-all duration-200 absolute right-2 top-1/2 -translate-y-1/2 z-10">
+                                <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                            </button>
                         </div>
-                    ` : ''}
-                </section>
+                    </section>
+                ` : ''}
+
+                ${inicialHoje.length ? `
+                    <section class="space-y-3">
+                        <h2 class="text-lg sm:text-xl font-semibold text-slate-900 tracking-tight">Mais vistos hoje</h2>
+                        <div id="grid-vistos-hoje" class="${containerClasses}">
+                            ${inicialHoje.map((item) => renderizarCard(item, modoVisualizacao === 'grade' ? 'w-full' : '', { mostrarViews: true })).join('')}
+                        </div>
+                        ${renderizadosHojeCount < itensHojeOrdenados.length ? `
+                            <div id="sentinela-hoje" class="py-6 flex items-center justify-center gap-2.5">
+                                <div class="sfs-spinner-mini"></div>
+                                <span class="text-xs font-medium text-slate-500">Carregando mais anúncios...</span>
+                            </div>
+                        ` : ''}
+                    </section>
+                ` : ''}
             `;
 
             ligarControlesTopo();
-            ligarSliderRecentes();
+            ligarSliderPorId('slider-novos', 'slider-novos-prev', 'slider-novos-next');
+            if (secaoBaratos.length) {
+                ligarSliderPorId('slider-baratos', 'slider-baratos-prev', 'slider-baratos-next');
+            }
             iniciarObserverInfinito();
             renderIconsSafe();
         }
