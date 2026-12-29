@@ -639,7 +639,7 @@
         function getValorOrdenacao(item) {
             if (item.tipo === 'doacao') return 0;
             if (item.tipo === 'aluguel') return Number(item.precos_aluguel?.diaria ?? 0) || 0;
-            return Number(item.preco_venda || 0) || 0;
+            return Number(item.preco_venda ?? item.preco ?? 0) || 0;
         }
 
         function ordenarItens(itens) {
@@ -858,13 +858,49 @@
             renderizarGavetaCategorias();
         }
 
+        function obterPrecoMercadoCard(item) {
+            const direto = Number(
+                item.preco_mercado ??
+                item.preco_ia_mercado ??
+                item.valor_mercado ??
+                item.preco_referencia ??
+                0
+            );
+            return direto > 0 ? direto : 0;
+        }
+
         function formatarPrecoCard(item) {
-            if (item.tipo === 'doacao') return `<span class="text-base sm:text-lg font-bold text-emerald-700 leading-none">Grátis</span>`;
-            if (item.tipo === 'aluguel') {
-                const diaria = item.precos_aluguel?.diaria ?? 0;
-                return `<span class="text-base sm:text-lg font-bold text-emerald-700 leading-none">${brl(diaria)}</span><span class="text-xs font-normal text-slate-500 ml-0.5">/dia</span>`;
+            if (item.tipo === 'doacao') {
+                return `<span class="text-base sm:text-lg font-bold text-emerald-700 leading-none">Grátis</span>`;
             }
-            return `<span class="text-base sm:text-lg font-bold text-emerald-700 leading-none">${brl(item.preco_venda || 0)}</span>`;
+
+            const isAluguel = item.tipo === 'aluguel';
+            const precoAtual = isAluguel
+                ? Number(item.precos_aluguel?.diaria ?? 0)
+                : Number(item.preco_venda ?? item.preco ?? 0);
+            const precoMercado = obterPrecoMercadoCard(item);
+            const mostrarRiscado = precoMercado > precoAtual && precoAtual > 0;
+            const descontoPct = mostrarRiscado
+                ? Math.round(((precoMercado - precoAtual) / precoMercado) * 100)
+                : 0;
+
+            const sufixo = isAluguel
+                ? `<span class="text-xs font-normal text-slate-500 ml-0.5">/dia</span>`
+                : '';
+
+            return `
+                <div class="flex flex-col leading-tight">
+                    ${mostrarRiscado ? `
+                        <div class="flex items-center gap-1.5 mb-0.5">
+                            <span class="text-[11px] font-medium text-slate-400 line-through">${brl(precoMercado)}${isAluguel ? '/dia' : ''}</span>
+                            ${descontoPct >= 5 ? `<span class="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[9px] font-extrabold leading-none">-${descontoPct}%</span>` : ''}
+                        </div>
+                    ` : ''}
+                    <div class="flex items-baseline whitespace-nowrap">
+                        <span class="text-base sm:text-lg font-extrabold text-emerald-700 leading-none">${brl(precoAtual)}</span>${sufixo}
+                    </div>
+                </div>
+            `;
         }
 
         function renderizarBadgeTipoFoto(item) {
@@ -906,8 +942,8 @@
                                 <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                                 <span class="truncate">${bairro}</span>
                             </p>
-                            <div class="mt-auto pt-2 flex items-center justify-between gap-2 flex-wrap">
-                                <div class="flex items-baseline whitespace-nowrap">${formatarPrecoCard(item)}</div>
+                            <div class="mt-auto pt-2 flex items-end justify-between gap-2 flex-wrap">
+                                ${formatarPrecoCard(item)}
                                 <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-[11px] font-medium truncate max-w-[150px]">${categoriaTag}</span>
                             </div>
                         </div>
@@ -929,8 +965,8 @@
                             <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                             <span class="truncate">${bairro}</span>
                         </p>
-                        <div class="mt-auto pt-2 flex items-center justify-between gap-2 flex-nowrap">
-                            <div class="flex items-baseline whitespace-nowrap">${formatarPrecoCard(item)}</div>
+                        <div class="mt-auto pt-2 flex items-end justify-between gap-2 flex-nowrap">
+                            ${formatarPrecoCard(item)}
                             <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-[11px] font-medium truncate max-w-[115px]">${categoriaTag}</span>
                         </div>
                     </div>
