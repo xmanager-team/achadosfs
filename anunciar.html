@@ -123,7 +123,7 @@
         </div>
 
         <!-- ESCOLHA DO TIPO -->
-        <main id="tela-escolha" class="my-auto pb-10 max-w-3xl w-full mx-auto space-y-6 fade-up">
+        <main id="tela-escolha" class="my-auto pb-10 max-w-3xl w-full mx-auto space-y-5 fade-up">
             <h1 class="text-center text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
                 O que você quer anunciar?
             </h1>
@@ -171,6 +171,26 @@
                     </div>
                 </button>
             </div>
+
+            <!-- Faixa de Pedido (logo abaixo do grid de 3 cards) -->
+            <button
+                type="button"
+                data-tipo="pedido"
+                class="tipo-card w-full p-4 sm:p-5 rounded-3xl bg-gradient-to-r from-emerald-50 to-teal-50/70 border border-emerald-200/80 hover:border-emerald-400 shadow-sm flex items-center justify-between gap-4 cursor-pointer"
+            >
+                <div class="flex items-center gap-3.5 min-w-0">
+                    <span class="w-11 h-11 rounded-2xl bg-white text-emerald-700 border border-emerald-200/70 flex items-center justify-center shrink-0 shadow-xs">
+                        <i data-lucide="search-check" class="w-5 h-5"></i>
+                    </span>
+                    <div class="text-left min-w-0">
+                        <h2 class="text-sm sm:text-base font-extrabold text-slate-900">Fazer um Pedido</h2>
+                        <p class="text-[11px] sm:text-xs text-slate-600 truncate">Não achou? Diga o que você procura e até quanto quer pagar em SFS.</p>
+                    </div>
+                </div>
+                <span class="shrink-0 w-9 h-9 rounded-full bg-emerald-600 text-white flex items-center justify-center shadow-xs">
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </span>
+            </button>
         </main>
 
         <!-- WIZARD EM 4 ETAPAS -->
@@ -561,7 +581,8 @@
         const META = {
             venda: { titulo: 'Vender Item', sub: 'Preço justo, estado real e retirada rápida', icone: 'tag', cor: 'bg-emerald-600 text-white' },
             aluguel: { titulo: 'Alugar Item', sub: 'Diária, fim de semana, caução e regras', icone: 'calendar-range', cor: 'bg-teal-600 text-white' },
-            doacao: { titulo: 'Doar Item', sub: 'Repasse gratuito para quem precisa em SFS', icone: 'gift', cor: 'bg-emerald-100 text-emerald-700' }
+            doacao: { titulo: 'Doar Item', sub: 'Repasse gratuito para quem precisa em SFS', icone: 'gift', cor: 'bg-emerald-100 text-emerald-700' },
+            pedido: { titulo: 'Fazer um Pedido', sub: 'Informe o que procura, orçamento máximo e urgência em SFS', icone: 'search-check', cor: 'bg-emerald-700 text-white' }
         };
 
         let sessaoAtual = null;
@@ -580,7 +601,6 @@
         let destaqueScoreAtual = 0;
         let enviandoAnuncio = false;
 
-        // Estado da classificação automática e sinônimos
         let termoNormalizadoIA = null;
         let sinonimosBuscaIA = [];
         let categoriaSugeridaPorIA = false;
@@ -795,7 +815,7 @@
 
         function atualizarMedidorDestaque() {
             const box = document.getElementById('medidor-destaque-box');
-            if (!box || tipoAtual === 'doacao' || !ultimoPrecoIA) {
+            if (!box || tipoAtual === 'doacao' || tipoAtual === 'pedido' || !ultimoPrecoIA) {
                 box?.classList.add('hidden');
                 destaqueScoreAtual = 0;
                 return;
@@ -965,6 +985,32 @@
                     </div>
                 `;
                 ['f-diaria', 'f-fds', 'f-caucao'].forEach((id) => aplicarMascaraMoeda(document.getElementById(id)));
+            } else if (tipo === 'pedido') {
+                box.innerHTML = `
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label for="f-orcamento-max" class="block text-xs font-bold text-slate-700 mb-1.5">Compro até (R$)</label>
+                            <input id="f-orcamento-max" type="text" inputmode="numeric" placeholder="Ex: 300" class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm font-bold focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <div>
+                            <label for="f-urgencia-pedido" class="block text-xs font-bold text-slate-700 mb-1.5">Urgência</label>
+                            <select id="f-urgencia-pedido" class="w-full px-3 py-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-500">
+                                <option value="urgente">Urgente</option>
+                                <option value="essa_semana" selected>Essa semana</option>
+                                <option value="sem_pressa">Sem pressa</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="f-condicao-minima" class="block text-xs font-bold text-slate-700 mb-1.5">Condição mínima</label>
+                            <select id="f-condicao-minima" class="w-full px-3 py-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-500">
+                                <option value="funcionando" selected>Funcionando bem</option>
+                                <option value="marcas_de_uso">Pode ter marcas de uso</option>
+                                <option value="qualquer">Qualquer estado / peças</option>
+                            </select>
+                        </div>
+                    </div>
+                `;
+                aplicarMascaraMoeda(document.getElementById('f-orcamento-max'));
             } else {
                 box.innerHTML = `
                     <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 text-xs text-emerald-900">
@@ -996,7 +1042,7 @@
         }
 
         async function consultarPrecoIA(forcar = false) {
-            if (!sb || tipoAtual === 'doacao' || avaliacaoIAEmAndamento) return;
+            if (!sb || tipoAtual === 'doacao' || tipoAtual === 'pedido' || avaliacaoIAEmAndamento) return;
 
             const titulo = document.getElementById('f-nome').value.trim();
             if (!titulo) return;
@@ -1112,7 +1158,7 @@
 
             if (etapaAtual === 4) {
                 const blocoIA = document.getElementById('bloco-ia-preco');
-                if (tipoAtual === 'doacao') {
+                if (tipoAtual === 'doacao' || tipoAtual === 'pedido') {
                     blocoIA.classList.add('hidden');
                     document.getElementById('medidor-destaque-box').classList.add('hidden');
                 } else {
@@ -1296,7 +1342,9 @@
                 const titulo = document.getElementById('f-nome').value.trim() || 'Item';
                 const bairro = document.getElementById('f-bairro').value;
                 const desc = document.getElementById('f-descricao');
-                desc.value = `${titulo} em ótimas condições, funcionando perfeitamente. Retirada no bairro ${bairro} (São Francisco do Sul). Qualquer dúvida é só chamar no WhatsApp!`;
+                desc.value = tipoAtual === 'pedido'
+                    ? `Procuro ${titulo} em São Francisco do Sul (bairro ${bairro}). Se tiver para negociar, chame no WhatsApp com fotos e valor!`
+                    : `${titulo} em ótimas condições, funcionando perfeitamente. Retirada no bairro ${bairro} (São Francisco do Sul). Qualquer dúvida é só chamar no WhatsApp!`;
                 document.getElementById('contador-desc').textContent = `${desc.value.length} / ${MAX_DESCRICAO}`;
             });
 
@@ -1392,6 +1440,7 @@
 
                 const precoVenda = tipoAtual === 'venda' ? lerMoeda('f-preco') : null;
                 const diaria = tipoAtual === 'aluguel' ? lerMoeda('f-diaria') : null;
+                const orcamentoMax = tipoAtual === 'pedido' ? lerMoeda('f-orcamento-max') : null;
 
                 if (tipoAtual === 'venda' && (!precoVenda || precoVenda <= 0)) {
                     irParaEtapa(4);
@@ -1413,7 +1462,7 @@
                         sessaoAtual = data?.session || null;
                     }
 
-                    if (tipoAtual !== 'doacao' && !ultimoPrecoIA) {
+                    if (tipoAtual !== 'doacao' && tipoAtual !== 'pedido' && !ultimoPrecoIA) {
                         await consultarPrecoIA(false);
                     }
 
@@ -1440,6 +1489,9 @@
                         retirada_local: document.getElementById('f-retirada').checked,
                         entrega_sfs: document.getElementById('f-entrega').checked,
                         preco_venda: precoVenda,
+                        orcamento_maximo: orcamentoMax,
+                        urgencia_pedido: tipoAtual === 'pedido' ? document.getElementById('f-urgencia-pedido')?.value || 'essa_semana' : null,
+                        condicao_minima: tipoAtual === 'pedido' ? document.getElementById('f-condicao-minima')?.value || 'funcionando' : null,
                         precos_aluguel: tipoAtual === 'aluguel' ? {
                             diaria,
                             fim_semana: lerMoeda('f-fds'),
@@ -1449,10 +1501,10 @@
                         imagem_url: fotosUrls[0] || null,
                         fotos: fotosUrls,
                         ativo: true,
-                        preco_mercado: ultimoPrecoMercado || null,
-                        preco_ia_sugerido: ultimoPrecoIA || null,
-                        destaque_score: destaqueScoreAtual,
-                        destaque_ia: destaqueScoreAtual >= 60,
+                        preco_mercado: tipoAtual === 'pedido' ? null : (ultimoPrecoMercado || null),
+                        preco_ia_sugerido: tipoAtual === 'pedido' ? null : (ultimoPrecoIA || null),
+                        destaque_score: tipoAtual === 'pedido' ? 0 : destaqueScoreAtual,
+                        destaque_ia: tipoAtual === 'pedido' ? false : (destaqueScoreAtual >= 60),
                         termo_normalizado: termoNormalizadoIA,
                         sinonimos_busca: sinonimosBuscaIA,
                         categoria_sugerida_ia: categoriaSugeridaPorIA
@@ -1461,8 +1513,10 @@
                     const { error } = await sb.from('anuncios').insert([payload]);
                     if (error) throw error;
 
-                    mostrarToast('Anúncio publicado com sucesso!');
-                    setTimeout(() => { window.location.href = '/index.html'; }, 900);
+                    mostrarToast(tipoAtual === 'pedido' ? 'Pedido publicado com sucesso!' : 'Anúncio publicado com sucesso!');
+                    setTimeout(() => {
+                        window.location.href = tipoAtual === 'pedido' ? '/pedidos.html' : '/index.html';
+                    }, 900);
                 } catch (err) {
                     console.error('Erro ao publicar anúncio:', err);
                     mostrarToast(err?.message || 'Não foi possível publicar. Verifique os campos.');
