@@ -173,6 +173,29 @@
                         <i data-lucide="gift" class="w-4 h-4 text-slate-500"></i>
                         <span>Doação</span>
                     </button>
+
+                    <!-- Pedidos / Compro -->
+                    <a
+                        href="/pedidos.html"
+                        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 transition shrink-0"
+                    >
+                        <i data-lucide="search-check" class="w-4 h-4 text-emerald-600"></i>
+                        <span>Pedidos</span>
+                    </a>
+
+                    <!-- Leilão (Em breve) -->
+                    <button
+                        type="button"
+                        disabled
+                        title="Em breve no Achados SFS"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium text-slate-400 bg-slate-100 border border-slate-200/80 cursor-not-allowed shrink-0"
+                    >
+                        <i data-lucide="gavel" class="w-4 h-4 text-slate-400"></i>
+                        <span>Leilão</span>
+                        <span class="px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-500 text-[9px] font-extrabold uppercase tracking-wide">
+                            Em breve
+                        </span>
+                    </button>
                 </div>
             </div>
 
@@ -585,7 +608,8 @@
 
         function bateBusca(item, termo) {
             if (!termo) return true;
-            const alvo = `${item.nome || ''} ${item.categoria || ''} ${item.subcategoria || ''} ${item.bairro || ''} ${item.descricao || ''}`.toLowerCase();
+            const sinonimos = Array.isArray(item.sinonimos_busca) ? item.sinonimos_busca.join(' ') : '';
+            const alvo = `${item.nome || ''} ${item.categoria || ''} ${item.subcategoria || ''} ${item.bairro || ''} ${item.descricao || ''} ${sinonimos}`.toLowerCase();
             return alvo.includes(termo);
         }
 
@@ -642,12 +666,16 @@
             return Number(item.preco_venda ?? item.preco ?? 0) || 0;
         }
 
+        function getTimestampTopo(item) {
+            return new Date(item.renovado_em || item.created_at || 0).getTime();
+        }
+
         function ordenarItens(itens) {
             const copia = [...itens];
             if (ordenacaoAtiva === 'menor-preco') return copia.sort((a, b) => getValorOrdenacao(a) - getValorOrdenacao(b));
             if (ordenacaoAtiva === 'maior-preco') return copia.sort((a, b) => getValorOrdenacao(b) - getValorOrdenacao(a));
-            if (ordenacaoAtiva === 'mais-vistos') return copia.sort((a, b) => (getViewsHoje(b) - getViewsHoje(a)) || (new Date(b.created_at || 0) - new Date(a.created_at || 0)));
-            return copia.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+            if (ordenacaoAtiva === 'mais-vistos') return copia.sort((a, b) => (getViewsHoje(b) - getViewsHoje(a)) || (getTimestampTopo(b) - getTimestampTopo(a)));
+            return copia.sort((a, b) => getTimestampTopo(b) - getTimestampTopo(a));
         }
 
         function chaveCache(tipo) {
@@ -689,7 +717,7 @@
             const url = new URL(`${SUPABASE_URL}/rest/v1/anuncios`);
             url.searchParams.set('select', '*');
             url.searchParams.set('ativo', 'eq.true');
-            url.searchParams.set('order', 'created_at.desc');
+            url.searchParams.set('order', 'renovado_em.desc.nullslast,created_at.desc');
             if (tipo) url.searchParams.set('tipo', `eq.${tipo}`);
 
             const res = await fetch(url.toString(), { headers: { apikey: SUPABASE_PUBLISHABLE_KEY } });
@@ -729,6 +757,9 @@
 
         function renderizarSemCorrespondencia(mensagem = 'Nenhum anúncio encontrado para esse filtro.') {
             const container = document.getElementById('secoes-anuncios');
+            const termo = (buscaAtiva || '').trim();
+            const hrefPedido = termo ? `/pedidos.html?q=${encodeURIComponent(termo)}` : '/pedidos.html';
+
             container.innerHTML = `
                 <div class="bg-white border border-slate-200/80 rounded-3xl shadow-sm px-6 py-10 flex flex-col items-center justify-center text-center gap-3">
                     <div class="w-full max-w-[230px] h-[170px] rounded-2xl overflow-hidden bg-slate-50 border border-slate-100">
@@ -740,13 +771,19 @@
                         ></dotlottie-wc>
                     </div>
                     <div class="space-y-1">
-                        <h2 class="text-base sm:text-lg font-extrabold text-slate-800">${escapeHtml(mensagem)}</h2>
-                        <p class="text-xs sm:text-sm text-slate-500 max-w-sm">Tente outra palavra-chave, mude o bairro ou limpe os filtros ativos.</p>
+                        <h2 class="text-base sm:text-lg font-extrabold text-slate-800">${escapeHtml(termo ? `Não encontrou "${termo}"?` : mensagem)}</h2>
+                        <p class="text-xs sm:text-sm text-slate-500 max-w-sm">Faça um pedido e deixe os vizinhos de São Francisco do Sul te encontrarem!</p>
                     </div>
-                    <button type="button" id="btn-limpar-sem-resultado" class="mt-1 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold transition">
-                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-                        Ver todos os anúncios
-                    </button>
+                    <div class="flex flex-wrap items-center justify-center gap-2.5 mt-1">
+                        <a href="${hrefPedido}" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold transition shadow-xs">
+                            <i data-lucide="search-check" class="w-4 h-4"></i>
+                            Fazer um pedido
+                        </a>
+                        <button type="button" id="btn-limpar-sem-resultado" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                            Ver todos
+                        </button>
+                    </div>
                 </div>
             `;
             document.getElementById('btn-limpar-sem-resultado')?.addEventListener('click', voltarAoIndexPuro);
