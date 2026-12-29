@@ -243,6 +243,42 @@
             ></div>
         </section>
 
+        <!-- Outros itens desse anunciante -->
+        <section id="secao-anunciante" class="hidden w-full space-y-3.5 pt-1">
+            <div class="flex items-end justify-between gap-2 px-0.5">
+                <div>
+                    <h2 id="titulo-anunciante" class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight inline-flex items-center gap-1.5">
+                        <i data-lucide="store" class="w-4 h-4 text-emerald-600"></i>
+                        Outros itens desse anunciante
+                    </h2>
+                    <p class="text-xs text-slate-500">Mais anúncios ativos publicados pela mesma pessoa</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button
+                        type="button"
+                        id="vendedor-prev"
+                        aria-label="Item anterior do anunciante"
+                        class="w-9 h-9 rounded-xl bg-white border border-slate-200/80 text-slate-600 hover:text-emerald-700 hover:border-emerald-200 shadow-2xs flex items-center justify-center transition active:scale-90"
+                    >
+                        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                    </button>
+                    <button
+                        type="button"
+                        id="vendedor-next"
+                        aria-label="Próximo item do anunciante"
+                        class="w-9 h-9 rounded-xl bg-white border border-slate-200/80 text-slate-600 hover:text-emerald-700 hover:border-emerald-200 shadow-2xs flex items-center justify-center transition active:scale-90"
+                    >
+                        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div
+                id="slider-anunciante"
+                class="no-scrollbar flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2 pt-1 -mx-3.5 px-3.5 sm:mx-0 sm:px-0"
+            ></div>
+        </section>
+
         <!-- Recentes -->
         <section id="secao-recentes" class="hidden w-full space-y-3.5 pt-1">
             <div class="flex items-center justify-between px-0.5">
@@ -604,18 +640,18 @@
                     verTodosHref: '/?tipo=aluguel',
                     verTodosLabel: 'Ver todos',
                     tituloTeste: 'Condições de uso e devolução',
-                    tituloNegociar: 'Reservar diretamente',
-                    ctaChat: 'Enviar no chat',
-                    ctaWhatsapp: 'Consultar disponibilidade',
+                    tituloNegociar: 'Reservar com calendário',
+                    ctaChat: 'Escolher datas e solicitar',
+                    ctaWhatsapp: 'Escolher datas e solicitar',
                     atividadeLabel: (n) => `${n} ${n === 1 ? 'aluguel' : 'aluguéis'} no Achados SFS`,
                     chips: [
-                        'Oi! Tem disponibilidade para esta data?',
-                        'Qual o valor da caução?',
-                        'Consegue entregar e buscar em SFS?',
-                        'Como funciona a retirada?'
+                        'Oi! Quais dias estão livres essa semana?',
+                        'Preciso para fim de semana, dá certo?',
+                        'Como funciona a caução e devolução?',
+                        'Consegue entregar e buscar em SFS?'
                     ],
                     msgPadrao: (item, precoTexto, plano) =>
-                        `Oi! Vi "${item.nome}" (${item.bairro}) para aluguel no Achados SFS (${plano.label}: ${precoTexto}). Está disponível?`,
+                        `Oi! Quero reservar "${item.nome}" (${plano.label}: ${precoTexto}) em ${item.bairro}. Pode me passar os dias livres?`,
                     shareTexto: (item, precoTexto) => `Aluguel: ${item.nome} (${precoTexto}) no Achados SFS`
                 },
                 doacao: {
@@ -654,6 +690,7 @@
 
             let p = null;
             let catalogo = [];
+            let catalogoTodosTipos = [];
             let fotoAtual = 0;
             let animConservacaoRaf = null;
             let planoAluguelAtual = 'diaria';
@@ -777,6 +814,15 @@
                 ];
             }
 
+            function extrairConservacaoReal(row) {
+                const raw = row?.conservacao ?? row?.qualidade ?? row?.nivel_conservacao ?? row?.estado_conservacao;
+                if (raw === null || raw === undefined || raw === '') return 80;
+                const limpo = String(raw).replace('%', '').replace(',', '.').trim();
+                const num = Number(limpo);
+                if (!Number.isFinite(num)) return 80;
+                return Math.max(0, Math.min(100, Math.round(num)));
+            }
+
             function montarInfoTecnica(row, tipo) {
                 if (Array.isArray(row.info_tecnica) && row.info_tecnica.length) return row.info_tecnica;
 
@@ -822,26 +868,71 @@
                 return 'Teste funções principais, botões, conectores e estado físico na hora da retirada ou entrega em SFS antes de concluir o pagamento.';
             }
 
-            function resumirAtividadeVendedor(row, listaCatalogo, tipo) {
-                const autor = String(row.autor_nome || '').trim();
+            function iniciaisNome(nome = '') {
+                const partes = String(nome || '').trim().split(/\s+/).filter(Boolean);
+                if (!partes.length) return 'SF';
+                return partes.slice(0, 2).map((p) => p[0]).join('').toUpperCase();
+            }
+
+            function resumirAtividadeVendedor(row, listaCatalogo, tipo, perfilBanco = null) {
+                const autorId = String(row.user_id || row.vendedor_id || '').trim();
+                const nomeReal = String(
+                    perfilBanco?.nome ||
+                    perfilBanco?.full_name ||
+                    row.autor_nome ||
+                    row.vendedor_nome ||
+                    ''
+                ).trim() || 'Morador de SFS';
+
+                const fotoReal = String(
+                    perfilBanco?.avatar_url ||
+                    perfilBanco?.foto_url ||
+                    row.autor_foto ||
+                    row.vendedor_foto ||
+                    ''
+                ).trim();
+
                 const cfg = configDoTipo(tipo);
-                const qtd = autor
-                    ? listaCatalogo.filter((item) => String(item.autor_nome || '').trim() === autor && resolverTipo(item) === tipo).length
+                const qtd = autorId
+                    ? listaCatalogo.filter((item) => String(item.user_id || '') === autorId && item.tipo === tipo).length
                     : 0;
 
                 const info = qtd > 0 ? cfg.atividadeLabel(qtd) : 'Anúncios no Achados SFS';
 
                 return {
-                    id: `v_${autor || row.id || 'sfs'}`,
-                    nome: autor || 'Morador de SFS',
-                    foto: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80',
-                    verificado: true,
+                    id: autorId || `v_${row.id || 'sfs'}`,
+                    nome: nomeReal,
+                    foto: fotoReal,
+                    iniciais: iniciaisNome(nomeReal),
+                    verificado: Boolean(perfilBanco?.verificado ?? true),
                     info,
                     resposta: 'Responde rápido no app'
                 };
             }
 
-            function normalizarAnuncio(row, listaCatalogo = []) {
+            async function buscarPerfilAnunciante(userId) {
+                if (!sb || !userId) return null;
+                try {
+                    const { data: rpcData, error: rpcErr } = await sb.rpc('obter_perfil_anunciante', { p_user_id: userId });
+                    if (!rpcErr && rpcData) {
+                        const row = Array.isArray(rpcData) ? rpcData[0] : rpcData;
+                        if (row && (row.nome || row.full_name || row.avatar_url || row.foto_url)) return row;
+                    }
+                } catch (_) {}
+
+                try {
+                    const { data, error } = await sb
+                        .from('profiles')
+                        .select('id, nome, full_name, avatar_url, foto_url')
+                        .eq('id', userId)
+                        .maybeSingle();
+                    if (!error && data) return data;
+                } catch (_) {}
+
+                return null;
+            }
+
+            function normalizarAnuncio(row, listaCatalogo = [], perfilBanco = null) {
                 const tipo = resolverTipo(row);
                 const idade = calcularIdadeAnuncio(row.created_at);
                 const fotos = fotosDoAnuncio(row);
@@ -853,6 +944,14 @@
 
                 const permiteWhatsapp = Boolean(row.permitir_whatsapp ?? row.aceita_whatsapp ?? (whatsComPais.length >= 12 && row.apenas_chat_app !== true))
                     && whatsComPais.length >= 12;
+
+                const aceitaProposta = Boolean(
+                    row.aceita_proposta ??
+                    row.aceita_negociacao ??
+                    row.negociavel ??
+                    row.aceita_troca ??
+                    false
+                );
 
                 return {
                     id: String(row.id ?? row.slug ?? ''),
@@ -871,6 +970,7 @@
                     criterio: row.criterio || 'Quem puder retirar primeiro em SFS',
                     janela_retirada: row.janela_retirada || '',
                     aceita_troca: typeof row.aceita_troca === 'boolean' ? row.aceita_troca : false,
+                    aceita_proposta: aceitaProposta,
                     vem_com: Array.isArray(row.vem_com) ? row.vem_com : [],
                     nao_vem: Array.isArray(row.nao_vem) ? row.nao_vem : [],
                     descricao: row.descricao || 'Sem descrição informada.',
@@ -880,7 +980,7 @@
                     opcoes_aluguel: opcoesAluguel,
                     caucao: Number(row.caucao || 0),
                     estado: row.estado || 'seminovo',
-                    conservacao: Math.max(0, Math.min(100, Number(row.conservacao ?? 80))),
+                    conservacao: extrairConservacaoReal(row),
                     entrega: Boolean(row.entrega),
                     retirada: row.retirada !== false,
                     pagamentos: Array.isArray(row.pagamentos) && row.pagamentos.length ? row.pagamentos : ['Pix', 'Dinheiro'],
@@ -889,7 +989,7 @@
                     whatsapp: whatsComPais,
                     permite_whatsapp: permiteWhatsapp,
                     exigir_login_contato: row.exigir_login_contato ?? CONFIG_CONTATO_PADRAO.exigir_login_contato,
-                    vendedor: resumirAtividadeVendedor(row, listaCatalogo, tipo)
+                    vendedor: resumirAtividadeVendedor(row, listaCatalogo, tipo, perfilBanco)
                 };
             }
 
@@ -929,12 +1029,24 @@
                     if (idParam) rows = await fetchAnunciosSupabase({ id: `eq.${idParam}` });
                     if (!rows.length && slugParam) rows = await fetchAnunciosSupabase({ slug: `eq.${slugParam}` });
 
-                    const listaGeral = await fetchAnunciosSupabase({ order: 'created_at.desc', limit: '30' });
-                    const ativos = listaGeral.map((row) => normalizarAnuncio(row, listaGeral)).filter((item) => !item.expirado);
+                    const listaGeral = await fetchAnunciosSupabase({ order: 'created_at.desc', limit: '40' });
+                    const ativosBase = listaGeral.map((row) => normalizarAnuncio(row, listaGeral)).filter((item) => !item.expirado);
 
-                    if (rows.length) {
-                        const candidato = normalizarAnuncio(rows[0], listaGeral);
-                        if (candidato.expirado) {
+                    let rowPrincipal = rows[0] || null;
+                    if (!rowPrincipal && slugParam && ativosBase.length) {
+                        const alvoSlug = slugApenasTitulo(slugParam);
+                        const match = ativosBase.find((x) => slugApenasTitulo(x.nome || x.slug, x.bairro) === alvoSlug);
+                        if (match) rowPrincipal = listaGeral.find((r) => String(r.id) === match.id) || null;
+                    }
+                    if (!rowPrincipal && !idParam && !slugParam && listaGeral.length) {
+                        rowPrincipal = tipoParam
+                            ? (listaGeral.find((r) => resolverTipo(r) === tipoParam) || listaGeral[0])
+                            : listaGeral[0];
+                    }
+
+                    if (rowPrincipal) {
+                        const idade = calcularIdadeAnuncio(rowPrincipal.created_at);
+                        if (idade.expirado) {
                             document.getElementById('conteudo-produto').innerHTML = `
                                 <div class="p-10 text-sm text-slate-600 col-span-full space-y-2.5 text-center">
                                     <p class="font-bold text-slate-900 text-base">Este anúncio expirou após 3 meses.</p>
@@ -944,18 +1056,19 @@
                             renderIconsSafe();
                             return;
                         }
-                        p = candidato;
-                    } else if (slugParam && ativos.length) {
-                        const alvoSlug = slugApenasTitulo(slugParam);
-                        p = ativos.find((x) => slugApenasTitulo(x.nome || x.slug, x.bairro) === alvoSlug) || null;
-                    }
 
-                    if (!p && !idParam && !slugParam && ativos.length) {
-                        p = tipoParam ? (ativos.find((x) => x.tipo === tipoParam) || ativos[0]) : ativos[0];
-                    }
+                        const autorId = rowPrincipal.user_id || rowPrincipal.vendedor_id || '';
+                        const perfilBanco = await buscarPerfilAnunciante(autorId);
 
-                    catalogo = p ? ativosDoTipo(p.tipo, ativos) : ativos;
-                    if (p && !catalogo.some((x) => x.id === p.id)) catalogo.unshift(p);
+                        p = normalizarAnuncio(rowPrincipal, ativosBase, perfilBanco);
+                        catalogoTodosTipos = ativosBase.map((item) =>
+                            item.id === p.id ? p : item
+                        );
+                        if (!catalogoTodosTipos.some((x) => x.id === p.id)) catalogoTodosTipos.unshift(p);
+
+                        catalogo = ativosDoTipo(p.tipo, catalogoTodosTipos);
+                        if (!catalogo.some((x) => x.id === p.id)) catalogo.unshift(p);
+                    }
                 } catch (err) {
                     document.getElementById('conteudo-produto').innerHTML = `
                         <div class="p-8 text-sm text-rose-600 col-span-full space-y-1.5">
@@ -1007,7 +1120,7 @@
 
             function renderizarRecentes() {
                 const ids = salvarVistoRecentemente(p.id).filter((itemId) => itemId !== p.id);
-                const itens = ids.map((itemId) => catalogo.find((x) => x.id === itemId)).filter(Boolean);
+                const itens = ids.map((itemId) => catalogoTodosTipos.find((x) => x.id === itemId)).filter(Boolean);
                 const secao = document.getElementById('secao-recentes');
                 const slider = document.getElementById('slider-recentes');
 
@@ -1027,13 +1140,7 @@
                         </div>
                         <div class="p-3 space-y-1">
                             <h3 class="text-xs font-bold text-slate-800 line-clamp-1 group-hover:text-emerald-700">${item.nome}</h3>
-                            <div class="flex items-center justify-between gap-1 pt-0.5">
-                                <p class="text-xs font-extrabold text-emerald-700 leading-none">${formatarPrecoPrincipal(item)}</p>
-                                <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500">
-                                    <i data-lucide="eye" class="w-3.5 h-3.5"></i>
-                                    ${Number(item.visualizacoes || 0)}
-                                </span>
-                            </div>
+                            <p class="text-xs font-extrabold text-emerald-700 leading-none pt-0.5">${formatarPrecoPrincipal(item)}</p>
                         </div>
                     </a>
                 `).join('');
@@ -1156,8 +1263,17 @@
             function gerarSeletorAluguel(item) {
                 if (item.tipo !== 'aluguel') return '';
                 return `
-                    <div class="space-y-1.5 pt-1">
-                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Período de locação</p>
+                    <div class="space-y-2 pt-1">
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Período de locação</p>
+                            <a
+                                href="${urlDisponibilidade(item)}"
+                                class="inline-flex items-center gap-1.5 text-xs font-bold text-teal-700 hover:text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200/80 px-3 py-1 rounded-full transition active:scale-95"
+                            >
+                                <i data-lucide="calendar-check-2" class="w-3.5 h-3.5"></i>
+                                Verificar disponibilidade
+                            </a>
+                        </div>
                         <div class="grid grid-cols-3 gap-2">
                             ${item.opcoes_aluguel.map((op) => {
                                 const ativo = op.key === planoAluguelAtual;
@@ -1185,10 +1301,15 @@
                 const tags = [];
                 if (item.retirada) tags.push(`<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 bg-slate-100/90 border border-slate-200/60 px-3 py-1.5 rounded-xl"><i data-lucide="package-check" class="w-3.5 h-3.5 text-emerald-600"></i>Retirada local</span>`);
                 if (item.entrega) tags.push(`<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200/70 px-3 py-1.5 rounded-xl"><i data-lucide="truck" class="w-3.5 h-3.5 text-emerald-600"></i>Entrega em SFS</span>`);
-                if (item.tipo === 'venda') {
-                    if (item.aceita_troca) tags.push(`<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-800 bg-teal-50 border border-teal-200/70 px-3 py-1.5 rounded-xl"><i data-lucide="repeat" class="w-3.5 h-3.5 text-teal-600"></i>Aceita troca</span>`);
-                    else tags.push(`<span class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 bg-slate-50 border border-slate-200/60 px-3 py-1.5 rounded-xl"><i data-lucide="tag" class="w-3.5 h-3.5 text-slate-400"></i>Somente venda</span>`);
+
+                if (item.tipo !== 'doacao') {
+                    if (item.aceita_proposta) {
+                        tags.push(`<span class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-900 bg-amber-100 border border-amber-300 px-3 py-1.5 rounded-xl"><i data-lucide="badge-percent" class="w-3.5 h-3.5 text-amber-700"></i>Aceita negociação</span>`);
+                    } else {
+                        tags.push(`<span class="inline-flex items-center gap-1.5 text-xs font-bold text-rose-800 bg-rose-100 border border-rose-300 px-3 py-1.5 rounded-xl"><i data-lucide="ban" class="w-3.5 h-3.5 text-rose-700"></i>Não aceita proposta</span>`);
+                    }
                 }
+
                 const janela = item.janela_retirada
                     ? `<div class="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/60 text-xs text-slate-600"><i data-lucide="clock-3" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i><span><strong class="text-slate-800">Janela:</strong> ${item.janela_retirada}</span></div>`
                     : '';
@@ -1262,7 +1383,55 @@
                 `;
             }
 
+            function urlDisponibilidade(item, reqKey = '') {
+                const plano = obterPlanoAtivo(item);
+                const qs = new URLSearchParams({
+                    id: item.id,
+                    plano: plano.key,
+                    valor: String(plano.valor || 0)
+                });
+                if (reqKey) qs.set('req', reqKey);
+                return `/disponibilidade.html?${qs.toString()}`;
+            }
+
+            function salvarRequestDisponibilidade(item, mensagemEditada) {
+                const plano = obterPlanoAtivo(item);
+                const reqKey = `sfs_reserva_request_${item.id}`;
+                const payload = {
+                    anuncio_id: item.id,
+                    anuncio_nome: item.nome,
+                    anuncio_slug: item.slug,
+                    vendedor_id: item.user_id,
+                    vendedor_nome: item.vendedor.nome,
+                    bairro: item.bairro,
+                    tipo_locacao: plano.key,
+                    tipo_locacao_label: plano.label,
+                    valor_plano: plano.valor,
+                    sufixo_plano: plano.sufixo,
+                    mensagem_comprador: mensagemEditada,
+                    destino_pos_calendario: 'mensagens',
+                    criado_em: Date.now()
+                };
+                try {
+                    sessionStorage.setItem(reqKey, JSON.stringify(payload));
+                    sessionStorage.setItem(`sfs_chat_draft_${item.id}`, JSON.stringify({
+                        anuncioId: item.id,
+                        anuncioNome: item.nome,
+                        anuncioSlug: item.slug,
+                        vendedorId: item.user_id,
+                        tipoLocacao: plano.key,
+                        tipoLocacaoLabel: plano.label,
+                        mensagem: mensagemEditada,
+                        aguardandoCalendario: true,
+                        criadoEm: Date.now()
+                    }));
+                } catch (_) {}
+                return reqKey;
+            }
+
             function gerarBlocoMensagem(item, precoTexto) {
+                const isAluguel = item.tipo === 'aluguel';
+
                 if (jaEnviouMensagem && !forcarFormularioContato) {
                     const urlChat = `/mensagens.html?anuncio=${encodeURIComponent(item.id)}`;
                     return `
@@ -1272,13 +1441,22 @@
                                     <i data-lucide="check-circle-2" class="w-4 h-4"></i>
                                 </span>
                                 <div class="min-w-0 space-y-0.5">
-                                    <p class="text-xs font-extrabold uppercase tracking-wider text-emerald-900">Mensagem enviada</p>
+                                    <p class="text-xs font-extrabold uppercase tracking-wider text-emerald-900">${isAluguel ? 'Solicitação em andamento' : 'Mensagem enviada'}</p>
                                     <p class="text-xs sm:text-sm text-slate-600 leading-snug">
-                                        Você já iniciou conversa com <strong class="text-slate-900">${item.vendedor.nome}</strong> sobre este anúncio.
+                                        ${isAluguel ? 'Confira os dias livres no calendário ou abra sua conversa com' : 'Você já iniciou conversa com'} <strong class="text-slate-900">${item.vendedor.nome}</strong>.
                                     </p>
                                 </div>
                             </div>
                             <div class="flex items-center gap-2 shrink-0 flex-wrap">
+                                ${isAluguel ? `
+                                    <a
+                                        href="${urlDisponibilidade(item)}"
+                                        class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-sm transition active:scale-95"
+                                    >
+                                        <i data-lucide="calendar-check-2" class="w-4 h-4"></i>
+                                        Verificar disponibilidade
+                                    </a>
+                                ` : ''}
                                 <a
                                     href="${urlChat}"
                                     class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition active:scale-95"
@@ -1299,13 +1477,14 @@
                 }
 
                 const cfg = configDoTipo(item.tipo);
-                const msgPadrao = cfg.msgPadrao(item, precoTexto, obterPlanoAtivo(item));
-                const vaiParaWhatsapp = Boolean(item.permite_whatsapp);
-                const ctaLabel = vaiParaWhatsapp ? cfg.ctaWhatsapp : cfg.ctaChat;
-                const ctaIcon = vaiParaWhatsapp ? 'message-circle' : 'messages-square';
-                const avisoSeguranca = vaiParaWhatsapp
-                    ? 'WhatsApp liberado pelo vendedor'
-                    : 'Número protegido · chat no app';
+                const plano = obterPlanoAtivo(item);
+                const msgPadrao = cfg.msgPadrao(item, precoTexto, plano);
+                const vaiParaWhatsapp = !isAluguel && Boolean(item.permite_whatsapp);
+                const ctaLabel = isAluguel ? cfg.ctaChat : (vaiParaWhatsapp ? cfg.ctaWhatsapp : cfg.ctaChat);
+                const ctaIcon = isAluguel ? 'calendar-check-2' : (vaiParaWhatsapp ? 'message-circle' : 'messages-square');
+                const avisoSeguranca = isAluguel
+                    ? `Tipo selecionado: ${plano.label} · datas no calendário`
+                    : (vaiParaWhatsapp ? 'WhatsApp liberado pelo vendedor' : 'Número protegido · chat no app');
 
                 const chips = cfg.chips.map((texto) => `
                     <button
@@ -1319,10 +1498,10 @@
 
                 return `
                     <div id="bloco-contato-anuncio" class="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 sm:p-5 space-y-3.5">
-                        <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
                             <p class="text-xs font-extrabold uppercase tracking-wider text-slate-800">${cfg.tituloNegociar}</p>
-                            <span class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500">
-                                <i data-lucide="${vaiParaWhatsapp ? 'message-circle' : 'lock'}" class="w-3 h-3 text-emerald-600"></i>${avisoSeguranca}
+                            <span id="aviso-contato-tipo" class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500">
+                                <i data-lucide="${isAluguel ? 'calendar-days' : (vaiParaWhatsapp ? 'message-circle' : 'lock')}" class="w-3 h-3 text-emerald-600"></i>${avisoSeguranca}
                             </span>
                         </div>
 
@@ -1348,14 +1527,18 @@
             }
 
             function gerarCardVendedor(vendedor) {
+                const avatarHtml = vendedor.foto
+                    ? `<img src="${vendedor.foto}" alt="${vendedor.nome}" class="w-11 h-11 rounded-full object-cover ring-2 ring-white shadow-2xs shrink-0">`
+                    : `<span class="w-11 h-11 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-sm flex items-center justify-center ring-2 ring-white shadow-2xs shrink-0">${vendedor.iniciais}</span>`;
+
                 return `
                     <div class="space-y-2 pt-1">
                         <div class="flex items-center gap-3.5 p-3.5 rounded-2xl bg-slate-50/70 border border-slate-200/70">
-                            <img src="${vendedor.foto}" alt="${vendedor.nome}" class="w-11 h-11 rounded-full object-cover ring-2 ring-white shadow-2xs shrink-0">
+                            ${avatarHtml}
                             <div class="min-w-0 flex-1 space-y-1">
                                 <div class="flex items-center gap-1.5">
                                     <p class="text-sm font-bold text-slate-900 truncate leading-none">${vendedor.nome}</p>
-                                    <i data-lucide="badge-check" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+                                    ${vendedor.verificado ? '<i data-lucide="badge-check" class="w-4 h-4 text-emerald-600 shrink-0"></i>' : ''}
                                 </div>
                                 <p class="text-xs font-medium text-slate-600 leading-none truncate">${vendedor.info}</p>
                                 <p class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 pt-0.5">
@@ -1481,13 +1664,7 @@
                                 <h3 class="text-sm font-bold text-slate-800 line-clamp-2 leading-snug group-hover:text-emerald-700 transition-colors">${item.nome}</h3>
                                 <p class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400"><i data-lucide="map-pin" class="w-3 h-3 text-emerald-600"></i>${item.bairro}</p>
                             </div>
-                            <div class="flex items-center justify-between gap-2 pt-1">
-                                <p class="text-sm font-extrabold text-emerald-700 leading-none">${formatarPrecoPrincipal(item)}</p>
-                                <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500">
-                                    <i data-lucide="eye" class="w-3.5 h-3.5"></i>
-                                    ${Number(item.visualizacoes || 0)}
-                                </span>
-                            </div>
+                            <p class="text-sm font-extrabold text-emerald-700 leading-none pt-1">${formatarPrecoPrincipal(item)}</p>
                         </div>
                     </a>
                 `;
@@ -1556,6 +1733,33 @@
                 document.getElementById('rec-next').onclick = () => slider.scrollBy({ left: passo(), behavior: 'smooth' });
             }
 
+            function renderizarOutrosDoAnunciante() {
+                const secao = document.getElementById('secao-anunciante');
+                const slider = document.getElementById('slider-anunciante');
+                const titulo = document.getElementById('titulo-anunciante');
+                if (!secao || !slider || !p?.user_id) return;
+
+                const itens = catalogoTodosTipos.filter(
+                    (item) => item.id !== p.id && item.user_id && String(item.user_id) === String(p.user_id)
+                );
+
+                if (!itens.length) {
+                    secao.classList.add('hidden');
+                    return;
+                }
+
+                if (titulo) {
+                    titulo.innerHTML = `<i data-lucide="store" class="w-4 h-4 text-emerald-600"></i>Outros itens de ${p.vendedor.nome}`;
+                }
+
+                secao.classList.remove('hidden');
+                slider.innerHTML = itens.map(renderizarCardSlider).join('');
+
+                const passo = () => Math.max(240, Math.round(slider.clientWidth * 0.65));
+                document.getElementById('vendedor-prev').onclick = () => slider.scrollBy({ left: -passo(), behavior: 'smooth' });
+                document.getElementById('vendedor-next').onclick = () => slider.scrollBy({ left: passo(), behavior: 'smooth' });
+            }
+
             function ligarEventosContato(cfg) {
                 document.querySelectorAll('.chip-msg-pronta').forEach((chip) => {
                     chip.addEventListener('click', () => {
@@ -1578,7 +1782,14 @@
 
                 document.getElementById('btn-enviar-contato')?.addEventListener('click', async () => {
                     const campo = document.getElementById('campo-msg-contato');
-                    const texto = (campo?.value || '').trim() || cfg.msgPadrao(p, formatarPrecoPrincipal(p), obterPlanoAtivo(p));
+                    const plano = obterPlanoAtivo(p);
+                    const texto = (campo?.value || '').trim() || cfg.msgPadrao(p, formatarPrecoPrincipal(p), plano);
+
+                    if (p.tipo === 'aluguel') {
+                        const reqKey = salvarRequestDisponibilidade(p, texto);
+                        window.location.href = urlDisponibilidade(p, reqKey);
+                        return;
+                    }
 
                     if (p.permite_whatsapp && p.whatsapp) {
                         registrarMensagemEnviada(p.id, 'whatsapp');
@@ -1639,7 +1850,7 @@
                         ${gerarGaleria(p.fotos, p.nome, badge, p.bairro, p.conservacao)}
                     </div>
 
-                    <div class="p-4 sm:p-6 lg:pt-3 lg:px-7 lg:pb-7 flex flex-col justify-between gap-6">
+                    <div class="p-4 sm:p-6 pt-6 sm:pt-8 lg:pt-7 lg:px-7 lg:pb-7 flex flex-col justify-between gap-6">
                         <div class="space-y-4">
                             <div class="space-y-1.5">
                                 <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight leading-snug">${p.nome}</h1>
@@ -1647,10 +1858,7 @@
                                     <span class="inline-flex items-center gap-1">
                                         <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400"></i>${p.publicado}
                                     </span>
-                                    <span class="inline-flex items-center gap-1 font-semibold text-slate-500">
-                                        <i data-lucide="eye" class="w-3.5 h-3.5 text-slate-400"></i>
-                                        <span id="anuncio-views">${Number(p.visualizacoes || 0)}</span>
-                                    </span>
+                                    <span id="anuncio-views" class="hidden" aria-hidden="true">${Number(p.visualizacoes || 0)}</span>
                                     ${p.tempo_uso ? `<span class="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200/70 px-2 py-0.5 rounded-full"><i data-lucide="calendar-clock" class="w-3 h-3"></i>${p.tempo_uso}</span>` : ''}
                                 </div>
                             </div>
@@ -1694,6 +1902,7 @@
 
                 renderizarParecidos();
                 renderizarRecomendados();
+                renderizarOutrosDoAnunciante();
                 renderizarRecentes();
                 animarConservacaoReal(p.conservacao);
 
@@ -1714,6 +1923,12 @@
 
                         const precoEl = document.getElementById('preco-principal');
                         if (precoEl) precoEl.textContent = novoPrecoTexto;
+
+                        const avisoEl = document.getElementById('aviso-contato-tipo');
+                        if (avisoEl) {
+                            avisoEl.innerHTML = `<i data-lucide="calendar-days" class="w-3 h-3 text-emerald-600"></i>Tipo selecionado: ${plano.label} · datas no calendário`;
+                            renderIconsSafe();
+                        }
 
                         const campo = document.getElementById('campo-msg-contato');
                         if (campo) campo.value = cfg.msgPadrao(p, novoPrecoTexto, plano);
