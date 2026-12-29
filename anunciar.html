@@ -172,7 +172,7 @@
                 </button>
             </div>
 
-            <!-- Faixa de Pedido (logo abaixo do grid de 3 cards) -->
+            <!-- Faixa de Pedido -->
             <button
                 type="button"
                 data-tipo="pedido"
@@ -193,7 +193,7 @@
             </button>
         </main>
 
-        <!-- WIZARD EM 4 ETAPAS -->
+        <!-- WIZARD -->
         <section id="tela-form" class="hidden space-y-5 fade-up">
             <div class="flex items-center justify-between gap-3 bg-white rounded-2xl border border-slate-100 shadow-sm px-4 py-3">
                 <div class="flex items-center gap-3 min-w-0">
@@ -222,7 +222,7 @@
                     </button>
                     <button type="button" data-step="2" class="step-pill shrink-0 sm:shrink flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer">
                         <span class="w-5 h-5 rounded-full text-[11px] font-extrabold flex items-center justify-center step-num">2</span>
-                        <span>Detalhes</span>
+                        <span id="label-step-2">Detalhes</span>
                     </button>
                     <button type="button" data-step="3" class="step-pill shrink-0 sm:shrink flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer">
                         <span class="w-5 h-5 rounded-full text-[11px] font-extrabold flex items-center justify-center step-num">3</span>
@@ -240,7 +240,7 @@
                 <div data-step-panel="1" class="space-y-6 fade-up">
                     <div>
                         <div class="flex items-center justify-between mb-1.5">
-                            <label for="f-nome" class="block text-xs font-bold text-slate-700">Título do anúncio *</label>
+                            <label for="f-nome" id="label-f-nome" class="block text-xs font-bold text-slate-700">Título do anúncio *</label>
                             <span id="contador-nome" class="text-[11px] font-semibold text-slate-400">0 / 60</span>
                         </div>
                         <input id="f-nome" type="text" required maxlength="60" placeholder="Ex: Furadeira Bosch 650W" class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500">
@@ -294,7 +294,7 @@
                     </div>
                 </div>
 
-                <!-- PASSO 2: DETALHES -->
+                <!-- PASSO 2: DETALHES (e versão enxuta para PEDIDO) -->
                 <div data-step-panel="2" class="hidden space-y-6 fade-up">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                         <label for="f-descricao" class="block text-xs font-bold text-slate-700">Descrição *</label>
@@ -309,44 +309,88 @@
 
                     <textarea id="f-descricao" rows="4" required maxlength="1200" placeholder="Conte o estado real, se tem riscos ou defeitos, se funciona tudo certinho e como combinar a retirada." class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500"></textarea>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                        <div class="space-y-2.5">
-                            <div class="flex items-center justify-between">
-                                <label class="block text-xs font-bold text-emerald-700">Vem com</label>
-                                <span id="contador-vem" class="text-[11px] font-semibold text-slate-400">0 / 12</span>
+                    <!-- Campos exclusivos de PEDIDO (urgência, estado, valor e prévia IA Pollinations) -->
+                    <div id="bloco-pedido-enxuto" class="hidden space-y-5 pt-4 border-t border-slate-100">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div>
+                                <label for="p-urgencia" class="block text-xs font-bold text-slate-700 mb-1.5">Urgência</label>
+                                <select id="p-urgencia" class="w-full px-3 py-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-500">
+                                    <option value="urgente">Urgente</option>
+                                    <option value="essa_semana" selected>Essa semana</option>
+                                    <option value="sem_pressa">Sem pressa</option>
+                                </select>
                             </div>
-                            <div class="flex gap-2">
-                                <input id="inp-vem" type="text" maxlength="50" placeholder="Ex: Cabo USB-C" class="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-emerald-200/80 bg-emerald-50/30 text-xs sm:text-sm focus:outline-none focus:border-emerald-500">
-                                <button type="button" id="btn-add-vem" class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0 cursor-pointer">Add</button>
+                            <div>
+                                <label for="p-estado" class="block text-xs font-bold text-slate-700 mb-1.5">Estado aceito</label>
+                                <select id="p-estado" class="w-full px-3 py-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-500">
+                                    <option value="funcionando" selected>Funcionando bem</option>
+                                    <option value="marcas_de_uso">Pode ter marcas de uso</option>
+                                    <option value="qualquer">Qualquer estado / peças</option>
+                                </select>
                             </div>
-                            <div id="lista-vem" class="flex flex-wrap gap-1.5"></div>
+                            <div>
+                                <label for="p-orcamento" class="block text-xs font-bold text-slate-700 mb-1.5">Compro até (R$)</label>
+                                <input id="p-orcamento" type="text" inputmode="numeric" placeholder="Ex: 300" class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm font-bold focus:outline-none focus:border-emerald-500">
+                            </div>
                         </div>
 
-                        <div class="space-y-2.5">
-                            <div class="flex items-center justify-between">
-                                <label class="block text-xs font-bold text-slate-500">Não vem</label>
-                                <span id="contador-nao-vem" class="text-[11px] font-semibold text-slate-400">0 / 12</span>
+                        <!-- Prévia automática da imagem via Pollinations.ai -->
+                        <div class="rounded-2xl border border-emerald-200/80 bg-emerald-50/50 p-4 flex flex-col sm:flex-row items-center gap-4">
+                            <div class="w-full sm:w-36 aspect-[4/3] rounded-xl overflow-hidden bg-white border border-emerald-100 shrink-0 flex items-center justify-center">
+                                <img id="pedido-img-preview" src="" alt="Imagem gerada automaticamente" class="w-full h-full object-cover hidden">
+                                <span id="pedido-img-placeholder" class="text-[11px] font-semibold text-emerald-700/70 text-center px-2">Digite o título para gerar a imagem</span>
                             </div>
-                            <div class="flex gap-2">
-                                <input id="inp-nao-vem" type="text" maxlength="50" placeholder="Ex: Nota fiscal" class="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50/60 text-xs sm:text-sm focus:outline-none focus:border-emerald-500">
-                                <button type="button" id="btn-add-nao-vem" class="px-3.5 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold shrink-0 cursor-pointer">Add</button>
+                            <div class="space-y-1 text-center sm:text-left">
+                                <p class="text-xs font-extrabold text-emerald-900 flex items-center justify-center sm:justify-start gap-1.5">
+                                    <i data-lucide="sparkles" class="w-4 h-4 text-emerald-600"></i>
+                                    Imagem gerada automaticamente
+                                </p>
+                                <p class="text-[11px] text-emerald-800/80 leading-snug">Você não precisa subir fotos! Criamos uma imagem ilustrativa grátis com base no título do seu pedido.</p>
                             </div>
-                            <div id="lista-nao-vem" class="flex flex-wrap gap-1.5"></div>
                         </div>
                     </div>
 
-                    <div class="space-y-3 pt-5 border-t border-slate-100">
-                        <div class="flex items-center justify-between gap-2">
-                            <label class="block text-xs font-bold text-slate-700">Informações técnicas</label>
-                            <span id="contador-tech" class="text-[11px] font-semibold text-slate-400">0 / 15</span>
+                    <!-- Campos de Venda / Aluguel / Doação (ocultados no Pedido) -->
+                    <div id="bloco-detalhes-item" class="space-y-6">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                            <div class="space-y-2.5">
+                                <div class="flex items-center justify-between">
+                                    <label class="block text-xs font-bold text-emerald-700">Vem com</label>
+                                    <span id="contador-vem" class="text-[11px] font-semibold text-slate-400">0 / 12</span>
+                                </div>
+                                <div class="flex gap-2">
+                                    <input id="inp-vem" type="text" maxlength="50" placeholder="Ex: Cabo USB-C" class="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-emerald-200/80 bg-emerald-50/30 text-xs sm:text-sm focus:outline-none focus:border-emerald-500">
+                                    <button type="button" id="btn-add-vem" class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0 cursor-pointer">Add</button>
+                                </div>
+                                <div id="lista-vem" class="flex flex-wrap gap-1.5"></div>
+                            </div>
+
+                            <div class="space-y-2.5">
+                                <div class="flex items-center justify-between">
+                                    <label class="block text-xs font-bold text-slate-500">Não vem</label>
+                                    <span id="contador-nao-vem" class="text-[11px] font-semibold text-slate-400">0 / 12</span>
+                                </div>
+                                <div class="flex gap-2">
+                                    <input id="inp-nao-vem" type="text" maxlength="50" placeholder="Ex: Nota fiscal" class="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50/60 text-xs sm:text-sm focus:outline-none focus:border-emerald-500">
+                                    <button type="button" id="btn-add-nao-vem" class="px-3.5 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold shrink-0 cursor-pointer">Add</button>
+                                </div>
+                                <div id="lista-nao-vem" class="flex flex-wrap gap-1.5"></div>
+                            </div>
                         </div>
-                        <div id="presets-tech" class="flex flex-wrap gap-1.5"></div>
-                        <div class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2.5">
-                            <input id="inp-tech-label" type="text" maxlength="40" placeholder="Ex: Modelo, Mandril..." class="px-3 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:border-emerald-500">
-                            <input id="inp-tech-valor" type="text" maxlength="80" placeholder="Ex: GSB 650 RE, 13mm" class="px-3 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:border-emerald-500">
-                            <button type="button" id="btn-add-tech" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0 cursor-pointer">Adicionar</button>
+
+                        <div class="space-y-3 pt-5 border-t border-slate-100">
+                            <div class="flex items-center justify-between gap-2">
+                                <label class="block text-xs font-bold text-slate-700">Informações técnicas</label>
+                                <span id="contador-tech" class="text-[11px] font-semibold text-slate-400">0 / 15</span>
+                            </div>
+                            <div id="presets-tech" class="flex flex-wrap gap-1.5"></div>
+                            <div class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2.5">
+                                <input id="inp-tech-label" type="text" maxlength="40" placeholder="Ex: Modelo, Mandril..." class="px-3 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:border-emerald-500">
+                                <input id="inp-tech-valor" type="text" maxlength="80" placeholder="Ex: GSB 650 RE, 13mm" class="px-3 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:border-emerald-500">
+                                <button type="button" id="btn-add-tech" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0 cursor-pointer">Adicionar</button>
+                            </div>
+                            <div id="lista-tech" class="space-y-1.5"></div>
                         </div>
-                        <div id="lista-tech" class="space-y-1.5"></div>
                     </div>
                 </div>
 
@@ -508,7 +552,7 @@
                             class="hidden px-6 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] disabled:opacity-60 text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 shadow-md shadow-emerald-600/20 transition cursor-pointer"
                         >
                             <i data-lucide="send" class="w-4 h-4"></i>
-                            Publicar anúncio
+                            <span id="txt-btn-publicar">Publicar anúncio</span>
                         </button>
                     </div>
                 </div>
@@ -543,9 +587,31 @@
         const MAX_ARQUIVO_ORIGINAL_BYTES = 8 * 1024 * 1024;
         const LARGURA_MAX_COMPRESSAO = 960;
         const QUALIDADE_COMPRESSAO = 0.45;
-        const TOTAL_ETAPAS = 4;
 
         const brl = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+
+        function gerarUrlImagemPollinations(titulo) {
+            const limpo = String(titulo || '').trim();
+            if (!limpo) return '';
+            const prompt = encodeURIComponent(`${limpo}, clean product photo on neutral light background`);
+            return `https://image.pollinations.ai/prompt/${prompt}?width=600&height=450&nologo=true`;
+        }
+
+        function atualizarPreviewImagemPedido() {
+            if (tipoAtual !== 'pedido') return;
+            const titulo = document.getElementById('f-nome').value.trim();
+            const img = document.getElementById('pedido-img-preview');
+            const ph = document.getElementById('pedido-img-placeholder');
+            if (!img || !ph) return;
+            if (titulo.length < 3) {
+                img.classList.add('hidden');
+                ph.classList.remove('hidden');
+                return;
+            }
+            img.src = gerarUrlImagemPollinations(titulo);
+            img.classList.remove('hidden');
+            ph.classList.add('hidden');
+        }
 
         const PRESETS_TECH = [
             { label: 'Modelo', placeholder: 'Ex: GSB 650 RE' },
@@ -582,7 +648,7 @@
             venda: { titulo: 'Vender Item', sub: 'Preço justo, estado real e retirada rápida', icone: 'tag', cor: 'bg-emerald-600 text-white' },
             aluguel: { titulo: 'Alugar Item', sub: 'Diária, fim de semana, caução e regras', icone: 'calendar-range', cor: 'bg-teal-600 text-white' },
             doacao: { titulo: 'Doar Item', sub: 'Repasse gratuito para quem precisa em SFS', icone: 'gift', cor: 'bg-emerald-100 text-emerald-700' },
-            pedido: { titulo: 'Fazer um Pedido', sub: 'Informe o que procura, orçamento máximo e urgência em SFS', icone: 'search-check', cor: 'bg-emerald-700 text-white' }
+            pedido: { titulo: 'Fazer um Pedido', sub: 'Diga o que você procura — imagem gerada automaticamente', icone: 'search-check', cor: 'bg-emerald-700 text-white' }
         };
 
         let sessaoAtual = null;
@@ -605,7 +671,12 @@
         let sinonimosBuscaIA = [];
         let categoriaSugeridaPorIA = false;
         let timerClassificar = null;
+        let timerImgPedido = null;
         let ultimoTituloClassificado = '';
+
+        function totalEtapasAtual() {
+            return tipoAtual === 'pedido' ? 2 : 4;
+        }
 
         function mostrarToast(msg) {
             const t = document.getElementById('toast');
@@ -712,41 +783,11 @@
         }
 
         function descricaoPorQualidade(pct) {
-            if (pct <= 15) return {
-                titulo: 'Para peças / sucata',
-                texto: 'Não liga ou precisa de conserto pesado. Ideal para aproveitamento de peças.',
-                bg: 'bg-red-50 border-red-200',
-                corTexto: 'text-red-800',
-                badge: 'bg-red-100 text-red-700'
-            };
-            if (pct <= 35) return {
-                titulo: 'Bem usado / com defeito',
-                texto: 'Funciona parcialmente ou tem marcas fortes de uso. Informe os detalhes na descrição.',
-                bg: 'bg-orange-50 border-orange-200',
-                corTexto: 'text-orange-800',
-                badge: 'bg-orange-100 text-orange-700'
-            };
-            if (pct <= 60) return {
-                titulo: 'Usado — bom funcionamento',
-                texto: 'Marcas normais de uso no dia a dia, mas cumprindo bem sua função.',
-                bg: 'bg-amber-50 border-amber-200',
-                corTexto: 'text-amber-900',
-                badge: 'bg-amber-100 text-amber-800'
-            };
-            if (pct <= 85) return {
-                titulo: 'Seminovo / bem conservado',
-                texto: 'Pouco tempo de uso, funcionando 100% e com aparência muito boa.',
-                bg: 'bg-emerald-50 border-emerald-200',
-                corTexto: 'text-emerald-900',
-                badge: 'bg-emerald-100 text-emerald-800'
-            };
-            return {
-                titulo: 'Novo / praticamente lacrado',
-                texto: 'Zero marcas de uso, em estado de loja.',
-                bg: 'bg-teal-50 border-teal-200',
-                corTexto: 'text-teal-900',
-                badge: 'bg-teal-100 text-teal-800'
-            };
+            if (pct <= 15) return { titulo: 'Para peças / sucata', texto: 'Não liga ou precisa de conserto pesado.', bg: 'bg-red-50 border-red-200', corTexto: 'text-red-800', badge: 'bg-red-100 text-red-700' };
+            if (pct <= 35) return { titulo: 'Bem usado / com defeito', texto: 'Funciona parcialmente ou tem marcas fortes de uso.', bg: 'bg-orange-50 border-orange-200', corTexto: 'text-orange-800', badge: 'bg-orange-100 text-orange-700' };
+            if (pct <= 60) return { titulo: 'Usado — bom funcionamento', texto: 'Marcas normais de uso no dia a dia.', bg: 'bg-amber-50 border-amber-200', corTexto: 'text-amber-900', badge: 'bg-amber-100 text-amber-800' };
+            if (pct <= 85) return { titulo: 'Seminovo / bem conservado', texto: 'Pouco tempo de uso, funcionando 100%.', bg: 'bg-emerald-50 border-emerald-200', corTexto: 'text-emerald-900', badge: 'bg-emerald-100 text-emerald-800' };
+            return { titulo: 'Novo / praticamente lacrado', texto: 'Zero marcas de uso, em estado de loja.', bg: 'bg-teal-50 border-teal-200', corTexto: 'text-teal-900', badge: 'bg-teal-100 text-teal-800' };
         }
 
         function atualizarSliderQualidade() {
@@ -770,6 +811,7 @@
         }
 
         function aplicarMascaraMoeda(inp) {
+            if (!inp) return;
             inp.addEventListener('input', () => {
                 const digits = inp.value.replace(/\D/g, '').slice(0, MAX_MOEDA_DIGITOS);
                 if (!digits) {
@@ -777,8 +819,7 @@
                     atualizarMedidorDestaque();
                     return;
                 }
-                const num = Number(digits);
-                inp.value = num.toLocaleString('pt-BR');
+                inp.value = Number(digits).toLocaleString('pt-BR');
                 atualizarMedidorDestaque();
             });
         }
@@ -801,16 +842,12 @@
         function calcularDestaqueScore(precoAtual, sugerido, mercado) {
             if (!sugerido || sugerido <= 0 || !precoAtual || precoAtual <= 0) return 0;
             if (precoAtual <= sugerido) return 100;
-
             const refMercado = mercado && mercado > sugerido ? mercado : Math.round(sugerido * 1.2);
             if (precoAtual <= refMercado) {
-                const razao = (precoAtual - sugerido) / (refMercado - sugerido);
-                return Math.round(100 - razao * 30);
+                return Math.round(100 - ((precoAtual - sugerido) / (refMercado - sugerido)) * 30);
             }
-
             const excesso = (precoAtual - refMercado) / refMercado;
-            const score = Math.round(70 - excesso * 140);
-            return Math.max(0, Math.min(70, score));
+            return Math.max(0, Math.min(70, Math.round(70 - excesso * 140)));
         }
 
         function atualizarMedidorDestaque() {
@@ -820,15 +857,12 @@
                 destaqueScoreAtual = 0;
                 return;
             }
-
-            const campoId = tipoAtual === 'aluguel' ? 'f-diaria' : 'f-preco';
-            const precoAtual = lerMoeda(campoId);
+            const precoAtual = lerMoeda(tipoAtual === 'aluguel' ? 'f-diaria' : 'f-preco');
             if (!precoAtual) {
                 box.classList.add('hidden');
                 destaqueScoreAtual = 0;
                 return;
             }
-
             const score = calcularDestaqueScore(precoAtual, ultimoPrecoIA, ultimoPrecoMercado);
             destaqueScoreAtual = score;
             box.classList.remove('hidden');
@@ -848,7 +882,7 @@
                 badge.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-600 text-white';
                 barra.className = 'h-full rounded-full bg-emerald-500 transition-all duration-300';
                 texto.className = 'text-[11px] leading-snug text-emerald-800/90';
-                texto.textContent = 'Excelente! Seu preço está no nível ideal para aparecer no topo e vender rápido em SFS.';
+                texto.textContent = 'Excelente! Seu preço está no nível ideal para vender rápido em SFS.';
             } else if (score >= 60) {
                 box.className = 'rounded-2xl border border-amber-200 bg-amber-50/70 p-4 space-y-2 transition-colors duration-200';
                 titulo.className = 'text-xs font-extrabold inline-flex items-center gap-1.5 text-amber-900';
@@ -856,7 +890,7 @@
                 badge.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-amber-500 text-white';
                 barra.className = 'h-full rounded-full bg-amber-400 transition-all duration-300';
                 texto.className = 'text-[11px] leading-snug text-amber-900/85';
-                texto.textContent = `Você subiu um pouco acima do sugerido (${brl(ultimoPrecoIA)}). Quanto mais perto desse valor, maior o seu destaque.`;
+                texto.textContent = `Você subiu um pouco acima do sugerido (${brl(ultimoPrecoIA)}).`;
             } else {
                 box.className = 'rounded-2xl border border-red-200 bg-red-50/70 p-4 space-y-2 transition-colors duration-200';
                 titulo.className = 'text-xs font-extrabold inline-flex items-center gap-1.5 text-red-800';
@@ -864,9 +898,8 @@
                 badge.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-red-600 text-white';
                 barra.className = 'h-full rounded-full bg-red-500 transition-all duration-300';
                 texto.className = 'text-[11px] leading-snug text-red-800/90';
-                texto.textContent = `Preço bem acima do avaliado (${brl(ultimoPrecoIA)}). Você pode manter, mas seu anúncio terá pouca prioridade no feed.`;
+                texto.textContent = `Preço bem acima do avaliado (${brl(ultimoPrecoIA)}).`;
             }
-
             if (window.lucide) lucide.createIcons();
         }
 
@@ -941,7 +974,6 @@
                 });
 
                 container.appendChild(sel);
-
                 const escolhido = caminhoCategorias[nivel];
                 if (!escolhido) break;
                 parentAtual = escolhido;
@@ -985,38 +1017,14 @@
                     </div>
                 `;
                 ['f-diaria', 'f-fds', 'f-caucao'].forEach((id) => aplicarMascaraMoeda(document.getElementById(id)));
-            } else if (tipo === 'pedido') {
-                box.innerHTML = `
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <div>
-                            <label for="f-orcamento-max" class="block text-xs font-bold text-slate-700 mb-1.5">Compro até (R$)</label>
-                            <input id="f-orcamento-max" type="text" inputmode="numeric" placeholder="Ex: 300" class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm font-bold focus:outline-none focus:border-emerald-500">
-                        </div>
-                        <div>
-                            <label for="f-urgencia-pedido" class="block text-xs font-bold text-slate-700 mb-1.5">Urgência</label>
-                            <select id="f-urgencia-pedido" class="w-full px-3 py-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-500">
-                                <option value="urgente">Urgente</option>
-                                <option value="essa_semana" selected>Essa semana</option>
-                                <option value="sem_pressa">Sem pressa</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label for="f-condicao-minima" class="block text-xs font-bold text-slate-700 mb-1.5">Condição mínima</label>
-                            <select id="f-condicao-minima" class="w-full px-3 py-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-500">
-                                <option value="funcionando" selected>Funcionando bem</option>
-                                <option value="marcas_de_uso">Pode ter marcas de uso</option>
-                                <option value="qualquer">Qualquer estado / peças</option>
-                            </select>
-                        </div>
-                    </div>
-                `;
-                aplicarMascaraMoeda(document.getElementById('f-orcamento-max'));
-            } else {
+            } else if (tipo === 'doacao') {
                 box.innerHTML = `
                     <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 text-xs text-emerald-900">
-                        <strong>Doação gratuita:</strong> seu anúncio aparecerá na aba Doações em São Francisco do Sul. Combine a retirada direto no WhatsApp.
+                        <strong>Doação gratuita:</strong> seu anúncio aparecerá na aba Doações em São Francisco do Sul.
                     </div>
                 `;
+            } else {
+                box.innerHTML = '';
             }
         }
 
@@ -1026,38 +1034,22 @@
             const tempoNum = document.getElementById('f-tempo-num')?.value?.trim() || '';
             const tempoUnid = document.getElementById('f-tempo-unid')?.value || '';
             const fotosHash = fotosUpload.map((f) => f.dataUrl.length).join('-');
-            return [
-                tipoAtual,
-                document.getElementById('f-nome').value.trim(),
-                cat.categoria,
-                cat.subcategoria,
-                document.getElementById('f-descricao').value.trim(),
-                qual,
-                `${tempoNum}_${tempoUnid}`,
-                itensVem.join('|'),
-                itensNaoVem.join('|'),
-                infoTecnica.map((i) => `${i.label}:${i.valor}`).join('|'),
-                fotosHash
-            ].join('::');
+            return [tipoAtual, document.getElementById('f-nome').value.trim(), cat.categoria, cat.subcategoria, document.getElementById('f-descricao').value.trim(), qual, `${tempoNum}_${tempoUnid}`, itensVem.join('|'), itensNaoVem.join('|'), infoTecnica.map((i) => `${i.label}:${i.valor}`).join('|'), fotosHash].join('::');
         }
 
         async function consultarPrecoIA(forcar = false) {
             if (!sb || tipoAtual === 'doacao' || tipoAtual === 'pedido' || avaliacaoIAEmAndamento) return;
-
             const titulo = document.getElementById('f-nome').value.trim();
             if (!titulo) return;
-
             const assinatura = montarAssinaturaIA();
             if (!forcar && ultimaAssinaturaIA === assinatura && ultimoPrecoIA) {
                 atualizarMedidorDestaque();
                 return;
             }
-
             avaliacaoIAEmAndamento = true;
             const btn = document.getElementById('btn-sugerir-preco-ia');
             const sub = document.getElementById('ia-status-sub');
             const boxRes = document.getElementById('ia-resultado-box');
-
             btn.disabled = true;
             btn.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i> Avaliando...`;
             sub.textContent = `Analisando dados, tempo de uso e ${fotosUpload.length} foto(s)...`;
@@ -1068,43 +1060,27 @@
                 const qual = Number(document.getElementById('f-qualidade').value) || 85;
                 const tempoNum = document.getElementById('f-tempo-num')?.value?.replace(/\D/g, '') || '';
                 const tempoUnid = document.getElementById('f-tempo-unid')?.value || '';
-
                 const imagens = fotosUpload.slice(0, MAX_FOTOS).map((foto) => ({
                     base64: foto.dataUrl.includes(',') ? foto.dataUrl.split(',')[1] : foto.dataUrl,
                     mimeType: 'image/jpeg'
                 }));
-
                 const { data, error } = await sb.functions.invoke('sugerir-preco', {
                     body: {
-                        tipo: tipoAtual,
-                        titulo,
-                        categoria: catInfo.categoria,
-                        subcategoria: catInfo.subcategoria,
+                        tipo: tipoAtual, titulo, categoria: catInfo.categoria, subcategoria: catInfo.subcategoria,
                         descricao: document.getElementById('f-descricao').value.trim(),
-                        condicao: descricaoPorQualidade(qual).titulo,
-                        conservacao: qual,
+                        condicao: descricaoPorQualidade(qual).titulo, conservacao: qual,
                         tempoUso: tempoNum ? `${tempoNum} ${tempoUnid}` : null,
-                        vemCom: itensVem,
-                        naoVem: itensNaoVem,
-                        infoTecnica,
-                        imagens
+                        vemCom: itensVem, naoVem: itensNaoVem, infoTecnica, imagens
                     }
                 });
-
                 if (error || !data || data.error) {
                     sub.textContent = 'Não foi possível consultar a IA agora. Você pode informar o preço manualmente abaixo.';
-                    mostrarToast('Não foi possível consultar a IA agora.');
                     return;
                 }
-
                 const mercado = Math.max(0, Math.round(Number(data.preco_mercado) || 0));
                 const sugerido = Math.max(0, Math.round(Number(data.preco_sugerido) || mercado));
                 const descPct = Number(data.desconto_percentual) || 0;
-
-                if (sugerido <= 0) {
-                    sub.textContent = 'A IA não conseguiu estimar um valor. Informe manualmente abaixo.';
-                    return;
-                }
+                if (sugerido <= 0) return;
 
                 ultimoPrecoMercado = mercado;
                 ultimoPrecoIA = sugerido;
@@ -1115,12 +1091,9 @@
                 document.getElementById('ia-desconto-tag').textContent = `-${descPct}% vs média`;
                 document.getElementById('ia-txt-avarias').textContent = data.resumo_avarias || 'Sem avarias críticas detectadas.';
                 document.getElementById('ia-txt-motivo').textContent = data.motivo || 'Preço competitivo para venda rápida em São Francisco do Sul.';
-
                 boxRes.classList.remove('hidden');
                 sub.textContent = `Avaliado com base nos detalhes, tempo de uso e ${fotosUpload.length} foto(s).`;
-
-                const campoId = tipoAtual === 'aluguel' ? 'f-diaria' : 'f-preco';
-                preencherMoeda(campoId, sugerido);
+                preencherMoeda(tipoAtual === 'aluguel' ? 'f-diaria' : 'f-preco', sugerido);
             } catch (_) {
                 sub.textContent = 'Não foi possível consultar a IA agora. Preencha manualmente abaixo.';
             } finally {
@@ -1132,12 +1105,19 @@
         }
 
         function irParaEtapa(step) {
-            etapaAtual = Math.max(1, Math.min(TOTAL_ETAPAS, step));
+            const total = totalEtapasAtual();
+            etapaAtual = Math.max(1, Math.min(total, step));
+
             document.querySelectorAll('[data-step-panel]').forEach((el) => {
                 el.classList.toggle('hidden', Number(el.dataset.stepPanel) !== etapaAtual);
             });
+
             document.querySelectorAll('.step-pill').forEach((pill) => {
                 const n = Number(pill.dataset.step);
+                const ocultoNoPedido = tipoAtual === 'pedido' && n > 2;
+                pill.classList.toggle('hidden', ocultoNoPedido);
+                if (ocultoNoPedido) return;
+
                 const numEl = pill.querySelector('.step-num');
                 if (n === etapaAtual) {
                     pill.className = 'step-pill shrink-0 sm:shrink flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition whitespace-nowrap cursor-pointer bg-emerald-600 text-white shadow-sm';
@@ -1151,14 +1131,18 @@
                 }
             });
 
-            document.getElementById('indicador-etapa-topo').textContent = `Passo ${etapaAtual} de ${TOTAL_ETAPAS}`;
+            document.getElementById('indicador-etapa-topo').textContent = `Passo ${etapaAtual} de ${total}`;
             document.getElementById('btn-voltar-etapa').classList.toggle('invisible', etapaAtual === 1);
-            document.getElementById('btn-proxima-etapa').classList.toggle('hidden', etapaAtual === TOTAL_ETAPAS);
-            document.getElementById('btn-publicar').classList.toggle('hidden', etapaAtual !== TOTAL_ETAPAS);
+            document.getElementById('btn-proxima-etapa').classList.toggle('hidden', etapaAtual === total);
+            document.getElementById('btn-publicar').classList.toggle('hidden', etapaAtual !== total);
 
-            if (etapaAtual === 4) {
+            if (tipoAtual === 'pedido' && etapaAtual === 2) {
+                atualizarPreviewImagemPedido();
+            }
+
+            if (tipoAtual !== 'pedido' && etapaAtual === 4) {
                 const blocoIA = document.getElementById('bloco-ia-preco');
-                if (tipoAtual === 'doacao' || tipoAtual === 'pedido') {
+                if (tipoAtual === 'doacao') {
                     blocoIA.classList.add('hidden');
                     document.getElementById('medidor-destaque-box').classList.add('hidden');
                 } else {
@@ -1173,12 +1157,25 @@
 
         function abrirFormulario(tipo) {
             tipoAtual = tipo;
+            const isPedido = tipo === 'pedido';
             const meta = META[tipo] || META.venda;
+
             document.getElementById('form-titulo').textContent = meta.titulo;
             document.getElementById('form-sub').textContent = meta.sub;
             const icone = document.getElementById('form-icone');
             icone.className = `w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${meta.cor}`;
             icone.innerHTML = `<i data-lucide="${meta.icone}" class="w-4 h-4"></i>`;
+
+            document.getElementById('label-f-nome').textContent = isPedido ? 'O que você está procurando? *' : 'Título do anúncio *';
+            document.getElementById('f-nome').placeholder = isPedido ? 'Ex: Bicicleta aro 26' : 'Ex: Furadeira Bosch 650W';
+            document.getElementById('label-step-2').textContent = isPedido ? 'Urgência, Estado & Valor' : 'Detalhes';
+            document.getElementById('txt-btn-publicar').textContent = isPedido ? 'Publicar pedido' : 'Publicar anúncio';
+
+            document.getElementById('stepper-etapas').classList.toggle('sm:grid-cols-2', isPedido);
+            document.getElementById('stepper-etapas').classList.toggle('sm:grid-cols-4', !isPedido);
+
+            document.getElementById('bloco-pedido-enxuto').classList.toggle('hidden', !isPedido);
+            document.getElementById('bloco-detalhes-item').classList.toggle('hidden', isPedido);
 
             ultimoPrecoIA = null;
             ultimoPrecoMercado = null;
@@ -1236,8 +1233,7 @@
                         const canvas = document.createElement('canvas');
                         canvas.width = Math.max(1, Math.round(img.width * scale));
                         canvas.height = Math.max(1, Math.round(img.height * scale));
-                        const ctx = canvas.getContext('2d');
-                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
                         resolve(canvas.toDataURL('image/jpeg', QUALIDADE_COMPRESSAO));
                     };
                     img.onerror = reject;
@@ -1272,7 +1268,7 @@
             if (ativo) {
                 btn.textContent = 'Publicando...';
             } else {
-                btn.innerHTML = `<i data-lucide="send" class="w-4 h-4"></i> Publicar anúncio`;
+                btn.innerHTML = `<i data-lucide="send" class="w-4 h-4"></i> <span id="txt-btn-publicar">${tipoAtual === 'pedido' ? 'Publicar pedido' : 'Publicar anúncio'}</span>`;
                 if (window.lucide) lucide.createIcons();
             }
         }
@@ -1281,14 +1277,13 @@
             if (window.lucide) lucide.createIcons();
             atualizarSliderQualidade();
             carregarCategorias();
+            aplicarMascaraMoeda(document.getElementById('p-orcamento'));
 
             if (sb) {
                 try {
                     const { data } = await sb.auth.getSession();
                     sessaoAtual = data?.session || null;
-                    sb.auth.onAuthStateChange((_ev, session) => {
-                        sessaoAtual = session || null;
-                    });
+                    sb.auth.onAuthStateChange((_ev, session) => { sessaoAtual = session || null; });
                 } catch (_) {}
             }
 
@@ -1310,17 +1305,16 @@
             document.getElementById('btn-proxima-etapa').addEventListener('click', () => {
                 if (etapaAtual === 1) {
                     if (!document.getElementById('f-nome').value.trim()) {
-                        mostrarToast('Informe o título do anúncio.');
+                        mostrarToast(tipoAtual === 'pedido' ? 'Informe o que você procura.' : 'Informe o título do anúncio.');
                         document.getElementById('f-nome').focus();
                         return;
                     }
-                    const cat = obterCategoriaSelecionada();
-                    if (!cat.categoria_id) {
+                    if (!obterCategoriaSelecionada().categoria_id) {
                         mostrarToast('Selecione uma categoria.');
                         return;
                     }
                 }
-                if (etapaAtual === 2 && !document.getElementById('f-descricao').value.trim()) {
+                if (etapaAtual === 2 && tipoAtual !== 'pedido' && !document.getElementById('f-descricao').value.trim()) {
                     mostrarToast('Escreva uma breve descrição do item.');
                     document.getElementById('f-descricao').focus();
                     return;
@@ -1332,7 +1326,10 @@
                 atualizarPreviaSlug();
                 clearTimeout(timerClassificar);
                 timerClassificar = setTimeout(classificarTituloIA, 700);
+                clearTimeout(timerImgPedido);
+                timerImgPedido = setTimeout(atualizarPreviewImagemPedido, 600);
             });
+
             document.getElementById('f-descricao').addEventListener('input', (e) => {
                 document.getElementById('contador-desc').textContent = `${e.target.value.length} / ${MAX_DESCRICAO}`;
             });
@@ -1394,8 +1391,7 @@
                         continue;
                     }
                     try {
-                        const dataUrl = await comprimirImagem(file);
-                        fotosUpload.push({ dataUrl });
+                        fotosUpload.push({ dataUrl: await comprimirImagem(file) });
                     } catch (_) {}
                 }
                 e.target.value = '';
@@ -1411,46 +1407,26 @@
 
             document.getElementById('form-anuncio').addEventListener('submit', async (e) => {
                 e.preventDefault();
-                if (enviandoAnuncio) return;
+                if (enviandoAnuncio || !sb) return;
 
-                if (!sb) {
-                    mostrarToast('Erro de conexão com o banco.');
-                    return;
-                }
-
+                const isPedido = tipoAtual === 'pedido';
                 const nome = document.getElementById('f-nome').value.trim();
                 const descricao = document.getElementById('f-descricao').value.trim();
                 const cat = obterCategoriaSelecionada();
 
-                if (!nome) {
-                    irParaEtapa(1);
-                    mostrarToast('Informe o título do anúncio.');
-                    return;
-                }
-                if (!cat.categoria_id) {
-                    irParaEtapa(1);
-                    mostrarToast('Selecione uma categoria.');
-                    return;
-                }
-                if (!descricao) {
-                    irParaEtapa(2);
-                    mostrarToast('Escreva uma descrição do item.');
-                    return;
-                }
+                if (!nome) { irParaEtapa(1); mostrarToast('Informe o título.'); return; }
+                if (!cat.categoria_id) { irParaEtapa(1); mostrarToast('Selecione uma categoria.'); return; }
+                if (!descricao) { irParaEtapa(2); mostrarToast('Escreva uma descrição.'); return; }
 
                 const precoVenda = tipoAtual === 'venda' ? lerMoeda('f-preco') : null;
                 const diaria = tipoAtual === 'aluguel' ? lerMoeda('f-diaria') : null;
-                const orcamentoMax = tipoAtual === 'pedido' ? lerMoeda('f-orcamento-max') : null;
+                const orcamentoMax = isPedido ? lerMoeda('p-orcamento') : null;
 
                 if (tipoAtual === 'venda' && (!precoVenda || precoVenda <= 0)) {
-                    irParaEtapa(4);
-                    mostrarToast('Informe o preço de venda.');
-                    return;
+                    irParaEtapa(4); mostrarToast('Informe o preço de venda.'); return;
                 }
                 if (tipoAtual === 'aluguel' && (!diaria || diaria <= 0)) {
-                    irParaEtapa(4);
-                    mostrarToast('Informe o valor da diária.');
-                    return;
+                    irParaEtapa(4); mostrarToast('Informe o valor da diária.'); return;
                 }
 
                 enviandoAnuncio = true;
@@ -1462,14 +1438,16 @@
                         sessaoAtual = data?.session || null;
                     }
 
-                    if (tipoAtual !== 'doacao' && tipoAtual !== 'pedido' && !ultimoPrecoIA) {
+                    if (!isPedido && tipoAtual !== 'doacao' && !ultimoPrecoIA) {
                         await consultarPrecoIA(false);
                     }
 
                     const qual = Number(document.getElementById('f-qualidade').value) || 85;
                     const tempoNum = document.getElementById('f-tempo-num')?.value?.replace(/\D/g, '') || '';
                     const tempoUnid = document.getElementById('f-tempo-unid')?.value || 'meses';
-                    const fotosUrls = fotosUpload.map((f) => f.dataUrl);
+
+                    const imgPedidoUrl = isPedido ? gerarUrlImagemPollinations(nome) : null;
+                    const fotosUrls = isPedido ? (imgPedidoUrl ? [imgPedidoUrl] : []) : fotosUpload.map((f) => f.dataUrl);
 
                     const payload = {
                         user_id: sessaoAtual?.user?.id || null,
@@ -1481,17 +1459,17 @@
                         descricao,
                         bairro: document.getElementById('f-bairro').value,
                         categoria_id: cat.categoria_id,
-                        conservacao: qual,
-                        tempo_uso: tempoNum ? `${tempoNum} ${tempoUnid}` : null,
-                        vem_com: itensVem,
-                        nao_vem: itensNaoVem,
-                        info_tecnica: infoTecnica,
-                        retirada_local: document.getElementById('f-retirada').checked,
-                        entrega_sfs: document.getElementById('f-entrega').checked,
+                        conservacao: isPedido ? null : qual,
+                        tempo_uso: isPedido ? null : (tempoNum ? `${tempoNum} ${tempoUnid}` : null),
+                        vem_com: isPedido ? [] : itensVem,
+                        nao_vem: isPedido ? [] : itensNaoVem,
+                        info_tecnica: isPedido ? [] : infoTecnica,
+                        retirada_local: isPedido ? true : document.getElementById('f-retirada').checked,
+                        entrega_sfs: isPedido ? false : document.getElementById('f-entrega').checked,
                         preco_venda: precoVenda,
                         orcamento_maximo: orcamentoMax,
-                        urgencia_pedido: tipoAtual === 'pedido' ? document.getElementById('f-urgencia-pedido')?.value || 'essa_semana' : null,
-                        condicao_minima: tipoAtual === 'pedido' ? document.getElementById('f-condicao-minima')?.value || 'funcionando' : null,
+                        urgencia_pedido: isPedido ? (document.getElementById('p-urgencia')?.value || 'essa_semana') : null,
+                        condicao_minima: isPedido ? (document.getElementById('p-estado')?.value || 'funcionando') : null,
                         precos_aluguel: tipoAtual === 'aluguel' ? {
                             diaria,
                             fim_semana: lerMoeda('f-fds'),
@@ -1501,10 +1479,10 @@
                         imagem_url: fotosUrls[0] || null,
                         fotos: fotosUrls,
                         ativo: true,
-                        preco_mercado: tipoAtual === 'pedido' ? null : (ultimoPrecoMercado || null),
-                        preco_ia_sugerido: tipoAtual === 'pedido' ? null : (ultimoPrecoIA || null),
-                        destaque_score: tipoAtual === 'pedido' ? 0 : destaqueScoreAtual,
-                        destaque_ia: tipoAtual === 'pedido' ? false : (destaqueScoreAtual >= 60),
+                        preco_mercado: isPedido ? null : (ultimoPrecoMercado || null),
+                        preco_ia_sugerido: isPedido ? null : (ultimoPrecoIA || null),
+                        destaque_score: isPedido ? 0 : destaqueScoreAtual,
+                        destaque_ia: isPedido ? false : (destaqueScoreAtual >= 60),
                         termo_normalizado: termoNormalizadoIA,
                         sinonimos_busca: sinonimosBuscaIA,
                         categoria_sugerida_ia: categoriaSugeridaPorIA
@@ -1513,12 +1491,10 @@
                     const { error } = await sb.from('anuncios').insert([payload]);
                     if (error) throw error;
 
-                    mostrarToast(tipoAtual === 'pedido' ? 'Pedido publicado com sucesso!' : 'Anúncio publicado com sucesso!');
-                    setTimeout(() => {
-                        window.location.href = tipoAtual === 'pedido' ? '/pedidos.html' : '/index.html';
-                    }, 900);
+                    mostrarToast(isPedido ? 'Pedido publicado com sucesso!' : 'Anúncio publicado com sucesso!');
+                    setTimeout(() => { window.location.href = isPedido ? '/pedidos.html' : '/index.html'; }, 900);
                 } catch (err) {
-                    console.error('Erro ao publicar anúncio:', err);
+                    console.error('Erro ao publicar:', err);
                     mostrarToast(err?.message || 'Não foi possível publicar. Verifique os campos.');
                 } finally {
                     enviandoAnuncio = false;
