@@ -122,7 +122,7 @@
             <span id="indicador-etapa-topo" class="hidden text-xs font-bold text-slate-500">Passo 1 de 4</span>
         </div>
 
-        <!-- ETAPA 1: Escolha do tipo -->
+        <!-- ESCOLHA DO TIPO -->
         <main id="tela-escolha" class="my-auto pb-10 max-w-3xl w-full mx-auto space-y-6 fade-up">
             <h1 class="text-center text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
                 O que você quer anunciar?
@@ -173,7 +173,7 @@
             </div>
         </main>
 
-        <!-- WIZARD EM 4 ETAPAS -->
+        <!-- WIZARD EM 4 ETAPAS (PREÇO POR ÚLTIMO) -->
         <section id="tela-form" class="hidden space-y-5 fade-up">
             <!-- Cabeçalho da modalidade + trocar -->
             <div class="flex items-center justify-between gap-3 bg-white rounded-2xl border border-slate-100 shadow-sm px-4 py-3">
@@ -204,21 +204,21 @@
                     </button>
                     <button type="button" data-step="2" class="step-pill shrink-0 sm:shrink flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer">
                         <span class="w-5 h-5 rounded-full text-[11px] font-extrabold flex items-center justify-center step-num">2</span>
-                        <span>Oferta</span>
+                        <span>Detalhes</span>
                     </button>
                     <button type="button" data-step="3" class="step-pill shrink-0 sm:shrink flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer">
                         <span class="w-5 h-5 rounded-full text-[11px] font-extrabold flex items-center justify-center step-num">3</span>
-                        <span>Detalhes</span>
+                        <span>Fotos & Estado</span>
                     </button>
                     <button type="button" data-step="4" class="step-pill shrink-0 sm:shrink flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer">
                         <span class="w-5 h-5 rounded-full text-[11px] font-extrabold flex items-center justify-center step-num">4</span>
-                        <span>Fotos & Publicar</span>
+                        <span>Preço & Publicar</span>
                     </button>
                 </div>
             </div>
 
             <form id="form-anuncio" class="bg-white rounded-3xl border border-slate-100 shadow-md shadow-emerald-900/5 p-5 sm:p-7 space-y-6">
-                <!-- PASSO 1 -->
+                <!-- PASSO 1: IDENTIDADE -->
                 <div data-step-panel="1" class="space-y-6 fade-up">
                     <div>
                         <div class="flex items-center justify-between mb-1.5">
@@ -272,30 +272,8 @@
                     </div>
                 </div>
 
-                <!-- PASSO 2 -->
+                <!-- PASSO 2: DETALHES -->
                 <div data-step-panel="2" class="hidden space-y-6 fade-up">
-                    <div id="campos-especificos" class="space-y-4"></div>
-
-                    <div class="space-y-3 pt-5 border-t border-slate-100">
-                        <div class="flex items-center justify-between gap-2">
-                            <label for="f-qualidade" class="block text-xs font-bold text-slate-700">Qualidade / conservação do item</label>
-                            <span id="qualidade-valor" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">85%</span>
-                        </div>
-                        <input id="f-qualidade" type="range" min="0" max="100" step="1" value="85" class="slider-qualidade">
-                        <div id="qualidade-descricao-box" class="rounded-2xl border p-3.5 transition-colors duration-200">
-                            <p id="qualidade-titulo" class="text-xs font-extrabold tracking-tight"></p>
-                            <p id="qualidade-texto" class="text-[11px] mt-0.5 leading-snug"></p>
-                        </div>
-                        <div class="flex items-center justify-between text-[10px] font-semibold text-slate-400">
-                            <span class="text-red-600">0% · Peças</span>
-                            <span class="text-amber-600">50% · Usado</span>
-                            <span class="text-emerald-700">100% · Lacrado</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- PASSO 3 -->
-                <div data-step-panel="3" class="hidden space-y-6 fade-up">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                         <label for="f-descricao" class="block text-xs font-bold text-slate-700">Descrição *</label>
                         <div class="flex items-center gap-3">
@@ -307,7 +285,7 @@
                         </div>
                     </div>
 
-                    <textarea id="f-descricao" rows="4" required maxlength="1200" placeholder="Conte o estado real, se funciona tudo certinho e como combinar a retirada." class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500"></textarea>
+                    <textarea id="f-descricao" rows="4" required maxlength="1200" placeholder="Conte o estado real, se tem riscos ou defeitos, se funciona tudo certinho e como combinar a retirada." class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500"></textarea>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                         <div class="space-y-2.5">
@@ -350,11 +328,11 @@
                     </div>
                 </div>
 
-                <!-- PASSO 4 -->
-                <div data-step-panel="4" class="hidden space-y-6 fade-up">
+                <!-- PASSO 3: FOTOS & ESTADO DE CONSERVAÇÃO -->
+                <div data-step-panel="3" class="hidden space-y-6 fade-up">
                     <div class="space-y-2.5">
                         <div class="flex items-center justify-between gap-2">
-                            <label class="block text-xs font-bold text-slate-700">Fotos do item (prévia comprimida)</label>
+                            <label class="block text-xs font-bold text-slate-700">Fotos do item (a IA analisa a 1ª foto)</label>
                             <span id="contador-fotos" class="text-[11px] font-semibold text-slate-400">0 / 4</span>
                         </div>
                         <label for="f-fotos-upload" class="flex flex-col items-center justify-center gap-1.5 p-6 rounded-2xl border-2 border-dashed border-slate-200 hover:border-emerald-400 bg-slate-50/70 hover:bg-emerald-50/40 cursor-pointer transition text-center">
@@ -368,7 +346,88 @@
                         <div id="preview-fotos" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
                     </div>
 
-                    <div class="flex flex-col sm:flex-row gap-2.5 text-xs font-semibold text-slate-600">
+                    <div class="space-y-3 pt-5 border-t border-slate-100">
+                        <div class="flex items-center justify-between gap-2">
+                            <label for="f-qualidade" class="block text-xs font-bold text-slate-700">Qualidade / conservação do item</label>
+                            <span id="qualidade-valor" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">85%</span>
+                        </div>
+                        <input id="f-qualidade" type="range" min="0" max="100" step="1" value="85" class="slider-qualidade">
+                        <div id="qualidade-descricao-box" class="rounded-2xl border p-3.5 transition-colors duration-200">
+                            <p id="qualidade-titulo" class="text-xs font-extrabold tracking-tight"></p>
+                            <p id="qualidade-texto" class="text-[11px] mt-0.5 leading-snug"></p>
+                        </div>
+                        <div class="flex items-center justify-between text-[10px] font-semibold text-slate-400">
+                            <span class="text-red-600">0% · Peças</span>
+                            <span class="text-amber-600">50% · Usado</span>
+                            <span class="text-emerald-700">100% · Lacrado</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PASSO 4: PREÇO (POR ÚLTIMO + IA GEMINI) & PUBLICAR -->
+                <div data-step-panel="4" class="hidden space-y-6 fade-up">
+                    <!-- Painel de Sugestão de Preço com IA (só para Venda e Aluguel) -->
+                    <div id="bloco-ia-preco" class="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50/90 to-teal-50/70 p-4 sm:p-5 space-y-3.5">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="space-y-0.5">
+                                <h3 class="text-xs sm:text-sm font-extrabold text-emerald-900 flex items-center gap-1.5">
+                                    <i data-lucide="sparkles" class="w-4 h-4 text-emerald-600"></i>
+                                    Precificação inteligente com IA
+                                </h3>
+                                <p class="text-[11px] text-emerald-800/80">Usa suas fotos, título, descrição e conservação para sugerir um valor competitivo em SFS.</p>
+                            </div>
+                            <button
+                                type="button"
+                                id="btn-sugerir-preco-ia"
+                                class="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-extrabold shadow-sm transition cursor-pointer"
+                            >
+                                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                                Sugerir preço com IA
+                            </button>
+                        </div>
+
+                        <div id="ia-resultado-box" class="hidden bg-white rounded-2xl border border-emerald-200 p-4 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="text-[11px] font-extrabold text-emerald-800 inline-flex items-center gap-1">
+                                    <i data-lucide="badge-check" class="w-3.5 h-3.5"></i>
+                                    Avaliação pronta
+                                </span>
+                                <span id="ia-desconto-tag" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-600 text-white">-15% vs média</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <div class="rounded-xl bg-slate-50 border border-slate-100 p-2.5">
+                                    <p class="text-[10px] font-semibold text-slate-500">Média de mercado</p>
+                                    <p id="ia-val-mercado" class="text-sm sm:text-base font-extrabold text-slate-700">R$ 0</p>
+                                </div>
+                                <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-2.5">
+                                    <p class="text-[10px] font-semibold text-emerald-700">Sugerido (Destaque)</p>
+                                    <p id="ia-val-sugerido" class="text-sm sm:text-base font-extrabold text-emerald-700">R$ 0</p>
+                                </div>
+                            </div>
+                            <div class="text-[11px] text-slate-600 space-y-1">
+                                <p><strong class="text-slate-800">Estado/avarias:</strong> <span id="ia-txt-avarias">—</span></p>
+                                <p><strong class="text-slate-800">Dica SFS:</strong> <span id="ia-txt-motivo">—</span></p>
+                            </div>
+                            <button
+                                type="button"
+                                id="btn-aplicar-preco-ia"
+                                class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold transition cursor-pointer"
+                            >
+                                <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                                Usar preço sugerido e ganhar destaque
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Campos de preço / condições específicas -->
+                    <div id="campos-especificos" class="space-y-4"></div>
+
+                    <div id="badge-destaque-ativo" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold">
+                        <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+                        Preço competitivo aplicado — destaque ativado!
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-2.5 text-xs font-semibold text-slate-600 pt-2 border-t border-slate-100">
                         <label class="inline-flex items-center gap-2.5 px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
                             <input id="f-retirada" type="checkbox" checked class="accent-emerald-600">
                             Retirada no local
@@ -443,6 +502,8 @@
         const QUALIDADE_COMPRESSAO = 0.45;
         const TOTAL_ETAPAS = 4;
 
+        const brl = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+
         const PRESETS_TECH = [
             { label: 'Modelo', placeholder: 'Ex: GSB 650 RE' },
             { label: 'Bateria', placeholder: 'Ex: 5.000 mAh / 18V' },
@@ -489,6 +550,8 @@
         let fotosUpload = [];
         let categoriasLista = [];
         let selecionadasCascata = [];
+        let ultimoPrecoIA = 0;
+        let destaqueIAAtivo = false;
 
         function escapeHtml(val) {
             return String(val ?? '')
@@ -705,6 +768,11 @@
             return (Number(digitos) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         }
 
+        function numeroParaMoedaInput(num) {
+            const centavos = Math.round(Number(num || 0) * 100);
+            return formatarMoeda(String(centavos));
+        }
+
         function moedaParaNumero(texto) {
             const limpo = String(texto || '').replace(/\./g, '').replace(',', '.');
             const n = parseFloat(limpo);
@@ -719,6 +787,9 @@
 
         function renderizarCamposEspecificos(tipo) {
             const box = document.getElementById('campos-especificos');
+            const blocoIA = document.getElementById('bloco-ia-preco');
+            if (blocoIA) blocoIA.classList.toggle('hidden', tipo === 'doacao');
+
             if (tipo === 'venda') {
                 box.innerHTML = `
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -856,18 +927,19 @@
 
         function validarEtapaAtual() {
             if (etapaAtual === 1) {
-                const nome = document.getElementById('f-nome').value.trim();
-                if (!nome) { mostrarToast('Informe o título do anúncio'); return false; }
+                if (!document.getElementById('f-nome').value.trim()) {
+                    mostrarToast('Informe o título do anúncio'); return false;
+                }
             } else if (etapaAtual === 2) {
+                if (!document.getElementById('f-descricao').value.trim()) {
+                    mostrarToast('Escreva uma descrição do item'); return false;
+                }
+            } else if (etapaAtual === 4) {
                 if (tipoAtual === 'venda' && moedaParaNumero(document.getElementById('f-preco')?.value) <= 0) {
                     mostrarToast('Informe o preço de venda'); return false;
                 }
                 if (tipoAtual === 'aluguel' && moedaParaNumero(document.getElementById('f-diaria')?.value) <= 0) {
                     mostrarToast('Informe o valor da diária'); return false;
-                }
-            } else if (etapaAtual === 3) {
-                if (!document.getElementById('f-descricao').value.trim()) {
-                    mostrarToast('Escreva uma descrição do item'); return false;
                 }
             }
             return true;
@@ -882,6 +954,76 @@
                 const alvo = Number(pill.dataset.step);
                 if (alvo <= etapaAtual || validarEtapaAtual()) irParaEtapa(alvo);
             });
+        });
+
+        // Sugestão de preço com IA (Gemini via Supabase Edge Function: sugerir-preco)
+        document.getElementById('btn-sugerir-preco-ia').addEventListener('click', async () => {
+            if (!sb) { mostrarToast('Supabase indisponível.'); return; }
+            const titulo = document.getElementById('f-nome').value.trim();
+            const descricao = document.getElementById('f-descricao').value.trim();
+            const qual = Number(document.getElementById('f-qualidade').value) || 85;
+            const condicao = `${descricaoPorQualidade(qual).titulo} (${qual}%)`;
+            const primeiraFoto = fotosUpload[0]?.dataUrl || '';
+            const imageBase64 = primeiraFoto.includes(',') ? primeiraFoto.split(',')[1] : '';
+
+            if (!titulo) {
+                mostrarToast('Preencha o título no Passo 1 primeiro');
+                return;
+            }
+
+            const btn = document.getElementById('btn-sugerir-preco-ia');
+            btn.disabled = true;
+            btn.innerHTML = '<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i> Analisando...';
+            renderIconsSafe();
+
+            try {
+                const { data, error } = await sb.functions.invoke('sugerir-preco', {
+                    body: {
+                        titulo,
+                        descricao,
+                        condicao,
+                        imageBase64: imageBase64 || null,
+                        imageMimeType: imageBase64 ? 'image/jpeg' : null
+                    }
+                });
+
+                if (error || !data) throw new Error(error?.message || 'Erro ao consultar IA');
+
+                const mercado = Number(data.preco_mercado) || 0;
+                const sugerido = Number(data.preco_sugerido) || mercado;
+                const desconto = Number(data.desconto_percentual) || (mercado > 0 ? Math.max(0, Math.round(((mercado - sugerido) / mercado) * 100)) : 0);
+                ultimoPrecoIA = sugerido;
+
+                document.getElementById('ia-val-mercado').textContent = brl(mercado);
+                document.getElementById('ia-val-sugerido').textContent = brl(sugerido);
+                document.getElementById('ia-desconto-tag').textContent = `-${desconto}% vs média`;
+                document.getElementById('ia-txt-avarias').textContent = data.resumo_avarias || 'Sem avarias críticas detectadas.';
+                document.getElementById('ia-txt-motivo').textContent = data.motivo || 'Preço competitivo para venda rápida em São Francisco do Sul.';
+                document.getElementById('ia-resultado-box').classList.remove('hidden');
+                renderIconsSafe();
+                mostrarToast('Preço sugerido pela IA!');
+            } catch (_) {
+                mostrarToast('Não foi possível consultar a IA agora.');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Sugerir preço com IA';
+                renderIconsSafe();
+            }
+        });
+
+        document.getElementById('btn-aplicar-preco-ia').addEventListener('click', () => {
+            if (!ultimoPrecoIA) return;
+            const inputAlvo = tipoAtual === 'aluguel'
+                ? document.getElementById('f-diaria')
+                : document.getElementById('f-preco');
+
+            if (inputAlvo) {
+                inputAlvo.value = numeroParaMoedaInput(ultimoPrecoIA);
+                destaqueIAAtivo = true;
+                document.getElementById('badge-destaque-ativo').classList.remove('hidden');
+                renderIconsSafe();
+                mostrarToast(`Preço ${brl(ultimoPrecoIA)} aplicado!`);
+            }
         });
 
         document.getElementById('btn-sugerir-copy').addEventListener('click', () => {
@@ -904,6 +1046,11 @@
 
         function abrirFormulario(tipo) {
             tipoAtual = tipo;
+            destaqueIAAtivo = false;
+            ultimoPrecoIA = 0;
+            document.getElementById('ia-resultado-box').classList.add('hidden');
+            document.getElementById('badge-destaque-ativo').classList.add('hidden');
+
             const m = META[tipo];
             const iconeBox = document.getElementById('form-icone');
             iconeBox.className = `w-9 h-9 rounded-xl ${m.cor} flex items-center justify-center shrink-0`;
@@ -1045,7 +1192,7 @@
                 <div class="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-50">
                     <img src="${foto.dataUrl}" alt="${escapeHtml(foto.name)}" class="w-full h-24 object-cover">
                     <button type="button" data-idx="${idx}" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-slate-900/80 text-white text-[11px] cursor-pointer">×</button>
-                    <div class="px-2 py-1 text-[10px] font-semibold text-slate-600 truncate">${Math.max(1, Math.round(foto.bytesComprimidos / 1024))} KB</div>
+                    <div class="px-2 py-1 text-[10px] font-semibold text-slate-600 truncate">${idx === 0 ? 'Capa · ' : ''}${Math.max(1, Math.round(foto.bytesComprimidos / 1024))} KB</div>
                 </div>
             `).join('');
             box.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { fotosUpload.splice(Number(b.dataset.idx), 1); renderizarPreviewFotos(); }));
@@ -1133,6 +1280,9 @@
                     conservacao: qualidade,
                     ativo: true
                 };
+
+                // Quando criar a coluna `destaque_ia` (boolean) na tabela `anuncios`, descomente:
+                // payload.destaque_ia = destaqueIAAtivo;
 
                 if (tipoAtual === 'venda') {
                     const num = document.getElementById('f-tempo-num').value.replace(/\D/g, '').slice(0, 2);
