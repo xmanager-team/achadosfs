@@ -63,6 +63,38 @@
             transform: scale(0.88);
         }
 
+        /* Corações subindo ao favoritar */
+        .sfs-coracao-flutuante {
+            position: fixed;
+            pointer-events: none;
+            z-index: 90;
+            color: #e11d48;
+            filter: drop-shadow(0 4px 10px rgba(225, 29, 72, 0.28));
+            animation: sfsSubirCoracao var(--dur, 1.05s) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        .sfs-coracao-flutuante svg {
+            fill: currentColor;
+            width: 100%;
+            height: 100%;
+        }
+        @keyframes sfsSubirCoracao {
+            0% {
+                opacity: 0;
+                transform: translate(-50%, 0) translateX(0) scale(0.45) rotate(-8deg);
+            }
+            18% {
+                opacity: 1;
+                transform: translate(-50%, -22px) translateX(calc(var(--drift, 0px) * 0.35)) scale(1.12) rotate(6deg);
+            }
+            75% {
+                opacity: 0.92;
+            }
+            100% {
+                opacity: 0;
+                transform: translate(-50%, -145px) translateX(var(--drift, 0px)) scale(0.85) rotate(var(--rot, 16deg));
+            }
+        }
+
         /* Gaveta de categorias */
         .gaveta-dir {
             transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
@@ -209,13 +241,13 @@
 
     <!-- Conteúdo principal -->
     <main id="conteudo-principal" class="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 pt-4 sm:pt-5 pb-12 space-y-5">
-        <!-- Banner grupos de WhatsApp de revenda em SFS (50% de chance por sessão) -->
+        <!-- Banner grupos de WhatsApp de revenda em SFS (100% de chance) -->
         <a
             id="banner-wpp-revenda-sfs"
             href="https://chat.whatsapp.com/"
             target="_blank"
             rel="noopener noreferrer"
-            class="banner-wpp-sfs hidden group relative overflow-hidden rounded-2xl border border-emerald-200/80 px-4 py-3.5 sm:px-6 sm:py-4 flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs"
+            class="banner-wpp-sfs group relative overflow-hidden rounded-2xl border border-emerald-200/80 px-4 py-3.5 sm:px-6 sm:py-4 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs"
         >
             <svg class="banner-wpp-art" viewBox="0 0 1200 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
                 <defs>
@@ -311,7 +343,7 @@
         const SUPABASE_URL = 'https://mxwitquvienajhenbalu.supabase.co';
         const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_wx-CwiU_Fjt0_cui7ovtKw_mOOHn52m';
         const LINK_WHATSAPP_REVENDA_SFS = 'https://chat.whatsapp.com/';
-        const CHANCE_BANNER_WPP = 0.5;
+        const CHANCE_BANNER_WPP = 1;
         const LIMITE_MESES_ANUNCIO = 3;
         const CACHE_TTL_MS = 60 * 1000;
         const CAT_CACHE_TTL_MS = 5 * 60 * 1000;
@@ -323,19 +355,8 @@
         const bannerWpp = document.getElementById('banner-wpp-revenda-sfs');
         if (bannerWpp) {
             bannerWpp.href = LINK_WHATSAPP_REVENDA_SFS;
-            const SESSION_BANNER_KEY = 'sfs_banner_wpp_show_v1';
-            let mostrarBanner = false;
-            try {
-                const salvo = sessionStorage.getItem(SESSION_BANNER_KEY);
-                if (salvo === '1' || salvo === '0') {
-                    mostrarBanner = salvo === '1';
-                } else {
-                    mostrarBanner = Math.random() < CHANCE_BANNER_WPP;
-                    sessionStorage.setItem(SESSION_BANNER_KEY, mostrarBanner ? '1' : '0');
-                }
-            } catch (_) {
-                mostrarBanner = Math.random() < CHANCE_BANNER_WPP;
-            }
+            try { sessionStorage.removeItem('sfs_banner_wpp_show_v1'); } catch (_) {}
+            const mostrarBanner = Math.random() < CHANCE_BANNER_WPP;
             bannerWpp.classList.toggle('hidden', !mostrarBanner);
             bannerWpp.classList.toggle('flex', mostrarBanner);
         }
@@ -515,6 +536,36 @@
                 localStorage.setItem(FAVORITOS_KEY, JSON.stringify([...favs]));
             } catch (_) {}
             return ativo;
+        }
+
+        function soltarCoracoesSubindo(origemEl) {
+            const rect = origemEl?.getBoundingClientRect();
+            const baseX = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
+            const baseY = rect ? rect.top + rect.height / 2 : window.innerHeight * 0.75;
+            const qtd = 7;
+
+            for (let i = 0; i < qtd; i++) {
+                const el = document.createElement('div');
+                const tamanho = 14 + Math.round(Math.random() * 12);
+                const drift = Math.round((Math.random() - 0.5) * 84);
+                const rot = Math.round((Math.random() - 0.5) * 44);
+                const dur = (0.85 + Math.random() * 0.55).toFixed(2) + 's';
+                const offsetX = (Math.random() - 0.5) * 24;
+
+                el.className = 'sfs-coracao-flutuante';
+                el.style.left = `${baseX + offsetX}px`;
+                el.style.top = `${baseY}px`;
+                el.style.width = `${tamanho}px`;
+                el.style.height = `${tamanho}px`;
+                el.style.setProperty('--drift', `${drift}px`);
+                el.style.setProperty('--rot', `${rot}deg`);
+                el.style.setProperty('--dur', dur);
+                el.style.animationDelay = `${(i * 0.055).toFixed(2)}s`;
+                el.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
+
+                document.body.appendChild(el);
+                el.addEventListener('animationend', () => el.remove(), { once: true });
+            }
         }
 
         function irParaCategoria(cat = '', sub = '') {
@@ -941,9 +992,6 @@
                 : Number(item.preco_venda ?? item.preco ?? 0);
             const precoMercado = obterPrecoMercadoCard(item);
             const mostrarRiscado = precoMercado > precoAtual && precoAtual > 0;
-            const descontoPct = mostrarRiscado
-                ? Math.round(((precoMercado - precoAtual) / precoMercado) * 100)
-                : 0;
 
             const sufixo = isAluguel
                 ? `<span class="text-xs font-normal text-slate-500 ml-0.5">/dia</span>`
@@ -954,7 +1002,6 @@
                     ${mostrarRiscado ? `
                         <div class="flex items-center gap-1.5 mb-0.5 flex-wrap">
                             <span class="text-[11px] font-medium text-slate-400">Valor de mercado <span class="line-through">${brl(precoMercado)}${isAluguel ? '/dia' : ''}</span></span>
-                            ${descontoPct >= 5 ? `<span class="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[9px] font-extrabold leading-none">-${descontoPct}%</span>` : ''}
                         </div>
                     ` : ''}
                     <div class="flex items-baseline whitespace-nowrap">
@@ -1002,17 +1049,17 @@
                 </button>
             `;
 
-            if (modoVisualizacao === 'lista' && !extraClasses.includes('shrink-0')) {
+            if (modoVisualizacao === 'lista') {
                 return `
-                    <a href="${destino}" class="card-produto group cursor-pointer select-none bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-xs flex items-stretch hover:shadow-md hover:border-slate-300">
-                        <div class="relative w-32 sm:w-44 shrink-0 bg-slate-100 overflow-hidden">
+                    <a href="${destino}" class="card-produto group cursor-pointer select-none bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-xs flex items-stretch hover:shadow-md hover:border-slate-300 ${extraClasses}">
+                        <div class="relative w-28 sm:w-32 shrink-0 bg-slate-100 overflow-hidden">
                             <img src="${foto}" alt="${titulo}" loading="lazy" decoding="async" class="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105">
                             ${renderizarBadgeTipoFoto(item)}
                             ${btnFavHtml}
                         </div>
-                        <div class="p-3.5 sm:p-4 flex flex-col flex-1 min-w-0 gap-1.5">
-                            <h3 class="text-sm sm:text-[15px] font-medium text-slate-900 line-clamp-2 leading-snug group-hover:text-emerald-700 transition-colors">${titulo}</h3>
-                            ${descricao ? `<p class="text-xs text-slate-500 line-clamp-2 leading-snug">${descricao}</p>` : ''}
+                        <div class="p-3 flex flex-col flex-1 min-w-0 gap-1">
+                            <h3 class="text-sm font-medium text-slate-900 line-clamp-2 leading-snug group-hover:text-emerald-700 transition-colors">${titulo}</h3>
+                            ${descricao ? `<p class="text-xs text-slate-500 line-clamp-1 leading-snug">${descricao}</p>` : ''}
                             <div class="flex items-center justify-between gap-2 mt-0.5">
                                 <p class="inline-flex items-center gap-1 text-xs text-slate-500 truncate">
                                     <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
@@ -1020,9 +1067,9 @@
                                 </p>
                                 ${tempoHtml}${viewsHtml}
                             </div>
-                            <div class="mt-auto pt-2 flex items-end justify-between gap-2 flex-wrap">
+                            <div class="mt-auto pt-1.5 flex items-end justify-between gap-2 flex-wrap">
                                 ${formatarPrecoCard(item)}
-                                <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-[11px] font-medium truncate max-w-[150px]">${categoriaTag}</span>
+                                <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-medium truncate max-w-[120px]">${categoriaTag}</span>
                             </div>
                         </div>
                     </a>
@@ -1145,7 +1192,7 @@
 
             gridHoje.insertAdjacentHTML(
                 'beforeend',
-                proximoLote.map((item) => renderizarCard(item, modoVisualizacao === 'grade' ? 'w-full' : '', { mostrarViews: true })).join('')
+                proximoLote.map((item) => renderizarCard(item, 'w-full', { mostrarViews: true })).join('')
             );
             renderIconsSafe();
             carregandoLoteHoje = false;
@@ -1168,34 +1215,11 @@
             observerInfinito.observe(sentinela);
         }
 
-        function ligarSliderPorId(trackId, prevId, nextId) {
-            const track = document.getElementById(trackId);
-            const prev = document.getElementById(prevId);
-            const next = document.getElementById(nextId);
-            if (!track) return;
-
-            const passo = () => Math.max(260, Math.round(track.clientWidth * 0.8));
-            prev?.addEventListener('click', () => track.scrollBy({ left: -passo(), behavior: 'smooth' }));
-            next?.addEventListener('click', () => track.scrollBy({ left: passo(), behavior: 'smooth' }));
-
-            const atualizarEstadoSlider = () => {
-                const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
-                const atual = track.scrollLeft;
-                if (prev) {
-                    const oculto = maxScroll <= 4 || atual <= 6;
-                    prev.classList.toggle('opacity-0', oculto);
-                    prev.classList.toggle('pointer-events-none', oculto);
-                }
-                if (next) {
-                    const oculto = maxScroll <= 4 || atual >= maxScroll - 6;
-                    next.classList.toggle('opacity-0', oculto);
-                    next.classList.toggle('pointer-events-none', oculto);
-                }
-            };
-
-            track.addEventListener('scroll', atualizarEstadoSlider, { passive: true });
-            window.addEventListener('resize', atualizarEstadoSlider, { passive: true });
-            requestAnimationFrame(atualizarEstadoSlider);
+        function limitePreenchimentoHorizontal(total) {
+            const largura = window.innerWidth || 1280;
+            const cols = largura >= 1280 ? 5 : largura >= 1024 ? 4 : largura >= 640 ? 3 : 2;
+            if (total < cols) return total;
+            return Math.min(total, cols * 2);
         }
 
         function renderizarGrid(itensBase) {
@@ -1219,8 +1243,8 @@
 
             const ordenados = ordenarItens(itens);
             const containerClasses = modoVisualizacao === 'lista'
-                ? 'flex flex-col gap-3'
-                : 'grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,245px)] lg:grid-cols-[repeat(auto-fill,265px)] xl:grid-cols-[repeat(auto-fill,280px)] gap-3.5 sm:gap-5 items-stretch';
+                ? 'grid grid-cols-1 lg:grid-cols-4 gap-3.5 items-stretch'
+                : 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5 sm:gap-5 items-stretch';
 
             if (modoFiltrado) {
                 container.innerHTML = `
@@ -1235,7 +1259,7 @@
                             </div>
                             ${renderizarControlesTopo(ordenados.length)}
                         </div>
-                        <div class="${containerClasses}">${ordenados.map((item) => renderizarCard(item, modoVisualizacao === 'grade' ? 'w-full' : '', { mostrarViews: ordenacaoAtiva === 'mais-vistos' })).join('')}</div>
+                        <div class="${containerClasses}">${ordenados.map((item) => renderizarCard(item, 'w-full', { mostrarViews: ordenacaoAtiva === 'mais-vistos' })).join('')}</div>
                     </section>
                 `;
                 document.getElementById('btn-voltar-inicio')?.addEventListener('click', voltarAoIndexPuro);
@@ -1244,10 +1268,10 @@
                 return;
             }
 
-            // 1) Anúncios novos (sem repetir nas seções abaixo)
+            // 1) Novo Por Aqui (grade limitada para preencher horizontalmente, sem slider)
             const usadosIds = new Set();
             const novosOrdenados = [...itens].sort((a, b) => getTimestampTopo(b) - getTimestampTopo(a));
-            const limiteNovos = Math.min(8, novosOrdenados.length);
+            const limiteNovos = limitePreenchimentoHorizontal(novosOrdenados.length);
             const secaoNovos = novosOrdenados.slice(0, limiteNovos);
             secaoNovos.forEach((item) => usadosIds.add(String(item.id)));
 
@@ -1255,7 +1279,8 @@
             const candidatosBaratos = itens
                 .filter((item) => !usadosIds.has(String(item.id)) && getDescontoPct(item) > 0)
                 .sort((a, b) => getDescontoPct(b) - getDescontoPct(a));
-            const secaoBaratos = candidatosBaratos.slice(0, 10);
+            const limiteBaratos = limitePreenchimentoHorizontal(candidatosBaratos.length);
+            const secaoBaratos = candidatosBaratos.slice(0, limiteBaratos);
             secaoBaratos.forEach((item) => usadosIds.add(String(item.id)));
 
             // 3) Mais vistos hoje (apenas os restantes, com olhinho)
@@ -1266,40 +1291,22 @@
             const inicialHoje = itensHojeOrdenados.slice(0, LOTE_INFINITO_HOJE);
             renderizadosHojeCount = inicialHoje.length;
 
-            const cardSliderClasses = 'shrink-0 w-[46vw] sm:w-[245px] lg:w-[265px] xl:w-[280px] snap-start';
-
             container.innerHTML = `
                 <section class="space-y-3">
                     <div class="flex items-end justify-between gap-3 flex-wrap">
-                        <h2 class="text-lg sm:text-xl font-semibold text-slate-900 tracking-tight">Anúncios novos</h2>
+                        <h2 class="text-lg sm:text-xl font-semibold text-slate-900 tracking-tight">Novo Por Aqui</h2>
                         ${renderizarControlesTopo(ordenados.length)}
                     </div>
-                    <div class="relative group/slider">
-                        <button type="button" id="slider-novos-prev" aria-label="Anterior" class="hidden sm:flex items-center justify-center w-10 h-10 rounded-full bg-white/95 border border-slate-200 shadow-lg text-slate-800 hover:bg-white hover:scale-105 active:scale-95 transition-all duration-200 absolute left-2 top-1/2 -translate-y-1/2 z-10 opacity-0 group-hover/slider:opacity-100">
-                            <i data-lucide="chevron-left" class="w-5 h-5"></i>
-                        </button>
-                        <div id="slider-novos" class="no-scrollbar flex items-stretch gap-3.5 sm:gap-5 overflow-x-auto pb-1 snap-x snap-mandatory scroll-smooth">
-                            ${secaoNovos.map((item) => renderizarCard(item, cardSliderClasses, { mostrarTempo: true })).join('')}
-                        </div>
-                        <button type="button" id="slider-novos-next" aria-label="Próximo" class="hidden sm:flex items-center justify-center w-10 h-10 rounded-full bg-white/95 border border-slate-200 shadow-lg text-slate-800 hover:bg-white hover:scale-105 active:scale-95 transition-all duration-200 absolute right-2 top-1/2 -translate-y-1/2 z-10">
-                            <i data-lucide="chevron-right" class="w-5 h-5"></i>
-                        </button>
+                    <div class="${containerClasses}">
+                        ${secaoNovos.map((item) => renderizarCard(item, 'w-full', { mostrarTempo: true })).join('')}
                     </div>
                 </section>
 
                 ${secaoBaratos.length ? `
                     <section class="space-y-3">
                         <h2 class="text-lg sm:text-xl font-semibold text-slate-900 tracking-tight">Mais baratos</h2>
-                        <div class="relative group/slider-baratos">
-                            <button type="button" id="slider-baratos-prev" aria-label="Anterior" class="hidden sm:flex items-center justify-center w-10 h-10 rounded-full bg-white/95 border border-slate-200 shadow-lg text-slate-800 hover:bg-white hover:scale-105 active:scale-95 transition-all duration-200 absolute left-2 top-1/2 -translate-y-1/2 z-10 opacity-0 group-hover/slider-baratos:opacity-100">
-                                <i data-lucide="chevron-left" class="w-5 h-5"></i>
-                            </button>
-                            <div id="slider-baratos" class="no-scrollbar flex items-stretch gap-3.5 sm:gap-5 overflow-x-auto pb-1 snap-x snap-mandatory scroll-smooth">
-                                ${secaoBaratos.map((item) => renderizarCard(item, cardSliderClasses)).join('')}
-                            </div>
-                            <button type="button" id="slider-baratos-next" aria-label="Próximo" class="hidden sm:flex items-center justify-center w-10 h-10 rounded-full bg-white/95 border border-slate-200 shadow-lg text-slate-800 hover:bg-white hover:scale-105 active:scale-95 transition-all duration-200 absolute right-2 top-1/2 -translate-y-1/2 z-10">
-                                <i data-lucide="chevron-right" class="w-5 h-5"></i>
-                            </button>
+                        <div class="${containerClasses}">
+                            ${secaoBaratos.map((item) => renderizarCard(item, 'w-full')).join('')}
                         </div>
                     </section>
                 ` : ''}
@@ -1308,7 +1315,7 @@
                     <section class="space-y-3">
                         <h2 class="text-lg sm:text-xl font-semibold text-slate-900 tracking-tight">Mais vistos hoje</h2>
                         <div id="grid-vistos-hoje" class="${containerClasses}">
-                            ${inicialHoje.map((item) => renderizarCard(item, modoVisualizacao === 'grade' ? 'w-full' : '', { mostrarViews: true })).join('')}
+                            ${inicialHoje.map((item) => renderizarCard(item, 'w-full', { mostrarViews: true })).join('')}
                         </div>
                         ${renderizadosHojeCount < itensHojeOrdenados.length ? `
                             <div id="sentinela-hoje" class="py-6 flex items-center justify-center gap-2.5">
@@ -1321,15 +1328,11 @@
             `;
 
             ligarControlesTopo();
-            ligarSliderPorId('slider-novos', 'slider-novos-prev', 'slider-novos-next');
-            if (secaoBaratos.length) {
-                ligarSliderPorId('slider-baratos', 'slider-baratos-prev', 'slider-baratos-next');
-            }
             iniciarObserverInfinito();
             renderIconsSafe();
         }
 
-        // Delegação de clique para favoritar sem abrir o card
+        // Delegação de clique para favoritar sem abrir o card + corações subindo
         document.getElementById('conteudo-principal')?.addEventListener('click', (e) => {
             const btnFav = e.target.closest('.btn-fav');
             if (!btnFav) return;
@@ -1341,6 +1344,7 @@
             document.querySelectorAll(`.btn-fav[data-fav-id="${CSS.escape(id)}"]`).forEach((b) => {
                 b.classList.toggle('ativo', ativo);
             });
+            if (ativo) soltarCoracoesSubindo(btnFav);
         });
 
         function ligarBuscaHeader() {
