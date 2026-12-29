@@ -401,6 +401,45 @@
             let jaEnviouMensagem = false;
             let forcarFormularioContato = false;
 
+            function obterDeviceId() {
+                const KEY = 'sfs_device_id';
+                try {
+                    let id = localStorage.getItem(KEY);
+                    if (!id) {
+                        id = (crypto?.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`);
+                        localStorage.setItem(KEY, id);
+                    }
+                    return id;
+                } catch (_) {
+                    return `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+                }
+            }
+
+            async function contarVisualizacao(anuncioId) {
+                if (!sb || !anuncioId) return;
+                const deviceId = obterDeviceId();
+                const flagLocal = `sfs_visto_${anuncioId}`;
+
+                try {
+                    if (localStorage.getItem(flagLocal)) return;
+                } catch (_) {}
+
+                const { data, error } = await sb.rpc('registrar_view_anuncio', {
+                    p_anuncio_id: anuncioId,
+                    p_device_id: deviceId
+                });
+
+                if (!error) {
+                    try { localStorage.setItem(flagLocal, '1'); } catch (_) {}
+                    const elViews = document.getElementById('anuncio-views');
+                    if (elViews && data !== null && data !== undefined) {
+                        const total = Number(data);
+                        elViews.textContent = Number.isFinite(total) ? total : elViews.textContent;
+                        if (p) p.visualizacoes = total;
+                    }
+                }
+            }
+
             async function atualizarSessaoAtual() {
                 if (!sb) return null;
                 try {
@@ -827,6 +866,7 @@
                     categoria: row.categoria || 'Outros',
                     bairro,
                     publicado: idade.texto,
+                    visualizacoes: Number(row.visualizacoes ?? row.visualizacoes_count ?? 0),
                     tempo_uso: row.tempo_uso || '',
                     criterio: row.criterio || 'Quem puder retirar primeiro em SFS',
                     janela_retirada: row.janela_retirada || '',
@@ -940,6 +980,10 @@
                 forcarFormularioContato = false;
                 jaEnviouMensagem = await verificarMensagemExistente(p.id);
                 renderizarPagina();
+
+                if (!usuarioAtual?.id || usuarioAtual.id !== p.user_id) {
+                    contarVisualizacao(p.id);
+                }
             }
 
             function ativosDoTipo(tipo, lista) {
@@ -983,7 +1027,13 @@
                         </div>
                         <div class="p-3 space-y-1">
                             <h3 class="text-xs font-bold text-slate-800 line-clamp-1 group-hover:text-emerald-700">${item.nome}</h3>
-                            <p class="text-xs font-extrabold text-emerald-700 leading-none">${formatarPrecoPrincipal(item)}</p>
+                            <div class="flex items-center justify-between gap-1 pt-0.5">
+                                <p class="text-xs font-extrabold text-emerald-700 leading-none">${formatarPrecoPrincipal(item)}</p>
+                                <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500">
+                                    <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                                    ${Number(item.visualizacoes || 0)}
+                                </span>
+                            </div>
                         </div>
                     </a>
                 `).join('');
@@ -1431,7 +1481,13 @@
                                 <h3 class="text-sm font-bold text-slate-800 line-clamp-2 leading-snug group-hover:text-emerald-700 transition-colors">${item.nome}</h3>
                                 <p class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400"><i data-lucide="map-pin" class="w-3 h-3 text-emerald-600"></i>${item.bairro}</p>
                             </div>
-                            <p class="text-sm font-extrabold text-emerald-700 leading-none pt-1">${formatarPrecoPrincipal(item)}</p>
+                            <div class="flex items-center justify-between gap-2 pt-1">
+                                <p class="text-sm font-extrabold text-emerald-700 leading-none">${formatarPrecoPrincipal(item)}</p>
+                                <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500">
+                                    <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                                    ${Number(item.visualizacoes || 0)}
+                                </span>
+                            </div>
                         </div>
                     </a>
                 `;
@@ -1520,7 +1576,6 @@
                     }
                 });
 
-                // Envio: WhatsApp se o vendedor permitir; senão, rascunho em sessionStorage + chat no app
                 document.getElementById('btn-enviar-contato')?.addEventListener('click', async () => {
                     const campo = document.getElementById('campo-msg-contato');
                     const texto = (campo?.value || '').trim() || cfg.msgPadrao(p, formatarPrecoPrincipal(p), obterPlanoAtivo(p));
@@ -1591,6 +1646,10 @@
                                 <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-500">
                                     <span class="inline-flex items-center gap-1">
                                         <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400"></i>${p.publicado}
+                                    </span>
+                                    <span class="inline-flex items-center gap-1 font-semibold text-slate-500">
+                                        <i data-lucide="eye" class="w-3.5 h-3.5 text-slate-400"></i>
+                                        <span id="anuncio-views">${Number(p.visualizacoes || 0)}</span>
                                     </span>
                                     ${p.tempo_uso ? `<span class="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200/70 px-2 py-0.5 rounded-full"><i data-lucide="calendar-clock" class="w-3 h-3"></i>${p.tempo_uso}</span>` : ''}
                                 </div>
