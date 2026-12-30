@@ -60,9 +60,9 @@
                 class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-700 hover:text-emerald-700 bg-white border border-slate-200/80 px-3.5 py-2 rounded-xl shadow-2xs transition active:scale-95"
             >
                 <i data-lucide="arrow-left" class="w-4 h-4"></i>
-                Voltar ao anúncio
+                <span id="texto-btn-voltar">Voltar ao anúncio</span>
             </a>
-            <span class="inline-flex items-center gap-1.5 text-[11px] font-bold text-teal-800 bg-teal-50 border border-teal-200/80 px-3 py-1 rounded-full">
+            <span id="badge-modo" class="inline-flex items-center gap-1.5 text-[11px] font-bold text-teal-800 bg-teal-50 border border-teal-200/80 px-3 py-1 rounded-full">
                 <i data-lucide="calendar-check-2" class="w-3.5 h-3.5"></i>
                 Agenda de locação
             </span>
@@ -74,7 +74,7 @@
             <section class="bg-white rounded-3xl border border-slate-200/75 shadow-[0_12px_36px_-18px_rgba(15,23,42,0.14)] p-4 sm:p-6 space-y-5">
                 <div class="flex items-center justify-between gap-2">
                     <div>
-                        <h1 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">Escolha as datas</h1>
+                        <h1 id="titulo-pagina" class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">Escolha as datas</h1>
                         <p id="subtitulo-plano" class="text-xs text-slate-500">Carregando informações do anúncio...</p>
                     </div>
                     <div class="flex items-center gap-1.5">
@@ -97,8 +97,8 @@
                     </div>
                 </div>
 
-                <!-- Seletor de plano -->
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <!-- Seletor de plano (apenas modo comprador) -->
+                <div id="seletor-planos" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     <button type="button" data-plano="diaria" class="btn-plano rounded-xl border px-3 py-2 text-left transition active:scale-95">
                         <span class="block text-[11px] font-bold">1 dia</span>
                         <span id="preco-diaria" class="block text-xs sm:text-sm font-extrabold text-emerald-700">—</span>
@@ -115,6 +115,12 @@
                         <span class="block text-[11px] font-bold">Mensal</span>
                         <span id="preco-mensal" class="block text-xs sm:text-sm font-extrabold text-emerald-700">—</span>
                     </button>
+                </div>
+
+                <!-- Aviso do modo dono -->
+                <div id="banner-dono" class="hidden rounded-2xl border border-teal-200 bg-teal-50/80 px-3.5 py-2.5 flex items-start gap-2.5 text-xs font-semibold text-teal-900">
+                    <i data-lucide="shield-check" class="w-4 h-4 text-teal-700 shrink-0 mt-0.5"></i>
+                    <span>Clique em um dia <strong>livre</strong> para marcar como indisponível, ou em um dia <strong>bloqueado</strong> para liberar novamente.</span>
                 </div>
 
                 <!-- Aviso de conflito / regra -->
@@ -146,14 +152,14 @@
                 </div>
 
                 <!-- Legenda -->
-                <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-4 text-[11px] font-semibold text-slate-500">
+                <div id="legenda-calendario" class="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-4 text-[11px] font-semibold text-slate-500">
                     <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-md bg-emerald-600"></span>Selecionado</span>
                     <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-md bg-rose-100 border border-rose-300"></span>Indisponível</span>
                     <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-md bg-slate-100 border border-slate-200"></span>Passado</span>
                 </div>
             </section>
 
-            <!-- Resumo da solicitação -->
+            <!-- Coluna lateral -->
             <aside class="bg-white rounded-3xl border border-slate-200/75 shadow-[0_12px_36px_-18px_rgba(15,23,42,0.14)] p-4 sm:p-5 space-y-4">
                 <div class="flex items-center gap-3 pb-3.5 border-b border-slate-100">
                     <div id="resumo-foto" class="w-14 h-14 rounded-2xl bg-slate-100 border border-slate-200/70 overflow-hidden shrink-0 flex items-center justify-center text-emerald-700">
@@ -165,56 +171,74 @@
                     </div>
                 </div>
 
-                <div class="space-y-2 text-xs">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="text-slate-500 font-medium">Tipo de locação</span>
-                        <span id="resumo-plano" class="font-extrabold text-slate-900">—</span>
+                <!-- Painel do COMPRADOR -->
+                <div id="painel-comprador" class="space-y-4">
+                    <div class="space-y-2 text-xs">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-slate-500 font-medium">Tipo de locação</span>
+                            <span id="resumo-plano" class="font-extrabold text-slate-900">—</span>
+                        </div>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-slate-500 font-medium">Dias selecionados</span>
+                            <span id="resumo-qtd-dias" class="font-extrabold text-slate-900">0</span>
+                        </div>
+                        <div class="pt-2 border-t border-slate-100 space-y-1.5">
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Datas</p>
+                            <div id="resumo-lista-dias" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
+                                <span class="text-xs text-slate-400">Nenhum dia selecionado</span>
+                            </div>
+                        </div>
                     </div>
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="text-slate-500 font-medium">Dias selecionados</span>
-                        <span id="resumo-qtd-dias" class="font-extrabold text-slate-900">0</span>
+
+                    <!-- Retirada ou entrega -->
+                    <div id="bloco-logistica" class="space-y-2 pt-2 border-t border-slate-100">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Retirada / entrega</p>
+                        <div id="conteudo-logistica" class="text-xs text-slate-500">Carregando...</div>
                     </div>
-                    <div class="pt-2 border-t border-slate-100 space-y-1.5">
-                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Datas</p>
-                        <div id="resumo-lista-dias" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
-                            <span class="text-xs text-slate-400">Nenhum dia selecionado</span>
+
+                    <div class="space-y-1.5 pt-2 border-t border-slate-100">
+                        <label for="campo-msg-reserva" class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Mensagem para o anunciante</label>
+                        <textarea
+                            id="campo-msg-reserva"
+                            rows="3"
+                            placeholder="Ex: Preciso para retirada pela manhã..."
+                            class="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2 text-xs text-slate-700 focus:outline-none focus:bg-white focus:border-emerald-500 resize-none"
+                        ></textarea>
+                    </div>
+
+                    <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-500">Valor estimado</span>
+                        <span id="resumo-valor" class="text-lg font-extrabold text-emerald-700">R$ 0,00</span>
+                    </div>
+
+                    <button
+                        type="button"
+                        id="btn-confirmar-reserva"
+                        disabled
+                        class="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-400 text-white text-sm font-extrabold flex items-center justify-center gap-2 shadow-sm transition active:scale-[0.98]"
+                    >
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                        Confirmar dias e enviar
+                    </button>
+                    <p class="text-[11px] text-center text-slate-400 leading-relaxed">
+                        Fazer orçamento não bloqueia a data. O dia só fica indisponível após confirmação.
+                    </p>
+                </div>
+
+                <!-- Painel do DONO -->
+                <div id="painel-dono" class="hidden space-y-4">
+                    <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-3 text-xs text-slate-600 space-y-1">
+                        <p class="font-extrabold text-slate-900">Gerenciar dias ocupados</p>
+                        <p>As datas marcadas em vermelho ficam bloqueadas automaticamente para novos clientes.</p>
+                    </div>
+
+                    <div class="space-y-2">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Reservas e bloqueios ativos</p>
+                        <div id="lista-reservas-dono" class="space-y-2 max-h-80 overflow-y-auto pr-0.5">
+                            <p class="text-xs text-slate-400">Nenhum dia bloqueado ou pendente.</p>
                         </div>
                     </div>
                 </div>
-
-                <!-- Retirada ou entrega -->
-                <div id="bloco-logistica" class="space-y-2 pt-2 border-t border-slate-100">
-                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Retirada / entrega</p>
-                    <div id="conteudo-logistica" class="text-xs text-slate-500">Carregando...</div>
-                </div>
-
-                <div class="space-y-1.5 pt-2 border-t border-slate-100">
-                    <label for="campo-msg-reserva" class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Mensagem para o anunciante</label>
-                    <textarea
-                        id="campo-msg-reserva"
-                        rows="3"
-                        placeholder="Ex: Preciso para retirada pela manhã..."
-                        class="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2 text-xs text-slate-700 focus:outline-none focus:bg-white focus:border-emerald-500 resize-none"
-                    ></textarea>
-                </div>
-
-                <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
-                    <span class="text-xs font-bold text-slate-500">Valor estimado</span>
-                    <span id="resumo-valor" class="text-lg font-extrabold text-emerald-700">R$ 0,00</span>
-                </div>
-
-                <button
-                    type="button"
-                    id="btn-confirmar-reserva"
-                    disabled
-                    class="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-400 text-white text-sm font-extrabold flex items-center justify-center gap-2 shadow-sm transition active:scale-[0.98]"
-                >
-                    <i data-lucide="send" class="w-4 h-4"></i>
-                    Confirmar dias e enviar
-                </button>
-                <p class="text-[11px] text-center text-slate-400 leading-relaxed">
-                    Os dias escolhidos ficam registrados na conversa para você e o anunciante.
-                </p>
             </aside>
         </main>
     </div>
@@ -236,6 +260,7 @@
         const anuncioId = (params.get('id') || '').trim();
         const planoParam = (params.get('plano') || 'diaria').trim();
         const reqParam = (params.get('req') || '').trim();
+        const pediuModoDono = (params.get('modo') || '').trim().toLowerCase() === 'dono';
 
         const hoje = new Date();
         hoje.setHours(0, 0, 0, 0);
@@ -244,6 +269,9 @@
         let usuarioAtual = null;
         let anuncio = null;
         let requestSalvo = null;
+        let modoDonoAtivo = false;
+        let processandoDia = false;
+
         let opcoesPlano = {
             diaria: { key: 'diaria', label: '1 dia', valor: 0 },
             fds: { key: 'fds', label: 'Final de semana', valor: 0 },
@@ -251,10 +279,12 @@
             mensal: { key: 'mensal', label: 'Mensal (mês todo)', valor: 0 }
         };
         let planoAtivo = 'diaria';
-        let diasOcupados = new Set();
+        let reservasLista = [];
+        let diasOcupados = new Set();        // APENAS status === 'confirmada'
+        let mapaBloqueioManual = new Map();  // iso -> reserva_id (quando bloqueado pelo dono)
         let diasSelecionados = [];
-        let logisticaDisponivel = 'retirada'; // 'retirada' | 'entrega' | 'ambos'
-        let logisticaEscolhida = 'retirada';  // 'retirada' | 'entrega'
+        let logisticaDisponivel = 'retirada';
+        let logisticaEscolhida = 'retirada';
 
         const brl = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
@@ -307,12 +337,161 @@
             return null;
         }
 
+        function configurarInterfacePorModo() {
+            document.getElementById('seletor-planos').classList.toggle('hidden', modoDonoAtivo);
+            document.getElementById('btn-limpar-dias').classList.toggle('hidden', modoDonoAtivo);
+            document.getElementById('painel-comprador').classList.toggle('hidden', modoDonoAtivo);
+            document.getElementById('banner-dono').classList.toggle('hidden', !modoDonoAtivo);
+            document.getElementById('painel-dono').classList.toggle('hidden', !modoDonoAtivo);
+
+            const badge = document.getElementById('badge-modo');
+            const titulo = document.getElementById('titulo-pagina');
+            const subtitulo = document.getElementById('subtitulo-plano');
+            const legenda = document.getElementById('legenda-calendario');
+            const btnVoltar = document.getElementById('btn-voltar-anuncio');
+            const textoVoltar = document.getElementById('texto-btn-voltar');
+
+            if (modoDonoAtivo) {
+                btnVoltar.href = '/meus-anuncios.html';
+                textoVoltar.textContent = 'Meus anúncios';
+                badge.innerHTML = `<i data-lucide="settings-2" class="w-3.5 h-3.5"></i> Modo dono`;
+                titulo.textContent = 'Gerenciar disponibilidade';
+                subtitulo.textContent = 'Clique nos dias para bloquear ou liberar datas deste item';
+                legenda.innerHTML = `
+                    <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-md bg-rose-100 border border-rose-300"></span>Indisponível (clique para liberar)</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-md bg-white border border-slate-200"></span>Livre (clique para bloquear)</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-md bg-slate-100 border border-slate-200"></span>Passado</span>
+                `;
+            } else {
+                if (anuncioId) btnVoltar.href = `/anuncio.html?id=${encodeURIComponent(anuncioId)}`;
+                textoVoltar.textContent = 'Voltar ao anúncio';
+            }
+            renderIcons();
+        }
+
+        function renderizarListaDono() {
+            const box = document.getElementById('lista-reservas-dono');
+            if (!box) return;
+
+            if (!reservasLista.length) {
+                box.innerHTML = '<p class="text-xs text-slate-400">Nenhum dia bloqueado ou pendente.</p>';
+                return;
+            }
+
+            box.innerHTML = reservasLista.map((r) => {
+                const ehManual = String(r.comprador_id) === String(r.vendedor_id);
+                const diasTxt = Array.isArray(r.dias) && r.dias.length
+                    ? r.dias.slice(0, 4).map(formatarDataCurta).join(', ') + (r.dias.length > 4 ? ` +${r.dias.length - 4}` : '')
+                    : '—';
+                const statusBadge = r.status === 'confirmada'
+                    ? (ehManual ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200')
+                    : 'bg-amber-50 text-amber-800 border-amber-200';
+                const statusLabel = r.status === 'confirmada'
+                    ? (ehManual ? 'Bloqueado' : 'Confirmada')
+                    : 'Pendente';
+
+                return `
+                    <div class="rounded-2xl border border-slate-200/80 bg-white p-3 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full border ${statusBadge}">${statusLabel}</span>
+                            <span class="text-[11px] font-bold text-slate-500">${ehManual ? 'Manual' : (r.plano_label || 'Locação')}</span>
+                        </div>
+                        <p class="text-xs font-extrabold text-slate-800">${diasTxt}</p>
+                        <div class="flex items-center gap-1.5">
+                            ${r.status === 'pendente' ? `
+                                <button type="button" data-acao="confirmar" data-id="${r.id}" class="btn-res-dono flex-1 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold transition">
+                                    Confirmar
+                                </button>
+                            ` : ''}
+                            <button type="button" data-acao="cancelar" data-id="${r.id}" class="btn-res-dono flex-1 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-extrabold transition">
+                                ${ehManual ? 'Liberar dia' : 'Cancelar'}
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            box.querySelectorAll('.btn-res-dono').forEach((btn) => {
+                btn.addEventListener('click', () => atualizarStatusReserva(btn.dataset.id, btn.dataset.acao));
+            });
+        }
+
+        async function atualizarStatusReserva(reservaId, acao) {
+            if (!sb || !reservaId) return;
+            const novoStatus = acao === 'confirmar' ? 'confirmada' : 'cancelada';
+            const { error } = await sb
+                .from('reservas_anuncios')
+                .update({ status: novoStatus, updated_at: new Date().toISOString() })
+                .eq('id', reservaId);
+
+            if (error) {
+                toast('Erro ao atualizar reserva.');
+                return;
+            }
+            toast(novoStatus === 'confirmada' ? 'Reserva confirmada e datas bloqueadas!' : 'Datas liberadas!');
+            await carregarDatasOcupadas();
+            renderizarCalendario();
+        }
+
+        async function alternarBloqueioDono(iso) {
+            if (!sb || !usuarioAtual || !anuncioId || processandoDia) return;
+            processandoDia = true;
+
+            try {
+                // Se já está bloqueado manualmente pelo dono -> libera
+                if (mapaBloqueioManual.has(iso)) {
+                    const reservaId = mapaBloqueioManual.get(iso);
+                    const { error } = await sb
+                        .from('reservas_anuncios')
+                        .update({ status: 'cancelada', updated_at: new Date().toISOString() })
+                        .eq('id', reservaId);
+
+                    if (error) {
+                        toast('Erro ao liberar o dia.');
+                    } else {
+                        toast(`Dia ${formatarDataCurta(iso)} liberado.`);
+                        await carregarDatasOcupadas();
+                        renderizarCalendario();
+                    }
+                    return;
+                }
+
+                // Se já está ocupado por reserva confirmada de cliente
+                if (diasOcupados.has(iso)) {
+                    toast('Este dia pertence a uma reserva confirmada. Cancele na lista ao lado.');
+                    return;
+                }
+
+                // Bloqueia o dia manualmente
+                const { error } = await sb.from('reservas_anuncios').insert({
+                    anuncio_id: anuncioId,
+                    vendedor_id: usuarioAtual.id,
+                    comprador_id: usuarioAtual.id,
+                    plano_key: 'manual',
+                    plano_label: 'Bloqueado pelo dono',
+                    valor_total: 0,
+                    dias: [iso],
+                    status: 'confirmada'
+                });
+
+                if (error) {
+                    toast('Erro ao bloquear o dia.');
+                } else {
+                    toast(`Dia ${formatarDataCurta(iso)} marcado como indisponível.`);
+                    await carregarDatasOcupadas();
+                    renderizarCalendario();
+                }
+            } finally {
+                processandoDia = false;
+            }
+        }
+
         function renderizarLogistica() {
             const container = document.getElementById('conteudo-logistica');
             if (!container) return;
 
-            const temRetirada = anuncio ? anuncio.retirada !== false : true;
-            const temEntrega = anuncio ? Boolean(anuncio.entrega) : false;
+            const temRetirada = anuncio ? (anuncio.retirada !== false && anuncio.retirada_local !== false) : true;
+            const temEntrega = anuncio ? Boolean(anuncio.entrega || anuncio.entrega_sfs) : false;
 
             if (temRetirada && temEntrega) {
                 logisticaDisponivel = 'ambos';
@@ -465,8 +644,8 @@
                 diasSelecionados = [];
                 renderizarCalendario();
                 atualizarResumo();
-                mostrarAlertaConflito(`Indisponível: já existe locação de outra pessoa nas datas ${datasConflito}${extra}. Escolha outro período.`);
-                toast('Há conflito com outra locação neste período.');
+                mostrarAlertaConflito(`Indisponível: já existe locação confirmada nas datas ${datasConflito}${extra}. Escolha outro período.`);
+                toast('Há conflito com uma data indisponível neste período.');
                 return;
             }
 
@@ -496,18 +675,26 @@
                 const iso = toIsoDate(dt);
                 const passado = dt < hoje;
                 const ocupado = diasOcupados.has(iso);
-                const selecionado = diasSelecionados.includes(iso);
+                const selecionado = !modoDonoAtivo && diasSelecionados.includes(iso);
 
                 let cls = 'bg-white border-slate-200 text-slate-800 hover:border-emerald-400 hover:bg-emerald-50/50';
-                if (passado) cls = 'bg-slate-50 border-slate-100 text-slate-300 cursor-not-allowed';
-                else if (ocupado) cls = 'bg-rose-50 border-rose-200 text-rose-400 line-through cursor-not-allowed';
-                else if (selecionado) cls = 'bg-emerald-600 border-emerald-600 text-white font-extrabold shadow-sm';
+                if (passado) {
+                    cls = 'bg-slate-50 border-slate-100 text-slate-300 cursor-not-allowed';
+                } else if (ocupado) {
+                    cls = modoDonoAtivo
+                        ? 'bg-rose-100 border-rose-300 text-rose-700 hover:bg-rose-200 font-extrabold'
+                        : 'bg-rose-50 border-rose-200 text-rose-400 line-through cursor-not-allowed';
+                } else if (selecionado) {
+                    cls = 'bg-emerald-600 border-emerald-600 text-white font-extrabold shadow-sm';
+                }
+
+                const desabilitado = passado || (!modoDonoAtivo && ocupado);
 
                 celulas.push(`
                     <button
                         type="button"
                         data-iso="${iso}"
-                        ${passado || ocupado ? 'disabled' : ''}
+                        ${desabilitado ? 'disabled' : ''}
                         class="dia-btn h-11 sm:h-12 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center ${cls}"
                     >
                         ${dia}
@@ -517,7 +704,10 @@
 
             grid.innerHTML = celulas.join('');
             grid.querySelectorAll('.dia-btn:not(:disabled)').forEach((btn) => {
-                btn.addEventListener('click', () => selecionarAPartirDe(btn.dataset.iso));
+                btn.addEventListener('click', () => {
+                    if (modoDonoAtivo) alternarBloqueioDono(btn.dataset.iso);
+                    else selecionarAPartirDe(btn.dataset.iso);
+                });
             });
         }
 
@@ -526,17 +716,29 @@
             try {
                 const { data, error } = await sb
                     .from('reservas_anuncios')
-                    .select('dias, status')
+                    .select('*')
                     .eq('anuncio_id', anuncioId)
-                    .in('status', ['pendente', 'confirmada']);
+                    .in('status', ['pendente', 'confirmada'])
+                    .order('created_at', { ascending: false });
 
                 if (!error && Array.isArray(data)) {
+                    reservasLista = data;
                     diasOcupados = new Set();
+                    mapaBloqueioManual = new Map();
+
                     data.forEach((row) => {
-                        if (Array.isArray(row.dias)) {
-                            row.dias.forEach((d) => diasOcupados.add(String(d)));
+                        // SÓ bloqueia no calendário quando estiver CONFIRMADA (manual do dono ou confirmada no chat/painel)
+                        if (row.status === 'confirmada' && Array.isArray(row.dias)) {
+                            const ehManual = String(row.comprador_id) === String(row.vendedor_id);
+                            row.dias.forEach((d) => {
+                                const iso = String(d);
+                                diasOcupados.add(iso);
+                                if (ehManual) mapaBloqueioManual.set(iso, row.id);
+                            });
                         }
                     });
+
+                    if (modoDonoAtivo) renderizarListaDono();
                 }
             } catch (_) {}
         }
@@ -595,6 +797,7 @@
                         plano_label: plano.label,
                         valor_total: Number(plano.valor || 0),
                         dias: diasSelecionados,
+                        logistica: logisticaEscolhida,
                         status: 'pendente'
                     });
                 } catch (_) {}
@@ -650,10 +853,6 @@
             if (opcoesPlano[planoParam]) planoAtivo = planoParam;
             else if (requestSalvo?.tipo_locacao && opcoesPlano[requestSalvo.tipo_locacao]) planoAtivo = requestSalvo.tipo_locacao;
 
-            if (anuncioId) {
-                document.getElementById('btn-voltar-anuncio').href = `/anuncio.html?id=${encodeURIComponent(anuncioId)}`;
-            }
-
             if (sb) {
                 try {
                     const { data: { session } } = await sb.auth.getSession();
@@ -667,6 +866,16 @@
                     } catch (_) {}
                 }
             }
+
+            // Só ativa modo dono se vier ?modo=dono e o usuário logado for realmente o dono do anúncio
+            modoDonoAtivo = Boolean(
+                pediuModoDono &&
+                usuarioAtual?.id &&
+                anuncio?.user_id &&
+                String(usuarioAtual.id) === String(anuncio.user_id)
+            );
+
+            configurarInterfacePorModo();
 
             const pAlug = anuncio?.precos_aluguel || {};
             const diaria = Number(pAlug.diaria ?? pAlug.dia ?? anuncio?.preco_diaria ?? anuncio?.preco_venda ?? requestSalvo?.valor_plano ?? 0);
@@ -683,10 +892,12 @@
             const bairro = anuncio?.bairro || requestSalvo?.bairro || 'São Francisco do Sul';
             const foto = Array.isArray(anuncio?.fotos) && anuncio.fotos.length ? anuncio.fotos[0] : '';
 
-            document.title = `Disponibilidade — ${nome}`;
+            document.title = `${modoDonoAtivo ? 'Gerenciar agenda' : 'Disponibilidade'} — ${nome}`;
             document.getElementById('resumo-nome').textContent = nome;
             document.getElementById('resumo-bairro').textContent = bairro;
-            document.getElementById('subtitulo-plano').textContent = `Selecione a data inicial para "${nome}"`;
+            if (!modoDonoAtivo) {
+                document.getElementById('subtitulo-plano').textContent = `Selecione a data inicial para "${nome}"`;
+            }
 
             if (foto) {
                 document.getElementById('resumo-foto').innerHTML = `<img src="${foto}" alt="${nome}" class="w-full h-full object-cover">`;
@@ -696,10 +907,14 @@
                 document.getElementById('campo-msg-reserva').value = requestSalvo.mensagem_comprador;
             }
 
-            renderizarLogistica();
             await carregarDatasOcupadas();
-            atualizarBotoesPlano();
-            atualizarResumo();
+
+            if (!modoDonoAtivo) {
+                renderizarLogistica();
+                atualizarBotoesPlano();
+                atualizarResumo();
+            }
+
             renderizarCalendario();
             renderIcons();
         })();
