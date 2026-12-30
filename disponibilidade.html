@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Disponibilidade — Achados SFS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .dia-btn {
+            transition: transform 0.14s ease, background-color 0.16s ease, border-color 0.16s ease;
+        }
+        .dia-btn:not(:disabled):active {
+            transform: scale(0.94);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-[#f6f9f8] text-slate-800 antialiased flex flex-col">
+
+    <!-- Header compartilhado -->
+    <div id="header-slot" class="min-h-[65px] bg-white border-b border-slate-200/70"></div>
+    <script>
+        (async () => {
+            if (window.__sfsHeaderMontado) return;
+            window.__sfsHeaderMontado = true;
+            const slot = document.getElementById('header-slot');
+            if (!slot) return;
+            try {
+                const res = await fetch('/header.html', { cache: 'no-cache' });
+                if (!res.ok) return;
+                const html = await res.text();
+                if (!html.includes('sfs-header')) return;
+                const tpl = document.createElement('template');
+                tpl.innerHTML = html;
+                const scripts = [...tpl.content.querySelectorAll('script')];
+                slot.replaceWith(tpl.content);
+                scripts.forEach((oldScript) => {
+                    const s = document.createElement('script');
+                    s.textContent = oldScript.textContent;
+                    document.body.appendChild(s);
+                });
+            } catch (_) {}
+        })();
+    </script>
+
+    <div class="w-full max-w-[1040px] mx-auto px-3.5 sm:px-6 py-4 sm:py-6 flex-1 space-y-5">
+        <!-- Voltar -->
+        <div class="flex items-center justify-between gap-3">
+            <a
+                id="btn-voltar-anuncio"
+                href="/"
+                class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-700 hover:text-emerald-700 bg-white border border-slate-200/80 px-3.5 py-2 rounded-xl shadow-2xs transition active:scale-95"
+            >
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                Voltar ao anúncio
+            </a>
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-bold text-teal-800 bg-teal-50 border border-teal-200/80 px-3 py-1 rounded-full">
+                <i data-lucide="calendar-check-2" class="w-3.5 h-3.5"></i>
+                Agenda de locação
+            </span>
+        </div>
+
+        <!-- Conteúdo -->
+        <main class="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-5 items-start">
+            <!-- Calendário -->
+            <section class="bg-white rounded-3xl border border-slate-200/75 shadow-[0_12px_36px_-18px_rgba(15,23,42,0.14)] p-4 sm:p-6 space-y-5">
+                <div class="flex items-center justify-between gap-2">
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">Escolha as datas</h1>
+                        <p id="subtitulo-plano" class="text-xs text-slate-500">Carregando informações do anúncio...</p>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button
+                            type="button"
+                            id="btn-mes-anterior"
+                            aria-label="Mês anterior"
+                            class="w-9 h-9 rounded-xl border border-slate-200 hover:border-emerald-300 hover:text-emerald-700 flex items-center justify-center transition active:scale-95"
+                        >
+                            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                        </button>
+                        <button
+                            type="button"
+                            id="btn-mes-proximo"
+                            aria-label="Próximo mês"
+                            class="w-9 h-9 rounded-xl border border-slate-200 hover:border-emerald-300 hover:text-emerald-700 flex items-center justify-center transition active:scale-95"
+                        >
+                            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Seletor de plano -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <button type="button" data-plano="diaria" class="btn-plano rounded-xl border px-3 py-2 text-left transition active:scale-95">
+                        <span class="block text-[11px] font-bold">1 dia</span>
+                        <span id="preco-diaria" class="block text-xs sm:text-sm font-extrabold text-emerald-700">—</span>
+                    </button>
+                    <button type="button" data-plano="fds" class="btn-plano rounded-xl border px-3 py-2 text-left transition active:scale-95">
+                        <span class="block text-[11px] font-bold">Final de semana</span>
+                        <span id="preco-fds" class="block text-xs sm:text-sm font-extrabold text-emerald-700">—</span>
+                    </button>
+                    <button type="button" data-plano="semana" class="btn-plano rounded-xl border px-3 py-2 text-left transition active:scale-95">
+                        <span class="block text-[11px] font-bold">Semanal (7 dias)</span>
+                        <span id="preco-semana" class="block text-xs sm:text-sm font-extrabold text-emerald-700">—</span>
+                    </button>
+                    <button type="button" data-plano="mensal" class="btn-plano rounded-xl border px-3 py-2 text-left transition active:scale-95">
+                        <span class="block text-[11px] font-bold">Mensal</span>
+                        <span id="preco-mensal" class="block text-xs sm:text-sm font-extrabold text-emerald-700">—</span>
+                    </button>
+                </div>
+
+                <!-- Aviso de conflito / regra -->
+                <div id="alerta-conflito" class="hidden rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 flex items-start gap-2.5 text-xs font-semibold text-rose-800">
+                    <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-600 shrink-0 mt-0.5"></i>
+                    <span id="texto-alerta-conflito"></span>
+                </div>
+
+                <!-- Mês atual -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h2 id="titulo-mes" class="text-sm sm:text-base font-extrabold text-slate-900 capitalize">—</h2>
+                        <button type="button" id="btn-limpar-dias" class="text-xs font-bold text-slate-400 hover:text-rose-600 transition">
+                            Limpar datas
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-bold text-slate-400">
+                        <span>Dom</span>
+                        <span>Seg</span>
+                        <span>Ter</span>
+                        <span>Qua</span>
+                        <span>Qui</span>
+                        <span>Sex</span>
+                        <span>Sáb</span>
+                    </div>
+
+                    <div id="grid-dias" class="grid grid-cols-7 gap-1.5 sm:gap-2"></div>
+                </div>
+
+                <!-- Legenda -->
+                <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-4 text-[11px] font-semibold text-slate-500">
+                    <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-md bg-emerald-600"></span>Selecionado</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-md bg-rose-100 border border-rose-300"></span>Indisponível</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-md bg-slate-100 border border-slate-200"></span>Passado</span>
+                </div>
+            </section>
+
+            <!-- Resumo da solicitação -->
+            <aside class="bg-white rounded-3xl border border-slate-200/75 shadow-[0_12px_36px_-18px_rgba(15,23,42,0.14)] p-4 sm:p-5 space-y-4">
+                <div class="flex items-center gap-3 pb-3.5 border-b border-slate-100">
+                    <div id="resumo-foto" class="w-14 h-14 rounded-2xl bg-slate-100 border border-slate-200/70 overflow-hidden shrink-0 flex items-center justify-center text-emerald-700">
+                        <i data-lucide="package" class="w-6 h-6"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <p id="resumo-nome" class="text-sm font-extrabold text-slate-900 line-clamp-2 leading-snug">Carregando anúncio...</p>
+                        <p id="resumo-bairro" class="text-xs text-slate-500 truncate">São Francisco do Sul</p>
+                    </div>
+                </div>
+
+                <div class="space-y-2 text-xs">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-slate-500 font-medium">Tipo de locação</span>
+                        <span id="resumo-plano" class="font-extrabold text-slate-900">—</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-slate-500 font-medium">Dias selecionados</span>
+                        <span id="resumo-qtd-dias" class="font-extrabold text-slate-900">0</span>
+                    </div>
+                    <div class="pt-2 border-t border-slate-100 space-y-1.5">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Datas</p>
+                        <div id="resumo-lista-dias" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
+                            <span class="text-xs text-slate-400">Nenhum dia selecionado</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Retirada ou entrega -->
+                <div id="bloco-logistica" class="space-y-2 pt-2 border-t border-slate-100">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Retirada / entrega</p>
+                    <div id="conteudo-logistica" class="text-xs text-slate-500">Carregando...</div>
+                </div>
+
+                <div class="space-y-1.5 pt-2 border-t border-slate-100">
+                    <label for="campo-msg-reserva" class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Mensagem para o anunciante</label>
+                    <textarea
+                        id="campo-msg-reserva"
+                        rows="3"
+                        placeholder="Ex: Preciso para retirada pela manhã..."
+                        class="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2 text-xs text-slate-700 focus:outline-none focus:bg-white focus:border-emerald-500 resize-none"
+                    ></textarea>
+                </div>
+
+                <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+                    <span class="text-xs font-bold text-slate-500">Valor estimado</span>
+                    <span id="resumo-valor" class="text-lg font-extrabold text-emerald-700">R$ 0,00</span>
+                </div>
+
+                <button
+                    type="button"
+                    id="btn-confirmar-reserva"
+                    disabled
+                    class="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-400 text-white text-sm font-extrabold flex items-center justify-center gap-2 shadow-sm transition active:scale-[0.98]"
+                >
+                    <i data-lucide="send" class="w-4 h-4"></i>
+                    Confirmar dias e enviar
+                </button>
+                <p class="text-[11px] text-center text-slate-400 leading-relaxed">
+                    Os dias escolhidos ficam registrados na conversa para você e o anunciante.
+                </p>
+            </aside>
+        </main>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 translate-y-4 opacity-0 pointer-events-none bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl transition-all duration-200 z-50"></div>
+
+    <script>
+        const SUPABASE_URL = 'https://mxwitquvienajhenbalu.supabase.co';
+        const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_wx-CwiU_Fjt0_cui7ovtKw_mOOHn52m';
+
+        const sb = window.supabase?.createClient
+            ? (window.sfsSupabase || (window.sfsSupabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+                auth: { detectSessionInUrl: true, persistSession: true, autoRefreshToken: true }
+            })))
+            : null;
+
+        const params = new URLSearchParams(window.location.search);
+        const anuncioId = (params.get('id') || '').trim();
+        const planoParam = (params.get('plano') || 'diaria').trim();
+        const reqParam = (params.get('req') || '').trim();
+
+        const hoje = new Date();
+        hoje.setHours(0, 0, 0, 0);
+
+        let mesAtual = new Date(hoje.getFullYear(), hoje.getMonth(), 1);
+        let usuarioAtual = null;
+        let anuncio = null;
+        let requestSalvo = null;
+        let opcoesPlano = {
+            diaria: { key: 'diaria', label: '1 dia', valor: 0 },
+            fds: { key: 'fds', label: 'Final de semana', valor: 0 },
+            semana: { key: 'semana', label: 'Semanal (7 dias)', valor: 0 },
+            mensal: { key: 'mensal', label: 'Mensal (mês todo)', valor: 0 }
+        };
+        let planoAtivo = 'diaria';
+        let diasOcupados = new Set();
+        let diasSelecionados = [];
+        let logisticaDisponivel = 'retirada'; // 'retirada' | 'entrega' | 'ambos'
+        let logisticaEscolhida = 'retirada';  // 'retirada' | 'entrega'
+
+        const brl = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+        function renderIcons() {
+            try { if (window.lucide) lucide.createIcons(); } catch (_) {}
+        }
+
+        function toast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.classList.remove('opacity-0', 'translate-y-4');
+            clearTimeout(el._t);
+            el._t = setTimeout(() => el.classList.add('opacity-0', 'translate-y-4'), 2800);
+        }
+
+        function mostrarAlertaConflito(msg) {
+            const box = document.getElementById('alerta-conflito');
+            const texto = document.getElementById('texto-alerta-conflito');
+            if (!box || !texto) return;
+            if (!msg) {
+                box.classList.add('hidden');
+                texto.textContent = '';
+                return;
+            }
+            texto.textContent = msg;
+            box.classList.remove('hidden');
+            renderIcons();
+        }
+
+        function toIsoDate(d) {
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
+        function formatarDataCurta(iso) {
+            const [y, m, d] = String(iso).split('-');
+            return `${d}/${m}`;
+        }
+
+        function lerRequestLocal() {
+            const chaves = [reqParam, anuncioId ? `sfs_reserva_request_${anuncioId}` : ''].filter(Boolean);
+            for (const k of chaves) {
+                try {
+                    const raw = sessionStorage.getItem(k);
+                    if (raw) return JSON.parse(raw);
+                } catch (_) {}
+            }
+            return null;
+        }
+
+        function renderizarLogistica() {
+            const container = document.getElementById('conteudo-logistica');
+            if (!container) return;
+
+            const temRetirada = anuncio ? anuncio.retirada !== false : true;
+            const temEntrega = anuncio ? Boolean(anuncio.entrega) : false;
+
+            if (temRetirada && temEntrega) {
+                logisticaDisponivel = 'ambos';
+                if (!['retirada', 'entrega'].includes(logisticaEscolhida)) logisticaEscolhida = 'retirada';
+                container.innerHTML = `
+                    <p class="text-[11px] font-semibold text-emerald-700 mb-2 flex items-center gap-1.5">
+                        <i data-lucide="check-circle-2" class="w-3.5 h-3.5 shrink-0"></i>
+                        Ambos disponíveis (retirada ou entrega)
+                    </p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button
+                            type="button"
+                            data-logistica="retirada"
+                            class="btn-logistica rounded-xl border px-2.5 py-2 text-xs font-bold flex items-center justify-center gap-1.5 transition active:scale-95 ${
+                                logisticaEscolhida === 'retirada'
+                                    ? 'border-emerald-600 bg-emerald-50 text-emerald-900'
+                                    : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-300'
+                            }"
+                        >
+                            <i data-lucide="package-check" class="w-3.5 h-3.5"></i>
+                            Eu busco
+                        </button>
+                        <button
+                            type="button"
+                            data-logistica="entrega"
+                            class="btn-logistica rounded-xl border px-2.5 py-2 text-xs font-bold flex items-center justify-center gap-1.5 transition active:scale-95 ${
+                                logisticaEscolhida === 'entrega'
+                                    ? 'border-emerald-600 bg-emerald-50 text-emerald-900'
+                                    : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-300'
+                            }"
+                        >
+                            <i data-lucide="truck" class="w-3.5 h-3.5"></i>
+                            Ele leva
+                        </button>
+                    </div>
+                `;
+                container.querySelectorAll('.btn-logistica').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        logisticaEscolhida = btn.dataset.logistica;
+                        renderizarLogistica();
+                    });
+                });
+            } else if (temEntrega && !temRetirada) {
+                logisticaDisponivel = 'entrega';
+                logisticaEscolhida = 'entrega';
+                container.innerHTML = `
+                    <div class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200/80 text-xs font-bold text-emerald-800 w-full">
+                        <i data-lucide="truck" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+                        O anunciante leva até você (entrega)
+                    </div>
+                `;
+            } else {
+                logisticaDisponivel = 'retirada';
+                logisticaEscolhida = 'retirada';
+                container.innerHTML = `
+                    <div class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 border border-slate-200/80 text-xs font-bold text-slate-700 w-full">
+                        <i data-lucide="package-check" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+                        Você precisa buscar no local (retirada)
+                    </div>
+                `;
+            }
+
+            renderIcons();
+        }
+
+        function atualizarBotoesPlano() {
+            document.querySelectorAll('.btn-plano').forEach((btn) => {
+                const ativo = btn.dataset.plano === planoAtivo;
+                btn.className = `btn-plano rounded-xl border px-3 py-2 text-left transition active:scale-95 ${
+                    ativo
+                        ? 'border-emerald-600 bg-emerald-50/90 text-emerald-900'
+                        : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-300'
+                }`;
+            });
+            document.getElementById('preco-diaria').textContent = brl(opcoesPlano.diaria.valor);
+            document.getElementById('preco-fds').textContent = brl(opcoesPlano.fds.valor);
+            document.getElementById('preco-semana').textContent = brl(opcoesPlano.semana.valor);
+            document.getElementById('preco-mensal').textContent = brl(opcoesPlano.mensal.valor);
+        }
+
+        function atualizarResumo() {
+            const plano = opcoesPlano[planoAtivo] || opcoesPlano.diaria;
+            document.getElementById('resumo-plano').textContent = plano.label;
+            document.getElementById('resumo-qtd-dias').textContent = String(diasSelecionados.length);
+            document.getElementById('resumo-valor').textContent = brl(plano.valor);
+
+            const boxDias = document.getElementById('resumo-lista-dias');
+            if (!diasSelecionados.length) {
+                boxDias.innerHTML = '<span class="text-xs text-slate-400">Nenhum dia selecionado</span>';
+            } else if (planoAtivo === 'mensal' && diasSelecionados.length > 10) {
+                const primeiro = formatarDataCurta(diasSelecionados[0]);
+                const ultimo = formatarDataCurta(diasSelecionados[diasSelecionados.length - 1]);
+                boxDias.innerHTML = `<span class="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200/80 px-2.5 py-1 rounded-lg">Mês todo: ${primeiro} até ${ultimo}</span>`;
+            } else {
+                boxDias.innerHTML = diasSelecionados
+                    .map((d) => `<span class="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200/80 px-2.5 py-1 rounded-lg">${formatarDataCurta(d)}</span>`)
+                    .join('');
+            }
+
+            document.getElementById('btn-confirmar-reserva').disabled = diasSelecionados.length === 0;
+        }
+
+        function selecionarAPartirDe(isoInicial) {
+            mostrarAlertaConflito('');
+            const [y, m, d] = isoInicial.split('-').map(Number);
+            const base = new Date(y, m - 1, d);
+            base.setHours(0, 0, 0, 0);
+
+            let lista = [];
+
+            if (planoAtivo === 'diaria') {
+                lista = [isoInicial];
+            } else if (planoAtivo === 'fds') {
+                const dow = base.getDay();
+                if (dow === 6) {
+                    const dom = new Date(base);
+                    dom.setDate(base.getDate() + 1);
+                    lista = [toIsoDate(base), toIsoDate(dom)];
+                } else if (dow === 0) {
+                    const sab = new Date(base);
+                    sab.setDate(base.getDate() - 1);
+                    lista = [toIsoDate(sab), toIsoDate(base)];
+                } else {
+                    diasSelecionados = [];
+                    renderizarCalendario();
+                    atualizarResumo();
+                    mostrarAlertaConflito('No plano Final de semana, clique em um sábado ou domingo para selecionar o fim de semana completo.');
+                    return;
+                }
+            } else if (planoAtivo === 'semana') {
+                for (let i = 0; i < 7; i++) {
+                    const dt = new Date(base);
+                    dt.setDate(base.getDate() + i);
+                    lista.push(toIsoDate(dt));
+                }
+            } else if (planoAtivo === 'mensal') {
+                const ano = base.getFullYear();
+                const mes = base.getMonth();
+                const totalDias = new Date(ano, mes + 1, 0).getDate();
+                for (let dia = 1; dia <= totalDias; dia++) {
+                    const dt = new Date(ano, mes, dia);
+                    lista.push(toIsoDate(dt));
+                }
+            }
+
+            const conflitos = lista.filter((iso) => diasOcupados.has(iso));
+            if (conflitos.length) {
+                const datasConflito = conflitos.slice(0, 5).map(formatarDataCurta).join(', ');
+                const extra = conflitos.length > 5 ? ` e mais ${conflitos.length - 5}` : '';
+                diasSelecionados = [];
+                renderizarCalendario();
+                atualizarResumo();
+                mostrarAlertaConflito(`Indisponível: já existe locação de outra pessoa nas datas ${datasConflito}${extra}. Escolha outro período.`);
+                toast('Há conflito com outra locação neste período.');
+                return;
+            }
+
+            diasSelecionados = lista;
+            renderizarCalendario();
+            atualizarResumo();
+        }
+
+        function renderizarCalendario() {
+            const titulo = mesAtual.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+            document.getElementById('titulo-mes').textContent = titulo;
+
+            const grid = document.getElementById('grid-dias');
+            const ano = mesAtual.getFullYear();
+            const mes = mesAtual.getMonth();
+            const primeiroDiaSemana = new Date(ano, mes, 1).getDay();
+            const totalDiasMes = new Date(ano, mes + 1, 0).getDate();
+
+            const celulas = [];
+            for (let i = 0; i < primeiroDiaSemana; i++) {
+                celulas.push('<div></div>');
+            }
+
+            for (let dia = 1; dia <= totalDiasMes; dia++) {
+                const dt = new Date(ano, mes, dia);
+                dt.setHours(0, 0, 0, 0);
+                const iso = toIsoDate(dt);
+                const passado = dt < hoje;
+                const ocupado = diasOcupados.has(iso);
+                const selecionado = diasSelecionados.includes(iso);
+
+                let cls = 'bg-white border-slate-200 text-slate-800 hover:border-emerald-400 hover:bg-emerald-50/50';
+                if (passado) cls = 'bg-slate-50 border-slate-100 text-slate-300 cursor-not-allowed';
+                else if (ocupado) cls = 'bg-rose-50 border-rose-200 text-rose-400 line-through cursor-not-allowed';
+                else if (selecionado) cls = 'bg-emerald-600 border-emerald-600 text-white font-extrabold shadow-sm';
+
+                celulas.push(`
+                    <button
+                        type="button"
+                        data-iso="${iso}"
+                        ${passado || ocupado ? 'disabled' : ''}
+                        class="dia-btn h-11 sm:h-12 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center ${cls}"
+                    >
+                        ${dia}
+                    </button>
+                `);
+            }
+
+            grid.innerHTML = celulas.join('');
+            grid.querySelectorAll('.dia-btn:not(:disabled)').forEach((btn) => {
+                btn.addEventListener('click', () => selecionarAPartirDe(btn.dataset.iso));
+            });
+        }
+
+        async function carregarDatasOcupadas() {
+            if (!sb || !anuncioId) return;
+            try {
+                const { data, error } = await sb
+                    .from('reservas_anuncios')
+                    .select('dias, status')
+                    .eq('anuncio_id', anuncioId)
+                    .in('status', ['pendente', 'confirmada']);
+
+                if (!error && Array.isArray(data)) {
+                    diasOcupados = new Set();
+                    data.forEach((row) => {
+                        if (Array.isArray(row.dias)) {
+                            row.dias.forEach((d) => diasOcupados.add(String(d)));
+                        }
+                    });
+                }
+            } catch (_) {}
+        }
+
+        async function confirmarReserva() {
+            if (!diasSelecionados.length) return;
+            const plano = opcoesPlano[planoAtivo] || opcoesPlano.diaria;
+            const diasFormatados = diasSelecionados.map(formatarDataCurta);
+            const labelLogistica = logisticaEscolhida === 'entrega' ? 'Entrega (anunciante leva)' : 'Retirada (eu busco)';
+            const msgExtra = document.getElementById('campo-msg-reserva').value.trim();
+            const mensagemFinal = msgExtra || `Oi! Quero reservar "${anuncio?.nome || 'este item'}" (${plano.label}) para os dias: ${diasFormatados.join(', ')}. Preferência: ${labelLogistica}.`;
+
+            const reqKey = `sfs_reserva_request_${anuncioId || 'temp'}`;
+            const draftKey = `sfs_chat_draft_${anuncioId || 'temp'}`;
+
+            const payloadLocal = {
+                anuncio_id: anuncioId,
+                anuncio_nome: anuncio?.nome || requestSalvo?.anuncio_nome || 'Anúncio',
+                anuncio_slug: anuncio?.slug || requestSalvo?.anuncio_slug || '',
+                vendedor_id: anuncio?.user_id || requestSalvo?.vendedor_id || '',
+                tipo_locacao: plano.key,
+                tipo_locacao_label: plano.label,
+                valor_plano: plano.valor,
+                logistica_disponivel: logisticaDisponivel,
+                logistica_escolhida: logisticaEscolhida,
+                logistica_label: labelLogistica,
+                dias_reservados: diasFormatados,
+                dias_iso: diasSelecionados,
+                mensagem_comprador: mensagemFinal,
+                criado_em: Date.now()
+            };
+
+            try {
+                sessionStorage.setItem(reqKey, JSON.stringify(payloadLocal));
+                sessionStorage.setItem(draftKey, JSON.stringify({
+                    anuncioId,
+                    anuncioNome: payloadLocal.anuncio_nome,
+                    anuncioSlug: payloadLocal.anuncio_slug,
+                    vendedorId: payloadLocal.vendedor_id,
+                    tipoLocacao: plano.key,
+                    tipoLocacaoLabel: plano.label,
+                    logistica: labelLogistica,
+                    dias: diasFormatados,
+                    mensagem: mensagemFinal,
+                    criadoEm: Date.now()
+                }));
+            } catch (_) {}
+
+            if (sb && usuarioAtual?.id && anuncioId && payloadLocal.vendedor_id && payloadLocal.vendedor_id !== usuarioAtual.id) {
+                try {
+                    await sb.from('reservas_anuncios').insert({
+                        anuncio_id: anuncioId,
+                        vendedor_id: payloadLocal.vendedor_id,
+                        comprador_id: usuarioAtual.id,
+                        plano_key: plano.key,
+                        plano_label: plano.label,
+                        valor_total: Number(plano.valor || 0),
+                        dias: diasSelecionados,
+                        status: 'pendente'
+                    });
+                } catch (_) {}
+            }
+
+            const qs = new URLSearchParams({
+                anuncio: anuncioId,
+                draft: draftKey,
+                plano: plano.label,
+                dias: diasFormatados.join(',')
+            });
+            window.location.href = `/mensagens.html?${qs.toString()}`;
+        }
+
+        document.querySelectorAll('.btn-plano').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                planoAtivo = btn.dataset.plano;
+                atualizarBotoesPlano();
+                mostrarAlertaConflito('');
+                if (diasSelecionados.length) {
+                    selecionarAPartirDe(diasSelecionados[0]);
+                } else if (planoAtivo === 'mensal') {
+                    selecionarAPartirDe(toIsoDate(new Date(mesAtual.getFullYear(), mesAtual.getMonth(), 1)));
+                } else {
+                    atualizarResumo();
+                }
+            });
+        });
+
+        document.getElementById('btn-mes-anterior').addEventListener('click', () => {
+            mesAtual = new Date(mesAtual.getFullYear(), mesAtual.getMonth() - 1, 1);
+            renderizarCalendario();
+        });
+
+        document.getElementById('btn-mes-proximo').addEventListener('click', () => {
+            mesAtual = new Date(mesAtual.getFullYear(), mesAtual.getMonth() + 1, 1);
+            renderizarCalendario();
+        });
+
+        document.getElementById('btn-limpar-dias').addEventListener('click', () => {
+            diasSelecionados = [];
+            mostrarAlertaConflito('');
+            renderizarCalendario();
+            atualizarResumo();
+        });
+
+        document.getElementById('btn-confirmar-reserva').addEventListener('click', confirmarReserva);
+
+        (async () => {
+            renderIcons();
+            requestSalvo = lerRequestLocal();
+
+            if (opcoesPlano[planoParam]) planoAtivo = planoParam;
+            else if (requestSalvo?.tipo_locacao && opcoesPlano[requestSalvo.tipo_locacao]) planoAtivo = requestSalvo.tipo_locacao;
+
+            if (anuncioId) {
+                document.getElementById('btn-voltar-anuncio').href = `/anuncio.html?id=${encodeURIComponent(anuncioId)}`;
+            }
+
+            if (sb) {
+                try {
+                    const { data: { session } } = await sb.auth.getSession();
+                    usuarioAtual = session?.user || null;
+                } catch (_) {}
+
+                if (anuncioId) {
+                    try {
+                        const { data } = await sb.from('anuncios').select('*').eq('id', anuncioId).maybeSingle();
+                        anuncio = data || null;
+                    } catch (_) {}
+                }
+            }
+
+            const pAlug = anuncio?.precos_aluguel || {};
+            const diaria = Number(pAlug.diaria ?? pAlug.dia ?? anuncio?.preco_diaria ?? anuncio?.preco_venda ?? requestSalvo?.valor_plano ?? 0);
+            const fds = Number(pAlug.fds ?? pAlug.fim_de_semana ?? pAlug.final_de_semana ?? (diaria ? Math.round(diaria * 2.2) : 0));
+            const semana = Number(pAlug.semana ?? pAlug.sete_dias ?? pAlug['7_dias'] ?? (diaria ? Math.round(diaria * 5) : 0));
+            const mensal = Number(pAlug.mensal ?? pAlug.mes ?? pAlug['30_dias'] ?? (diaria ? Math.round(diaria * 15) : 0));
+
+            opcoesPlano.diaria.valor = diaria;
+            opcoesPlano.fds.valor = fds;
+            opcoesPlano.semana.valor = semana;
+            opcoesPlano.mensal.valor = mensal;
+
+            const nome = anuncio?.nome || requestSalvo?.anuncio_nome || 'Anúncio de locação';
+            const bairro = anuncio?.bairro || requestSalvo?.bairro || 'São Francisco do Sul';
+            const foto = Array.isArray(anuncio?.fotos) && anuncio.fotos.length ? anuncio.fotos[0] : '';
+
+            document.title = `Disponibilidade — ${nome}`;
+            document.getElementById('resumo-nome').textContent = nome;
+            document.getElementById('resumo-bairro').textContent = bairro;
+            document.getElementById('subtitulo-plano').textContent = `Selecione a data inicial para "${nome}"`;
+
+            if (foto) {
+                document.getElementById('resumo-foto').innerHTML = `<img src="${foto}" alt="${nome}" class="w-full h-full object-cover">`;
+            }
+
+            if (requestSalvo?.mensagem_comprador) {
+                document.getElementById('campo-msg-reserva').value = requestSalvo.mensagem_comprador;
+            }
+
+            renderizarLogistica();
+            await carregarDatasOcupadas();
+            atualizarBotoesPlano();
+            atualizarResumo();
+            renderizarCalendario();
+            renderIcons();
+        })();
+    </script>
+</body>
+</html>
